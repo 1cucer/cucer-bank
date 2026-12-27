@@ -1,5 +1,7 @@
 package com.cucer.bank
 
+import com.cucer.bank.engine.Standing
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -92,7 +94,7 @@ private fun WhoseMoney(state: BankState) {
     Title("Whose money", Modifier.padding(top = 36.dp))
     Choices(listOf(false, true), state.showsOwn, { if (it) "My own figures" else "The demo" }, { if (it) state.showOwn() else state.showDemo() })
     Small(
-        if (state.showsOwn) "You type every figure yourself. Nothing here is connected to a real bank account."
+        if (state.showsOwn) "You type the figures yourself or open a statement. Nothing here is connected to a real bank account."
         else "The demo is an invented customer. Choose “My own figures” to start with an empty account of your own.",
         Modifier.padding(top = 10.dp),
     )
@@ -112,14 +114,32 @@ fun MoveAndOpen(state: BankState) {
     if (others.isNotEmpty()) key(state.selected, state.showsOwn) {
         var to by remember { mutableStateOf(others.first()) }
         var amount by remember { mutableStateOf<Cents?>(Cents.Zero) }
-        val ready = amount?.let { state.canMove(state.selected, to, it) } == true
-        fun move() { amount?.let { if (state.canMove(state.selected, to, it)) { state.move(state.selected, to, it); amount = Cents.Zero } } }
+        var monthly by remember { mutableStateOf(false) }
+        var day by remember { mutableStateOf("1") }
+        val dayOfMonth = day.toIntOrNull()?.takeIf { it in 1..31 }
+        // A monthly transfer is a plan for later, so it does not need the money to be there today.
+        fun ready() = amount?.let { if (monthly) it > Cents.Zero && dayOfMonth != null else state.canMove(state.selected, to, it) } == true
+        fun move() {
+            val money = amount
+            if (money == null || !ready()) return
+            if (monthly) state.repeat(Standing(dayOfMonth ?: return, "To ${to.name}", state.selected, to, money)) else state.move(state.selected, to, money)
+            amount = Cents.Zero
+        }
         Title("Move money")
         Small("From ${state.selected.name} to", Modifier.padding(top = 6.dp))
         Choices(others, to, Account::name, { to = it })
-        MoneyField("Amount", amount, { amount = it }, Modifier.padding(top = 14.dp), onDone = { move() })
-        val short = (amount ?: Cents.Zero) > state.balance
-        Buttons { Pill(if (short) "Not enough on ${state.selected.name}" else "Move to ${to.name}", { move() }, primary = true, enabled = ready) }
+        Choices(listOf(false, true), monthly, { if (it) "Every month" else "Once" }, { monthly = it })
+        Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(12.dp)) {
+            MoneyField("Amount", amount, { amount = it }, Modifier.weight(1.4f), onDone = { move() })
+            if (monthly) Field("Day, 1 to 31", day, { day = it.filter(Char::isDigit).take(2) }, Modifier.weight(1f), keyboard = KeyboardType.Number, onDone = { move() })
+        }
+        val short = !monthly && (amount ?: Cents.Zero) > state.balance
+        Buttons { Pill(if (short) "Not enough on ${state.selected.name}" else "Move to ${to.name}", { move() }, primary = true, enabled = ready()) }
+        for (transfer in state.bank.standing) {
+            Line("${transfer.from.name} to ${transfer.to.name}", "${transfer.label}, ${monthDay(transfer.dayOfMonth)}", transfer.amount.format()) {
+                Pill("Stop", { state.stop(transfer) })
+            }
+        }
     }
     key(state.bank.accounts.size, state.showsOwn) {
         var name by remember { mutableStateOf("") }

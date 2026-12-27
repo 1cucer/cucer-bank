@@ -1,6 +1,7 @@
 package com.cucer.bank
 
 import com.cucer.bank.engine.Cents
+import com.cucer.bank.engine.Goal
 import com.cucer.bank.engine.Outlook
 import com.cucer.bank.engine.Recurring
 import com.cucer.bank.engine.Spending
@@ -120,6 +121,107 @@ class BankStateTest {
         assertEquals(listOf(raise) + items.drop(1), state.holding.recurring)
         state.removeRecurring(raise)
         assertEquals(items.drop(1), state.holding.recurring)
+    }
+
+    private fun readInvented() = state.read(Demo.statement(today).encodeToByteArray())
+
+    @Test fun aStatementIsShownBeforeItIsBooked() {
+        val before = state.bank
+        readInvented()
+        val reading = assertNotNull(state.reading)
+        assertEquals(before, state.bank)
+        assertEquals(reading.statement.lines, reading.fresh)
+        state.dropStatement()
+        assertNull(state.reading)
+        readInvented()
+        state.acceptStatement(1500.euros)
+        assertEquals(1500.euros, state.balance)
+        assertNull(state.reading)
+        readInvented()
+        assertTrue(assertNotNull(state.reading).fresh.isEmpty(), "the same file a second time has nothing new")
+        state.undo()
+        assertEquals(before, state.bank)
+    }
+
+    @Test fun learningReplacesTheGuessAndSurvivesARestart() {
+        assertFalse(state.canLearn)
+        readInvented()
+        state.acceptStatement(state.balance)
+        assertTrue(state.canLearn)
+        state.learn()
+        assertFalse(state.canLearn)
+        assertEquals(listOf("Rent", "Car loan", "Phone and streaming", "Salary", "Energy"), state.holding.recurring.map { it.label })
+        assertNotNull(state.holding.spending.rhythm)
+        assertEquals("Phone and streaming", state.habits?.priceChanges?.single()?.label)
+        assertTrue(state.checks.size > 10)
+        val again = reopened()
+        assertEquals(state.bank, again.bank)
+        assertEquals(state.free, again.free)
+    }
+
+    @Test fun anEmptyAccountLearnsAtOnce() {
+        state.showOwn()
+        readInvented()
+        state.acceptStatement(2000.euros)
+        assertEquals(5, state.holding.recurring.size)
+        assertFalse(state.canLearn)
+    }
+
+    @Test fun aFileThatIsNoStatementIsExplained() {
+        state.read("hello".encodeToByteArray())
+        assertNull(state.reading)
+        assertNotNull(state.fileNews)
+        readInvented()
+        assertNull(state.fileNews)
+    }
+
+    @Test fun aPaymentInPartsIsPaidNowAndPromisedForLater() {
+        val before = state.balance
+        state.tryParts(3)
+        assertEquals(state.riskByParts[3], state.risk, "the sky and the choice must tell the same story")
+        val risk = state.risk
+        state.commitForSure()
+        assertEquals(before - Cents(29668), state.balance)
+        assertEquals(listOf(Cents(29666), Cents(29666)), state.holding.scheduled.map { it.amount })
+        assertEquals("Camera lens, part 2 of 3", state.holding.scheduled.first().label)
+        assertEquals(risk, state.risk)
+        assertEquals(1, state.parts)
+        state.undo()
+        assertEquals(before, state.balance)
+        assertTrue(state.holding.scheduled.isEmpty())
+    }
+
+    @Test fun choosingADayMeansPayingAtOnce() {
+        state.tryParts(2)
+        state.tryDay(5)
+        assertEquals(1, state.parts)
+        state.tryParts(4)
+        assertEquals(0, state.day)
+    }
+
+    @Test fun theDangerGoesAwayWithItsRemedy() {
+        state.commitForSure()
+        val danger = assertNotNull(state.danger)
+        assertEquals(state.outlookNow.risk(), danger.risk)
+        val remedy = danger.remedies.first()
+        state.apply(remedy)
+        assertEquals(remedy.risk, state.outlookNow.risk())
+        state.undo()
+        assertEquals(danger, state.danger)
+    }
+
+    @Test fun savingWhatAGoalNeedsMakesItSure() {
+        state.select(Demo.Travel)
+        val goal = Goal("Bike", 2000.euros, LocalDate(2027, 6, 26))
+        state.addGoal(goal)
+        val reach = assertNotNull(state.reach(goal))
+        assertEquals(0.0, reach.odds)
+        state.saveFor(goal, Demo.Everyday, reach.perMonth)
+        assertEquals(16, state.bank.standing.single().dayOfMonth, "the day after the salary")
+        assertEquals(1.0, state.reach(goal)?.odds)
+        val later = reopened(LocalDate(2027, 6, 26))
+        assertNull(later.reach(goal))
+        assertTrue(later.balance >= goal.target)
     }
 
     @Test fun everythingIsStillThereAfterClosingTheApp() {

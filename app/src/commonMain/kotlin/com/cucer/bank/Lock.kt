@@ -1,0 +1,102 @@
+package com.cucer.bank
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+
+/**
+ * Decides whether the figures may be shown.
+ *
+ * It keeps curious eyes out of an app on an unlocked phone. It does not encrypt anything: on phones the
+ * saved figures are protected by the system, which keeps each app's storage closed to the others.
+ */
+@Stable
+class Lock(private val device: Device) {
+    val label: String? get() = device.lock?.label
+
+    var isOn by mutableStateOf(device.lock != null && read())
+        private set
+    var isOpen by mutableStateOf(!isOn)
+        private set
+    private var asking = false
+
+    /** Asks the owner to show who they are. A second request while the first is open changes nothing. */
+    suspend fun open() {
+        val lock = device.lock ?: return
+        if (isOpen || asking) return
+        asking = true
+        try {
+            // Without any device lock nobody could ever get in again. Removing it takes the owner's code, so
+            // whoever holds the phone now has already proved to be the owner.
+            isOpen = lock.ask() != ScreenLock.Answer.No
+        } finally {
+            asking = false
+        }
+    }
+
+    /** Hides the figures again. Called when the app leaves the screen. */
+    fun close() { if (isOn && !asking) isOpen = false }
+
+    /** Turns the lock on or off. Both need the owner, or a stranger could lock them out or let others in. */
+    suspend fun turn(on: Boolean) {
+        val lock = device.lock ?: return
+        if (asking) return
+        asking = true
+        try {
+            if (lock.ask() != ScreenLock.Answer.Yes) return
+            device.vault.write(NAME, if (on) ON else "off")
+            isOn = on
+        } catch (_: Exception) {
+            // The device refused to save, so the lock stays as it was.
+        } finally {
+            asking = false
+        }
+    }
+
+    private fun read(): Boolean = try { device.vault.read(NAME) == ON } catch (_: Exception) { false }
+
+    private companion object {
+        const val NAME = "lock"
+        const val ON = "on"
+    }
+}
+
+/** Turns the lock on and off. Only shown on a device that can recognise its owner. */
+@Composable
+fun LockSetting(lock: Lock) {
+    val label = lock.label ?: return
+    val scope = rememberCoroutineScope()
+    Title("Privacy", Modifier.padding(top = 36.dp))
+    Setting("Open the app with $label") {
+        Chip(if (lock.isOn) "On" else "Off", { scope.launch { lock.turn(!lock.isOn) } })
+    }
+    Small("It hides your figures from other people who use this device. It locks again whenever you leave the app.", Modifier.padding(top = 8.dp))
+}
+
+/** Shown in the place of the figures while the app is locked. It asks once by itself, and again on a press. */
+@Composable
+fun LockedScreen(lock: Lock) {
+    val scope = rememberCoroutineScope()
+    val type = LocalType.current
+    LaunchedEffect(lock) { lock.open() }
+    Column(Modifier.fillMaxSize().background(Palette.Red).padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+        BasicText("Cucer Bank", style = type.title(44.sp))
+        BasicText("Locked", Modifier.padding(top = 8.dp, bottom = 24.dp), type.body())
+        Chip("Open with ${lock.label}", { scope.launch { lock.open() } }, look = Look.OnRed, selected = null)
+    }
+}

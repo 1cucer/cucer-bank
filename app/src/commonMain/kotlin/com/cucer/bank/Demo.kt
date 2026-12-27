@@ -1,5 +1,8 @@
 package com.cucer.bank
 
+import kotlinx.datetime.DayOfWeek
+import kotlin.math.abs
+import kotlin.random.Random
 import com.cucer.bank.engine.Account
 import com.cucer.bank.engine.Bank
 import com.cucer.bank.engine.Cents
@@ -37,6 +40,36 @@ object Demo {
         Recurring(12, "Phone and streaming", -(32.euros)),
         Recurring(20, "Energy", -(140.euros)),
     )
+
+    /**
+     * Seven months of an invented bank statement that fits this customer, in the shape a real bank exports.
+     * It lets anybody try the import without showing the app their own money.
+     */
+    fun statement(today: LocalDate): String = buildString {
+        val random = Random(4)
+        appendLine("Invented statement for the demo")
+        appendLine("Date;Name;Amount;Currency")
+        fun line(date: LocalDate, name: String, cents: Int) =
+            appendLine("$date;$name;${if (cents < 0) "-" else ""}${abs(cents) / 100}.${(abs(cents) % 100).toString().padStart(2, '0')};EUR")
+        for (ago in STATEMENT_DAYS downTo 1) {
+            val date = today.minus(ago, DateTimeUnit.DAY)
+            when (date.day) {
+                1 -> line(date, "Rent", -115_000)
+                5 -> line(date, "Car loan", -24_000)
+                // The price rises near the end, so that the demo has some news to tell.
+                12 -> line(date, "Phone and streaming", if (ago > 32) -3200 else -3690)
+                15 -> line(date, "Salary", 350_000)
+                20 -> line(date, "Energy", -14_000)
+            }
+            val weekend = date.dayOfWeek == DayOfWeek.SATURDAY || date.dayOfWeek == DayOfWeek.SUNDAY
+            if (random.nextInt(10) < 6) line(date, "Corner Market ${100 + random.nextInt(900)}", -random.nextInt(1500, 7500))
+            if (random.nextInt(10) < if (weekend) 7 else 2) line(date, listOf("Osteria", "Cafe Lumen", "City Cinema")[random.nextInt(3)], -random.nextInt(900, 6500))
+            if (random.nextInt(10) < 1) line(date, "City transport", -3900)
+            if (random.nextInt(120) == 0) line(date, "Bike repair", -random.nextInt(9000, 30000))
+        }
+    }
+
+    private const val STATEMENT_DAYS = 210
 
     fun bank(today: LocalDate): Bank {
         fun ago(days: Int) = today.minus(days, DateTimeUnit.DAY)

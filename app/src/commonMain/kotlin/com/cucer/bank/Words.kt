@@ -22,7 +22,7 @@ fun outOf100(risk: Double): String = when {
 
 private fun falls(count: String) = if (count == "1" || count == "fewer than 1") "falls" else "fall"
 
-fun verdict(outlook: Outlook, amount: Cents, day: Int, risk: Double, betterDay: Int?): Verdict {
+fun verdict(outlook: Outlook, amount: Cents, day: Int, risk: Double, betterDay: Int?, parts: Int = 1): Verdict {
     val on = if (day == 0) "today" else "on ${outlook.date(day).spoken()}"
     val end = outlook.date(outlook.days).spoken()
     if (amount == Cents.Zero) {
@@ -38,7 +38,7 @@ fun verdict(outlook: Outlook, amount: Cents, day: Int, risk: Double, betterDay: 
     }
     val count = outOf100(risk)
     val advice = when {
-        risk <= Outlook.ACCEPTED_RISK -> ""
+        risk <= Outlook.ACCEPTED_RISK || parts > 1 -> ""
         betterDay == null -> " No day in sight makes it safe."
         else -> {
             val then = outOf100(outlook.risk(amount, betterDay))
@@ -47,7 +47,7 @@ fun verdict(outlook: Outlook, amount: Cents, day: Int, risk: Double, betterDay: 
         }
     }
     return Verdict(
-        "Pay ${amount.format(decimals = false)} $on and ", "$count of 100 futures",
+        "Pay ${amount.format(decimals = false)} ${if (parts > 1) "in $parts monthly parts" else on} and ", "$count of 100 futures",
         " ${falls(count)} below zero before $end.$advice",
     )
 }

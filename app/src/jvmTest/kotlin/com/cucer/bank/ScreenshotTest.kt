@@ -2,7 +2,9 @@ package com.cucer.bank
 
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
+import com.cucer.bank.engine.Goal
 import com.cucer.bank.engine.WhatIf
+import com.cucer.bank.engine.euros
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -26,15 +28,22 @@ class ScreenshotTest {
         }
     }
 
+    private fun BankState.learnFromTheDemo() { read(Demo.statement(today).encodeToByteArray()); acceptStatement(balance); learn() }
+
+    @Test fun today() = shoot("today", 2560, 2200, 2f, Tab.Today) { commit(); commit(); addGoal(Goal("Summer in Portugal", 3000.euros, LocalDate(2027, 6, 26))) }
+    @Test fun phoneToday() = shoot("phone-today", 1170, 5200, 3f, Tab.Today) { commit(); commit(); addGoal(Goal("Summer in Portugal", 3000.euros, LocalDate(2027, 6, 26))) }
+    @Test fun habits() = shoot("habits", 2560, 3000, 2f, Tab.Habits) { learnFromTheDemo() }
+    @Test fun phoneHabits() = shoot("phone-habits", 1170, 6800, 3f, Tab.Habits) { learnFromTheDemo() }
+    @Test fun parts() = shoot("parts", 2560, 2200, 2f) { tryParts(3) }
     @Test fun desktop() = shoot("desktop", 2560, 2000, 2f)
     @Test fun phone() = shoot("phone", 1170, 2532, 3f)
     @Test fun phoneWaiting() = shoot("phone-waiting", 1170, 2532, 3f) { tryDay(betterDay!!) }
     @Test fun phoneConfirming() = shoot("phone-confirming", 1170, 2532, 3f) { commit() }
     @Test fun whatIf() = shoot("what-if", 2560, 2000, 2f) { tryWhatIf(WhatIf(income = -100)) }
-    @Test fun balance() = shoot("balance", 2560, 2800, 2f, Tab.Balance)
-    @Test fun phoneBalance() = shoot("phone-balance", 780, 4000, 2f, Tab.Balance)
+    @Test fun balance() = shoot("balance", 2560, 2800, 2f, Tab.Month)
+    @Test fun phoneBalance() = shoot("phone-balance", 780, 4000, 2f, Tab.Month)
     @Test fun accounts() = shoot("accounts", 2560, 2400, 2f, Tab.Accounts)
     @Test fun phoneAccounts() = shoot("phone-accounts", 780, 4000, 2f, Tab.Accounts) { select(Demo.Reserve) }
     @Test fun activity() = shoot("activity", 2560, 2400, 2f, Tab.Activity) { tryDay(betterDay!!); commit() }
-    @Test fun ownStart() = shoot("own-start", 1170, 2532, 3f, Tab.Balance) { showOwn() }
+    @Test fun ownStart() = shoot("own-start", 1170, 2532, 3f, Tab.Month) { showOwn() }
 }

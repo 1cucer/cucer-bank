@@ -30,7 +30,7 @@ private const val AMOUNT_STEPS = 250
 fun Payment(state: BankState) {
     val type = LocalType.current
     val outlook = state.outlook
-    val words = verdict(outlook, state.amount, state.day, state.risk, state.betterDay)
+    val words = verdict(outlook, state.amount, state.day, state.risk, state.betterDay, state.parts)
     val day = if (state.day == 0) "Today" else outlook.date(state.day).spoken()
     val amount = state.amount.format(decimals = state.amount.value % 100 != 0L)
     BasicText(
@@ -55,6 +55,15 @@ fun Payment(state: BankState) {
     Setting("Day, or drag the sun") { BasicText(day, style = type.title(24.sp)) }
     StepSlider(state.day, outlook.lastDay, "Payment day", day, state::tryDay)
 
+    if (state.riskByParts.isNotEmpty()) {
+        Setting("At once or in monthly parts") {}
+        // Each choice carries its own answer, so that nobody has to try them one by one.
+        Choices(BankState.PARTS.toList(), state.parts.takeIf { state.day == 0 }, { parts ->
+            "${if (parts == 1) "At once" else "$parts parts"}: ${outOf100(state.riskByParts.getValue(parts))}"
+        }, state::tryParts)
+        Small("The number is how many of 100 futures fall below zero when the first part is paid today.", Modifier.padding(top = 8.dp))
+    }
+
     if (state.asksToConfirm) {
         BasicText(
             "Below zero in ${outOf100(state.risk)} of 100 futures. Sure?",
@@ -63,15 +72,16 @@ fun Payment(state: BankState) {
     }
     Buttons {
         val verb = if (state.day == 0) "Pay" else "Schedule"
+        val paid = if (state.parts == 1) amount else "${state.firstPart.format(decimals = state.firstPart.value % 100 != 0L)} now, ${state.parts - 1} more later"
         if (state.asksToConfirm) {
-            Pill("$verb $amount anyway", state::commit, primary = true)
+            Pill("$verb ${if (state.parts == 1) amount else "in ${state.parts} parts"} anyway", state::commit, primary = true)
             Pill("Cancel", state::cancelConfirm)
         } else {
             Pill(
                 when {
                     state.amount == Cents.Zero -> "Set an amount"
                     state.day > 0 -> "Schedule for $day"
-                    state.canCommit -> "Pay $amount now"
+                    state.canCommit -> if (state.parts == 1) "Pay $amount now" else "Pay $paid"
                     else -> "Not enough today"
                 },
                 state::commit, primary = true, enabled = state.canCommit,
@@ -106,11 +116,11 @@ private const val PERCENT_STEPS = 40 // From -100% to +100%.
 fun WhatIfPanel(state: BankState) {
     val type = LocalType.current
     val now = state.outlookNow
-    val then = state.outlook
+    val then = state.outlookThen
     val whatIf = state.whatIf
     Title("What if")
-    if (state.holding.recurring.isEmpty() && state.holding.spending.daily == Cents.Zero) {
-        Small("Nothing regular happens on ${state.selected.name} yet. Add income, bills or daily spending under Balance.", Modifier.padding(top = 10.dp))
+    if (state.expected.recurring.isEmpty() && state.holding.spending.daily == Cents.Zero) {
+        Small("Nothing regular happens on ${state.selected.name} yet. Add income, bills or daily spending under Month.", Modifier.padding(top = 10.dp))
         return
     }
     Choices(questions, questions.find { it.second == whatIf }, { it.first }, { state.tryWhatIf(it.second) })
@@ -132,7 +142,7 @@ fun WhatIfPanel(state: BankState) {
             BasicText(first, Modifier.weight(1f), type.body(15.sp))
             BasicText(second, Modifier.weight(1f), type.body(15.sp, weight = weight))
         }
-    fun Outlook.futures() = "${outOf100(risk(state.amount, state.day))} of 100"
+    fun Outlook.futures() = "${outOf100(risk(state.trial))} of 100"
     fun Outlook.end() = (band(days).middle - state.amount).format(decimals = false)
     row("", "Now", if (whatIf.isOn) "What if" else "")
     row("Fall below zero", now.futures(), if (whatIf.isOn) then.futures() else "", FontWeight.SemiBold)

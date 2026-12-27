@@ -153,13 +153,15 @@ data class Bank(
      * the bank, is replaced by the line that proves it; anything else would count one payment twice.
      *
      * Money from before the statement is unknown, so whatever is missing to [balanceNow] is booked openly on
-     * the day before the first new line. The days in between then show the balance as it really moved.
+     * the day before the first new line. It also takes the place of corrections made since that day: they
+     * stood for the very payments that are now known. Every day in between then shows its real balance.
      */
     fun import(account: Account, lines: List<StatementLine>, balanceNow: Cents): Bank {
         require(account in accounts) { "${account.name} is not an account of this bank" }
         val fresh = newLines(account, lines)
         if (fresh.isEmpty()) return setBalance(account, balanceNow, MATCHED)
-        val kept = ledger.entries.toMutableList()
+        val start = fresh.first().date
+        val kept = ledger.entries.filterNot { it.date >= start && it.changeOf(account) != Cents.Zero && it.otherSide(account) == World }.toMutableList()
         for (line in fresh) {
             kept.filter { it.isProvedBy(line, account) }.minByOrNull { abs(it.date.daysUntil(line.date)) }?.let(kept::remove)
         }
@@ -169,7 +171,7 @@ data class Bank(
             else Entry(line.date, line.label, account, outside, -line.amount, Origin.Imported)
         }
         val booked = copy(ledger = Ledger(kept))
-        return booked.correct(account, balanceNow - booked.balance(account), MATCHED, fresh.first().date.minus(1, DateTimeUnit.DAY))
+        return booked.correct(account, balanceNow - booked.balance(account), MATCHED, start.minus(1, DateTimeUnit.DAY))
     }
 
     private fun Entry.isProvedBy(line: StatementLine, account: Account): Boolean {

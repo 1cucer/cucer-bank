@@ -1,5 +1,6 @@
 package com.cucer.bank
 
+import com.cucer.bank.engine.Origin
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,7 +23,7 @@ fun ComingUp(state: BankState) {
     val outlook = state.outlookNow
     val monthly = (1..COMING_UP_DAYS).flatMap { day ->
         val date = outlook.date(day)
-        state.holding.recurring.filter { it.fallsOn(date) }.map { Item(date, it.label, it.amount) }
+        state.expected.recurring.filter { it.fallsOn(date) }.map { Item(date, it.label, it.amount) }
     }
     val once = state.holding.scheduled.map { Item(it.date, it.label, -it.amount, it) }
     Title("Coming up")
@@ -39,7 +40,7 @@ fun ComingUp(state: BankState) {
 
 /** What has happened to the selected account, newest first. */
 @Composable
-fun History(state: BankState) {
+fun History(state: BankState, files: Files? = null) {
     var all by remember(state.selected, state.showsOwn) { mutableStateOf(false) }
     val ledger = state.bank.ledger
     val account = state.selected
@@ -51,11 +52,15 @@ fun History(state: BankState) {
         val date = if (entry.date == state.today) "Today" else entry.date.spoken()
         val comesIn = entry.to == account
         Line(
-            entry.label, "$date, ${if (comesIn) "from ${entry.from.name}" else "to ${entry.to.name}"}",
+            entry.label, "$date, ${if (entry.origin == Origin.Expected) "as planned, " else ""}${if (comesIn) "from ${entry.from.name}" else "to ${entry.to.name}"}",
             if (comesIn) "+" + entry.amount.format() else (-entry.amount).format(),
         )
     }
-    if (entries.size > RECENT) Buttons { Pill(if (all) "Show fewer" else "Show all ${entries.size}", { all = !all }) }
+    if (entries.isNotEmpty()) Buttons {
+        if (entries.size > RECENT) Pill(if (all) "Show fewer" else "Show all ${entries.size}", { all = !all })
+        if (files != null) Pill("Save as CSV", { files.export(state) })
+    }
+    state.fileNews?.let { Small(it, Modifier.padding(top = 10.dp)) }
     Small(
         "${ledger.entries.size} entries in the whole bank, and the sum of all balances is ${ledger.total()}. Money only ever moves; it never appears.",
         Modifier.padding(top = 14.dp),

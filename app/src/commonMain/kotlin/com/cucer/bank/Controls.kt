@@ -191,7 +191,7 @@ fun Field(
                         .heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 10.dp),
                     Alignment.CenterStart,
                 ) {
-                    if (value.isEmpty()) BasicText(hint, style = type.body(18.sp, Palette.Muted))
+                    if (value.isEmpty()) BasicText(hint, maxLines = 1, style = type.body(18.sp, Palette.Muted))
                     text()
                 }
             },

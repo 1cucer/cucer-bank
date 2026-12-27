@@ -1,6 +1,7 @@
 package com.cucer.bank.engine
 
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import kotlinx.serialization.Serializable
@@ -23,9 +24,12 @@ data class Reach(
     val missing: Cents,
     val days: Int,
 ) {
-    /** [missing] spread over the months that are left, rounded up to a whole euro. */
+    /**
+     * [missing] spread over the full months that are left, rounded up to a whole euro. A month that has only
+     * begun is not counted, so that putting this much aside every month is always enough.
+     */
     val perMonth: Cents get() =
-        ceil(missing.value / maxOf(1.0, days / Spending.DAYS_PER_MONTH) / 100).toInt().euros
+        ceil(missing.value / floor(days / Spending.DAYS_PER_MONTH).coerceAtLeast(1.0) / 100).toInt().euros
 
     companion object {
         const val SURE = 0.9

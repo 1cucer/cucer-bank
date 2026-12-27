@@ -1,5 +1,9 @@
 package com.cucer.bank
 
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -46,26 +50,33 @@ import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.todayIn
 
-/** The four things a person can do with the selected account. The sky above them always stays in view. */
-enum class Tab { Simulate, Balance, Accounts, Activity }
+/** What a person can do with the selected account. The sky above them stays the same on every tab. */
+enum class Tab { Today, Simulate, Month, Habits, Accounts, Activity }
 
 private const val CLOCK_CHECK_MILLIS = 60_000L
 
 private fun today() = Clock.System.todayIn(TimeZoneContext.System.currentTimeZone())
 
-/** The app as each platform starts it, with that platform's [vault] and the real clock. */
+/** The app as each platform starts it, with what that [device] offers and the real clock. */
 @Composable
-fun App(vault: Vault) {
-    val state = remember { BankState(today(), vault) }
+fun App(device: Device) {
+    val lock = remember { Lock(device) }
+    // Leaving the app locks it, so that the figures are hidden when somebody else opens it next.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { lock.close() }
+    val state = remember { BankState(today(), device.vault) }
+    val scope = rememberCoroutineScope()
+    val files = remember { device.documents?.let { Files(scope, it) } }
     // An app left open overnight must not go on calling yesterday "today".
     LaunchedEffect(state) { while (true) { delay(CLOCK_CHECK_MILLIS); state.turnTo(today()) } }
-    App(state)
+    if (lock.isOpen) App(state, files = files, lock = lock)
+    else CompositionLocalProvider(LocalType provides loadType()) { LockedScreen(lock) }
 }
 
 /** The app around a given [state]. Tests use this to draw any moment, without motion and on any date. */
 @Composable
-fun App(state: BankState, animate: Boolean = true, first: Tab = Tab.Simulate) {
-    var tab by remember { mutableStateOf(first) }
+fun App(state: BankState, animate: Boolean = true, first: Tab = Tab.Today, files: Files? = null, lock: Lock? = null) {
+    // Saved, so that unlocking the app returns to the tab it was locked on.
+    var tab by rememberSaveable { mutableStateOf(first) }
     CompositionLocalProvider(LocalType provides loadType()) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Palette.Ground)) {
             val wide = maxWidth >= 900.dp
@@ -79,18 +90,20 @@ fun App(state: BankState, animate: Boolean = true, first: Tab = Tab.Simulate) {
                 }
                 Sky(state, animate, Modifier.fillMaxWidth().height(skyHeight))
                 Page {
-                    Row(Modifier.widthIn(max = 520.dp).padding(top = 10.dp).selectableGroup(), Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(6.dp)) {
                         for (each in Tab.entries) {
-                            Chip(each.name, { tab = each }, Modifier.weight(1f), selected = each == tab, margin = 4.dp)
+                            Chip(each.name, { tab = each }, selected = each == tab, margin = 14.dp)
                         }
                     }
                     state.notice?.let { Small(it, Modifier.padding(top = 14.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
                     Spacer(Modifier.height(if (wide) 32.dp else 18.dp))
                     when (tab) {
+                        Tab.Today -> Columns(wide, { Attention(state) }, { Goals(state) })
                         Tab.Simulate -> Columns(wide, { Payment(state) }, { WhatIfPanel(state) })
-                        Tab.Balance -> Columns(wide, { MonthlyScale(state) }, { MonthlyItems(state) })
-                        Tab.Accounts -> Columns(wide, { Accounts(state) }, { MoveAndOpen(state) })
-                        Tab.Activity -> Columns(wide, { ComingUp(state) }, { History(state) })
+                        Tab.Month -> Columns(wide, { MonthlyScale(state) }, { MonthlyItems(state) })
+                        Tab.Habits -> Columns(wide, { Statements(state, files) }, { Honesty(state) })
+                        Tab.Accounts -> Columns(wide, { Accounts(state); lock?.let { LockSetting(it) } }, { MoveAndOpen(state) })
+                        Tab.Activity -> Columns(wide, { ComingUp(state) }, { History(state, files) })
                     }
                     Footer(state)
                 }
@@ -154,7 +167,7 @@ private fun Header(state: BankState, wide: Boolean) {
 
 @Composable
 private fun Footer(state: BankState) {
-    val whose = if (state.showsOwn) "A simulation of the figures you typed. The app keeps them on this device and sends them nowhere."
+    val whose = if (state.showsOwn) "A simulation of the figures you gave it. The app keeps them on this device and sends them nowhere."
     else "A demo, not a bank: no real accounts, people or payments."
     Small(
         "$whose “Free to spend” is the largest payment today that keeps the balance above zero in 95% of " +

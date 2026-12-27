@@ -1,0 +1,162 @@
+package com.cucer.bank
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.cucer.bank.engine.Cents
+import com.cucer.bank.engine.Check
+import com.cucer.bank.engine.Habits
+
+private const val PAYEES_SHOWN = 8
+
+/** Bringing in a bank statement, and what it says about the person. */
+@Composable
+fun Statements(state: BankState, files: Files?) {
+    val type = LocalType.current
+    val reading = state.reading
+    Title("Your bank statement")
+    if (reading == null) {
+        Small(
+            "Download a CSV file from your bank and open it here for ${state.selected.name}. The app reads it on this device and sends it nowhere. " +
+                "Eight weeks or more teach it how you really spend.",
+            Modifier.padding(top = 10.dp),
+        )
+        Buttons {
+            if (files != null) Pill("Open a CSV file", { files.import(state) }, primary = true)
+            if (!state.showsOwn) Pill("Try an invented statement", { state.read(Demo.statement(state.today).encodeToByteArray()) }, primary = files == null)
+        }
+        state.fileNews?.let { BasicText(it, Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, type.body()) }
+    } else key(reading) { Review(state, reading) }
+
+    val habits = state.habits ?: return
+    Title("What it teaches", Modifier.padding(top = 32.dp))
+    Small("${habits.from.inFull()} to ${habits.to.inFull()}, ${habits.days} days.", Modifier.padding(top = 6.dp))
+    for (item in habits.monthly) Line(item.label, "Every month around the ${monthDay(item.dayOfMonth).substringBefore(' ')}", (if (item.amount > Cents.Zero) "+" else "") + item.amount.format())
+    val spending = habits.spending
+    if (spending != null) Line("Everything else", "On an average day", (-spending.daily).format())
+    else Small("To learn your daily spending it needs at least ${Habits.ENOUGH_DAYS} days.", Modifier.padding(top = 14.dp))
+    Buttons {
+        if (state.canLearn) Pill("Use this in my plan", state::learn, primary = true)
+        Pill("Undo", state::undo, enabled = state.canUndo)
+    }
+    if (!state.canLearn) Small("Your plan already uses all of it.", Modifier.padding(top = 10.dp))
+}
+
+/** What was found in a file, before any of it is booked. */
+@Composable
+private fun Review(state: BankState, reading: BankState.Reading) {
+    val type = LocalType.current
+    var balance by remember { mutableStateOf<Cents?>(reading.suggested) }
+    fun accept() { balance?.let(state::acceptStatement) }
+    val lines = reading.statement.lines
+    BasicText(
+        "${lines.size} payments from ${lines.first().date.inFull()} to ${lines.last().date.inFull()}. " +
+            if (reading.fresh.size == lines.size) "All of them are new." else "${reading.fresh.size} of them are new.",
+        Modifier.padding(top = 10.dp), type.body(),
+    )
+    for ((reason, count) in reading.statement.skipped) Small("$count left out: $reason.", Modifier.padding(top = 6.dp))
+    MoneyField("What ${state.selected.name} holds now, as your bank shows it", balance, { balance = it }, Modifier.padding(top = 16.dp), onDone = { accept() })
+    Buttons {
+        Pill("Add to ${state.selected.name}", { accept() }, primary = true, enabled = reading.fresh.isNotEmpty() && balance != null)
+        Pill("Cancel", state::dropStatement)
+    }
+}
+
+/** How good the forecasts were: the app goes back in time and compares what it would have said with what happened. */
+@Composable
+fun Honesty(state: BankState) {
+    val type = LocalType.current
+    val checks = state.checks
+    val habits = state.habits
+    Title("Forecast against reality")
+    if (checks.isEmpty()) {
+        Small(
+            "With about three months of statements the app can grade itself: it goes back in time, makes its forecast with what was known then, " +
+                "and compares it with what really happened.",
+            Modifier.padding(top = 10.dp),
+        )
+    } else {
+        val held = checks.count { it.held }
+        val last = checks.last()
+        val band = last.bands.last()
+        BasicText(
+            "${if (held == checks.size) "All ${checks.size}" else "$held of ${checks.size}"} forecasts held. Each looked ${Check.DAYS} days ahead and claimed to hold 9 times out of 10.",
+            Modifier.padding(top = 10.dp), type.body(),
+        )
+        Trace(last)
+        Small(
+            "On ${last.start.spoken()} it expected between ${band.low.format(false)} and ${band.high.format(false)} for ${last.end.spoken()}. " +
+                "The balance was ${last.actual.last().format(false)}.",
+            Modifier.padding(top = 8.dp),
+        )
+        Marks(checks)
+        Small("One mark for each week, the oldest first. A full mark is a forecast that held. Irregular income is not forecast, so a gift or a refund can break one.", Modifier.padding(top = 8.dp))
+    }
+    if (habits != null && habits.payees.isNotEmpty()) {
+        Title("Where it goes", Modifier.padding(top = 32.dp))
+        val all = habits.payees.fold(Cents.Zero) { sum, payee -> sum + payee.total }
+        for (payee in habits.payees.take(PAYEES_SHOWN)) {
+            val share = (payee.total.value * 100.0 / all.value).toInt()
+            Line(payee.label, "${payee.times} ${if (payee.times == 1) "payment" else "payments"}, ${if (share == 0) "under 1" else "$share"}% of what went out", payee.total.format())
+        }
+    }
+}
+
+/** One forecast as a band that widens with time, and the balance that really followed as a line through it. */
+@Composable
+private fun Trace(check: Check) {
+    val low = minOf(check.bands.minOf { it.low }, check.actual.min())
+    val high = maxOf(check.bands.maxOf { it.high }, check.actual.max())
+    Canvas(
+        Modifier.fillMaxWidth().padding(top = 16.dp).height(170.dp).semantics {
+            contentDescription = "The forecast of ${check.start.spoken()} as a band, and the real balance as a line that ${if (check.held) "ends inside" else "leaves"} it"
+        },
+    ) {
+        val range = (high - low).value.coerceAtLeast(1).toFloat()
+        fun x(day: Int) = size.width * day / check.actual.lastIndex
+        fun y(amount: Cents) = size.height * (0.96f - 0.92f * (amount - low).value / range)
+        fun line(amounts: List<Cents>) = Path().apply {
+            amounts.forEachIndexed { day, amount -> if (day == 0) moveTo(x(0), y(amount)) else lineTo(x(day), y(amount)) }
+        }
+        val band = line(check.bands.map { it.high }).apply {
+            for (day in check.bands.indices.reversed()) lineTo(x(day), y(check.bands[day].low))
+            close()
+        }
+        drawPath(band, Palette.Red)
+        if (low < Cents.Zero && high > Cents.Zero) drawLine(Palette.Muted, Offset(0f, y(Cents.Zero)), Offset(size.width, y(Cents.Zero)), 1.dp.toPx())
+        drawPath(line(check.actual), Palette.Cream, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+@Composable
+private fun Marks(checks: List<Check>) = Canvas(
+    Modifier.fillMaxWidth().padding(top = 18.dp).height(16.dp)
+        .semantics { contentDescription = "${checks.count { it.held }} of ${checks.size} forecasts held" },
+) {
+    val radius = 5.dp.toPx()
+    val step = minOf(18.dp.toPx(), (size.width - 2 * radius) / checks.size)
+    checks.forEachIndexed { at, check ->
+        val centre = Offset(radius + 1 + at * step, center.y)
+        // Full or hollow, so that the difference does not depend on seeing colours.
+        if (check.held) drawCircle(Palette.Cream, radius, centre) else drawCircle(Palette.Cream, radius - 1.dp.toPx(), centre, style = Stroke(1.5.dp.toPx()))
+    }
+}

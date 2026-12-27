@@ -40,7 +40,8 @@ class HabitsTest {
         assertEquals(1234.euros, after.balance(everyday))
         assertEquals(Cents.Zero, after.ledger.total())
         assertEquals(year.size, after.ledger.entries.count { it.origin == Origin.Imported })
-        // The missing part lies before the statement, so every day inside it moved only by real payments.
+        // The balance set today stood for all these payments. Every day in the past must show its own balance.
+        assertEquals(1234.euros - year.filter { it.date > day(6, 30) }.map { it.amount }.sum(), after.ledger.balance(everyday, day(6, 30)))
         val onRentDay = after.ledger.balance(everyday, day(3, 1)) - after.ledger.balance(everyday, day(2, 28))
         assertEquals(year.filter { it.date == day(3, 1) }.map { it.amount }.sum(), onRentDay)
     }

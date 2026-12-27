@@ -17,7 +17,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runComposeUiTest
 import com.cucer.bank.engine.Cents
+import com.cucer.bank.engine.Goal
 import com.cucer.bank.engine.Recurring
+import com.cucer.bank.engine.Standing
 import com.cucer.bank.engine.euros
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,7 +44,7 @@ class ScreensTest {
 
     @Test fun addingIncomeAndABill() {
         state.showOwn()
-        use(Tab.Balance) {
+        use(Tab.Month) {
             onNodeWithText("Add").performScrollTo().assertIsNotEnabled()
             press("Comes in", last = true)
             field("Name").performTextInput("Wage")
@@ -82,7 +84,7 @@ class ScreensTest {
 
     @Test fun changingAndRemovingAnItem() {
         val rent = state.holding.recurring.single { it.label == "Rent" }
-        use(Tab.Balance) {
+        use(Tab.Month) {
             // The list is sorted by day, and the rent on the 1st comes first.
             onAllNodesWithText("Change")[0].performScrollTo().performMouseInput { click() }
             field("Amount").performTextReplacement("1200")
@@ -131,6 +133,37 @@ class ScreensTest {
         onNodeWithText("Set an amount").performScrollTo().assertIsNotEnabled()
         field("Exact amount").performTextInput("12,30")
         onNodeWithText("Pay €12.30 now").performScrollTo().assertIsEnabled()
+    }
+
+    /** From a file to a graded forecast, using only the buttons. */
+    @Test fun importingAStatement() = use(Tab.Habits) {
+        press("Try an invented statement")
+        field("What Everyday holds now, as your bank shows it").performTextReplacement("1.750,25")
+        press("Add to Everyday")
+        assertEquals(Cents(175025), state.balance)
+        press("Use this in my plan")
+        assertTrue(!state.canLearn)
+        onNodeWithText("forecasts held", substring = true).assertExists()
+        onNodeWithText("Corner Market", substring = true).assertExists()
+    }
+
+    @Test fun addingAGoal() = use(Tab.Today) {
+        field("What for").performTextInput("Bike")
+        field("Have on Everyday").performTextInput("3000")
+        press("Add goal")
+        assertEquals(Goal("Bike", 3000.euros, LocalDate(2027, 6, 26)), state.holding.goals.single())
+        press("Remove goal")
+        assertTrue(state.holding.goals.isEmpty())
+    }
+
+    @Test fun movingMoneyEveryMonth() = use(Tab.Accounts) {
+        press("Every month")
+        field("Amount").performTextInput("150")
+        field("Day, 1 to 31").performTextReplacement("16")
+        press("Move to Reserve")
+        assertEquals(Standing(16, "To Reserve", Demo.Everyday, Demo.Reserve, 150.euros), state.bank.standing.single())
+        press("Stop")
+        assertTrue(state.bank.standing.isEmpty())
     }
 
     @Test fun askingWhatIfAndGoingBack() = use(Tab.Simulate) {

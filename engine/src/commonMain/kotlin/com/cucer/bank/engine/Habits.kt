@@ -66,7 +66,7 @@ class Habits private constructor(
             return Habits(
                 from, to, monthly, spending(out, from, to),
                 seen.filter { it.from == account }.groupBy { it.otherSide(account).name.familiar() }.values
-                    .map { Payee(it.last().label, it.map(Entry::amount).sum(), it.size) }.sortedByDescending { it.total },
+                    .map { Payee(it.last().label.withoutNumbers(), it.map(Entry::amount).sum(), it.size) }.sortedByDescending { it.total },
                 regular.filter { it.last().from == account }.mapNotNull { entries ->
                     val (before, now) = entries.takeLast(2)
                     if (before.amount == now.amount) null else PriceChange(now.label, before.amount, now.amount, now.date)
@@ -74,9 +74,9 @@ class Habits private constructor(
             )
         }
 
-        /** The name without numbers and case, so that "MARKET 0412" and "Market 0977" are one shop. */
-        private fun String.familiar(): String =
-            lowercase().split(' ').filter { word -> word.none(Char::isDigit) }.joinToString(" ").ifBlank { lowercase() }
+        /** "Market 0412" and "MARKET 0977" are two receipts of one shop, so neither numbers nor case tell names apart. */
+        private fun String.familiar(): String = withoutNumbers().lowercase()
+        private fun String.withoutNumbers(): String = split(' ').filter { word -> word.none(Char::isDigit) }.joinToString(" ").ifBlank { this }
 
         /** At least three payments, about a month apart, of about the same size, and not ended yet. */
         private fun isMonthly(entries: List<Entry>, to: LocalDate): Boolean {

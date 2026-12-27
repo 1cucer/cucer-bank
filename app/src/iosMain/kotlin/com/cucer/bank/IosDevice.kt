@@ -1,0 +1,89 @@
+package com.cucer.bank
+
+import kotlin.coroutines.resume
+import kotlinx.cinterop.BetaInteropApi
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import platform.Foundation.NSData
+import platform.Foundation.NSString
+import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.NSURL
+import platform.Foundation.NSUTF8StringEncoding
+import platform.Foundation.create
+import platform.Foundation.dataWithContentsOfURL
+import platform.Foundation.writeToURL
+import platform.LocalAuthentication.LABiometryTypeFaceID
+import platform.LocalAuthentication.LABiometryTypeTouchID
+import platform.LocalAuthentication.LAContext
+import platform.LocalAuthentication.LAPolicyDeviceOwnerAuthentication
+import platform.UIKit.UIDocumentPickerDelegateProtocol
+import platform.UIKit.UIDocumentPickerViewController
+import platform.UIKit.UIViewController
+import platform.UniformTypeIdentifiers.UTTypeCommaSeparatedText
+import platform.UniformTypeIdentifiers.UTTypePlainText
+import platform.darwin.NSObject
+import platform.posix.memcpy
+
+/** Face ID or Touch ID, with the code of the device as the way in when neither works. */
+@OptIn(ExperimentalForeignApi::class)
+internal object OwnerLock : ScreenLock {
+    override val label: String get() {
+        val context = LAContext()
+        // The kind of reader is only known after asking whether it can be used.
+        context.canEvaluatePolicy(LAPolicyDeviceOwnerAuthentication, null)
+        return when (context.biometryType) {
+            LABiometryTypeFaceID -> "Face ID"
+            LABiometryTypeTouchID -> "Touch ID"
+            else -> "your passcode"
+        }
+    }
+
+    override suspend fun ask(): ScreenLock.Answer {
+        val context = LAContext()
+        if (!context.canEvaluatePolicy(LAPolicyDeviceOwnerAuthentication, null)) return ScreenLock.Answer.Unavailable
+        val yes = suspendCancellableCoroutine { result ->
+            context.evaluatePolicy(LAPolicyDeviceOwnerAuthentication, "Show your figures") { yes, _ -> result.resume(yes) }
+        }
+        // The answer arrives on a thread of the system, and the screen may only be changed from the main one.
+        return withContext(Dispatchers.Main) { if (yes) ScreenLock.Answer.Yes else ScreenLock.Answer.No }
+    }
+}
+
+/** The Files window of the system. The app sees the one file that was chosen and no other. */
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+internal class PickedDocuments(private val screen: () -> UIViewController) : Documents {
+    // The picker holds its delegate weakly, so it must be kept here for as long as the window is open.
+    private var delegate: Delegate? = null
+
+    override suspend fun open(): ByteArray? {
+        val picker = UIDocumentPickerViewController(forOpeningContentTypes = listOf(UTTypeCommaSeparatedText, UTTypePlainText), asCopy = true)
+        return show(picker)?.let { NSData.dataWithContentsOfURL(it) }?.toByteArray()
+    }
+
+    override suspend fun save(name: String, text: String): Boolean {
+        val file = NSURL.fileURLWithPath(NSTemporaryDirectory() + name)
+        check(NSString.create(string = text).writeToURL(file, atomically = true, encoding = NSUTF8StringEncoding, error = null)) { "The file could not be written" }
+        return show(UIDocumentPickerViewController(forExportingURLs = listOf(file), asCopy = true)) != null
+    }
+
+    private suspend fun show(picker: UIDocumentPickerViewController): NSURL? = suspendCancellableCoroutine { result ->
+        val waiting = Delegate { url -> delegate = null; if (result.isActive) result.resume(url) }
+        delegate = waiting
+        picker.delegate = waiting
+        screen().presentViewController(picker, animated = true, completion = null)
+    }
+
+    private class Delegate(private val done: (NSURL?) -> Unit) : NSObject(), UIDocumentPickerDelegateProtocol {
+        override fun documentPicker(controller: UIDocumentPickerViewController, didPickDocumentsAtURLs: List<*>) = done(didPickDocumentsAtURLs.firstOrNull() as? NSURL)
+        override fun documentPickerWasCancelled(controller: UIDocumentPickerViewController) = done(null)
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun NSData.toByteArray(): ByteArray = ByteArray(length.toInt()).also { bytes ->
+    if (bytes.isNotEmpty()) bytes.usePinned { memcpy(it.addressOf(0), this.bytes, length) }
+}

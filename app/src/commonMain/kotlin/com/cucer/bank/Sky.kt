@@ -71,13 +71,13 @@ fun Sky(state: BankState, animate: Boolean, modifier: Modifier = Modifier) {
     // Kept while the account stays the same, so that a payment visibly lowers the lines and not the scale.
     val top = remember(state.selected, state.showsOwn) { (0..outlook.days).maxOf { outlook.band(it).high } }
 
-    val shift = remember { Animatable(state.amount.value.toFloat()) }
+    val shift = remember { Animatable(state.firstPart.value.toFloat()) }
     val sun = remember { Animatable(state.day.toFloat()) }
     val dawn = remember { Animatable(if (animate) 0f else 1f) }
     LaunchedEffect(Unit) { dawn.animateTo(1f, tween(1400, easing = FastOutSlowInEasing)) }
     // Once a payment is made it is part of the futures, so the trial shift must go away in the same frame.
-    LaunchedEffect(state.bank) { shift.snapTo(state.amount.value.toFloat()) }
-    LaunchedEffect(state.amount) { shift.animateTo(state.amount.value.toFloat(), spring(stiffness = 500f)) }
+    LaunchedEffect(state.bank) { shift.snapTo(state.firstPart.value.toFloat()) }
+    LaunchedEffect(state.firstPart) { shift.animateTo(state.firstPart.value.toFloat(), spring(stiffness = 500f)) }
     LaunchedEffect(state.day) { sun.animateTo(state.day.toFloat(), spring(stiffness = 900f)) }
 
     val gutter = with(LocalDensity.current) { Gutter.toPx() }

@@ -6,11 +6,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import java.awt.FileDialog
+import java.awt.Frame
+import java.io.File
 
 fun main() = application {
     Window(
         onCloseRequest = ::exitApplication,
         title = "Cucer Bank",
         state = rememberWindowState(size = DpSize(1180.dp, 900.dp)),
-    ) { App(remember { FileVault() }) }
+    ) { App(remember { Device(FileVault(), DialogDocuments(window)) }) }
+}
+
+/** The system's own open and save windows. They block their thread, and the app keeps drawing meanwhile. */
+private class DialogDocuments(private val window: Frame) : Documents {
+    override suspend fun open(): ByteArray? = ask("Open a bank statement", FileDialog.LOAD, null)?.readBytes()
+
+    override suspend fun save(name: String, text: String): Boolean {
+        (ask("Save as CSV", FileDialog.SAVE, name) ?: return false).writeText(text)
+        return true
+    }
+
+    private fun ask(title: String, mode: Int, name: String?): File? {
+        val dialog = FileDialog(window, title, mode).apply { file = name; isVisible = true }
+        return dialog.files.firstOrNull()
+    }
 }

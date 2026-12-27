@@ -41,7 +41,7 @@ private const val DAILY_STEPS = 200 // One euro each.
 @Composable
 fun MonthlyScale(state: BankState) {
     val type = LocalType.current
-    val month = state.holding.month
+    val month = state.expected.month
     val spending = state.holding.spending
     Title("An average month")
     Scales(month)
@@ -67,7 +67,9 @@ fun MonthlyScale(state: BankState) {
         (spending.daily.value / 100).coerceAtMost(DAILY_STEPS.toLong()).toInt(), DAILY_STEPS, "Usual spending on a day", spending.daily.format(false),
         { state.setSpending(spending.copy(daily = it.euros)) },
     )
-    Setting("Rare surprises, €150 to €500") {
+    if (spending.rhythm != null) {
+        Small("Learned from your statements: the days in the simulation are days you really had, large costs included.", Modifier.padding(top = 8.dp))
+    } else Setting("Rare surprises, €150 to €500") {
         Chip(if (spending.surprises) "On" else "Off", { state.setSpending(spending.copy(surprises = !spending.surprises)) })
     }
     Small(

@@ -9,14 +9,26 @@ import androidx.compose.runtime.setValue
 import com.cucer.bank.engine.Account
 import com.cucer.bank.engine.Bank
 import com.cucer.bank.engine.Cents
+import com.cucer.bank.engine.Check
+import com.cucer.bank.engine.Danger
+import com.cucer.bank.engine.Goal
+import com.cucer.bank.engine.Habits
 import com.cucer.bank.engine.Holding
 import com.cucer.bank.engine.Outlook
+import com.cucer.bank.engine.Part
+import com.cucer.bank.engine.Reach
 import com.cucer.bank.engine.Recurring
+import com.cucer.bank.engine.Remedy
 import com.cucer.bank.engine.Scheduled
 import com.cucer.bank.engine.Spending
+import com.cucer.bank.engine.Standing
+import com.cucer.bank.engine.Statement
+import com.cucer.bank.engine.StatementLine
 import com.cucer.bank.engine.Walks
 import com.cucer.bank.engine.WhatIf
 import com.cucer.bank.engine.euros
+import com.cucer.bank.engine.instalments
+import com.cucer.bank.engine.toCsv
 import kotlinx.datetime.LocalDate
 
 /**
@@ -46,7 +58,11 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     /** The account that the header, the sky and every tab are about. */
     var selected by mutableStateOf(bank.accounts.find { it.name == start.selected } ?: bank.accounts.first())
         private set
+    /** What the person planned on the selected account itself. */
     val holding: Holding get() = bank.holding(selected)
+
+    /** What the account will go through: the plan, and the standing transfers to and from it. */
+    val expected: Holding get() = bank.expected(selected)
     val balance: Cents get() = bank.balance(selected)
 
     private data class Step(val bank: Bank, val selected: Account)
@@ -58,6 +74,9 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         private set
     var day by mutableIntStateOf(0)
         private set
+    /** In how many monthly parts the payment is tried. More than one always starts today. */
+    var parts by mutableIntStateOf(1)
+        private set
     var label by mutableStateOf(if (showsOwn) "" else "Camera lens")
         private set
     var whatIf by mutableStateOf(WhatIf.None)
@@ -68,30 +87,73 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         private set
 
     // Two steps, because a payment changes the balance but not the walks, and simulating is the larger part.
-    private val realWalks by derivedStateOf { simulate(today, holding.recurring, holding.spending) }
+    private val realWalks by derivedStateOf { simulate(expected) }
     private val realOutlook by derivedStateOf { Outlook(realWalks, balance, holding.scheduled) }
 
     /** The futures as the plan stands, without any what-if. */
     val outlookNow: Outlook get() = realOutlook
 
-    /** The futures on the screen: the plan as it stands, seen through the what-if when there is one. */
-    val outlook by derivedStateOf {
-        if (!whatIf.isOn) realOutlook
-        else whatIf.applyTo(holding).let { Outlook(simulate(today, it.recurring, it.spending), balance, it.scheduled) }
+    private val walks by derivedStateOf { if (whatIf.isOn) simulate(whatIf.applyTo(expected)) else realWalks }
+
+    /** The plan seen through the what-if, before the payment that is being tried. */
+    val outlookThen: Outlook by derivedStateOf { if (whatIf.isOn) Outlook(walks, balance, holding.scheduled) else realOutlook }
+
+    /** The payment that is being tried, as one part or as several. */
+    val trial: List<Part> by derivedStateOf {
+        if (amount == Cents.Zero) emptyList() else if (parts == 1) listOf(Part(day, amount)) else split(parts)
     }
-    val free by derivedStateOf { outlook.freeToSpend() }
-    val risk by derivedStateOf { outlook.risk(amount, day) }
+
+    /** The part of the trial that is paid on the chosen day. The later parts are already in [outlook]. */
+    val firstPart: Cents get() = trial.firstOrNull()?.amount ?: Cents.Zero
+
+    /** The futures on the screen: [outlookThen], with every part of the payment but the first already promised. */
+    val outlook by derivedStateOf {
+        if (trial.size < 2) outlookThen
+        else Outlook(walks, balance, holding.scheduled + trial.drop(1).map { Scheduled(outlookThen.date(it.day), "Part", it.amount) })
+    }
+    val free by derivedStateOf { outlookThen.freeToSpend() }
+    val risk by derivedStateOf { outlook.risk(firstPart, day) }
+
+    /** The risk for each number of parts, so that the choice between them can be seen before it is made. */
+    val riskByParts: Map<Int, Double> by derivedStateOf {
+        if (amount.value < PARTS.last()) emptyMap() else PARTS.associateWith { outlookThen.risk(split(it)) }
+    }
 
     /** A day that makes this payment fine, when the chosen one does not. */
     val betterDay by derivedStateOf {
-        if (amount == Cents.Zero || risk <= Outlook.ACCEPTED_RISK) null else outlook.firstGoodDay(amount)
+        if (amount == Cents.Zero || parts > 1 || risk <= Outlook.ACCEPTED_RISK) null else outlook.firstGoodDay(amount)
     }
-    val canCommit by derivedStateOf { if (day == 0) bank.canPay(selected, amount) else amount > Cents.Zero }
+
+    private fun split(parts: Int) = instalments(amount, parts, today)
+    val canCommit by derivedStateOf { if (day == 0) bank.canPay(selected, firstPart) else amount > Cents.Zero }
 
     /** The fullest other account, when it can spare [TopUp]. */
     val helper: Account? by derivedStateOf {
         bank.accounts.filter { it != selected }.maxByOrNull(bank::balance)?.takeIf { bank.balance(it) >= TopUp }
     }
+
+    // What the statements taught. Both are worked out only while a screen shows them.
+    val habits: Habits? by derivedStateOf { Habits.learn(selected, bank.ledger) }
+    val checks: List<Check> by derivedStateOf { Check.all(selected, bank.ledger) }
+
+    /** True when the statements know something that the plan does not say yet. */
+    val canLearn: Boolean by derivedStateOf { habits?.let { it.applyTo(holding) != holding } == true }
+
+    /** The danger of the selected account as its plan stands, or null when there is none. */
+    val danger: Danger? by derivedStateOf { Danger.of(bank, selected) }
+
+    /** The next day on which money comes in, counted from today. Null when none is planned. */
+    val nextIncome: Int? by derivedStateOf {
+        (1..NEXT_INCOME_WITHIN).firstOrNull { day -> expected.recurring.any { it.amount > Cents.Zero && it.fallsOn(realOutlook.date(day)) } }
+    }
+
+    /** A statement that was read and is waiting for the person to look at it. Nothing is booked yet. */
+    var reading by mutableStateOf<Reading?>(null)
+        private set
+
+    /** Why the last file could not be used, or what became of the last export. */
+    var fileNews by mutableStateOf<String?>(null)
+        private set
 
     init { turnTo(clock) }
 
@@ -102,8 +164,14 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         save()
     }
 
-    fun tryAmount(value: Cents, name: String = label) { amount = value; label = name; asksToConfirm = false }
-    fun tryDay(value: Int) { day = value.coerceIn(0, outlook.lastDay); asksToConfirm = false }
+    fun tryAmount(value: Cents, name: String = label) {
+        amount = value
+        label = name
+        if (value.value < parts) parts = 1
+        asksToConfirm = false
+    }
+    fun tryDay(value: Int) { day = value.coerceIn(0, outlook.lastDay); parts = 1; asksToConfirm = false }
+    fun tryParts(value: Int) { parts = value; if (value > 1) day = 0; asksToConfirm = false }
     fun tryWhatIf(value: WhatIf) { whatIf = value; asksToConfirm = false }
     fun name(value: String) { label = value }
     fun cancelConfirm() { asksToConfirm = false }
@@ -118,11 +186,14 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         if (!canCommit) return
         if (risk > Outlook.ACCEPTED_RISK && !asksToConfirm) { asksToConfirm = true; return }
         val name = label.trim().ifEmpty { "Payment" }
-        change(
-            if (day == 0) bank.pay(selected, name, Bank.Merchant, amount)
-            else bank.schedule(selected, Scheduled(outlook.date(day), name, amount)),
-        )
+        val all = trial
+        change(all.foldIndexed(bank) { index, bank, part ->
+            val called = if (all.size == 1) name else "$name, part ${index + 1} of ${all.size}"
+            if (part.day == 0) bank.pay(selected, called, Bank.Merchant, part.amount)
+            else bank.schedule(selected, Scheduled(outlook.date(part.day), called, part.amount))
+        })
         tryAmount(Cents.Zero, "")
+        parts = 1
     }
 
     fun cancel(payment: Scheduled) = change(bank.cancel(selected, payment))
@@ -155,6 +226,64 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     })
 
     fun removeRecurring(item: Recurring) = change(bank.plan(selected) { it.copy(recurring = it.recurring - item) })
+
+    fun addGoal(goal: Goal) = change(bank.plan(selected) { it.copy(goals = it.goals + goal) })
+    fun removeGoal(goal: Goal) = change(bank.plan(selected) { it.copy(goals = it.goals - goal) })
+
+    /** How a goal of the selected account stands, or null once its day has come. */
+    fun reach(goal: Goal): Reach? = if (goal.by <= today) null else Reach.of(goal, expected, balance, today)
+
+    /** Moves [amount] towards [goal] every month, from [giver] to the selected account. */
+    fun saveFor(goal: Goal, giver: Account, amount: Cents) {
+        // The day after the giver's own income is the day on which putting some aside hurts least.
+        val payday = bank.expected(giver).recurring.filter { it.amount > Cents.Zero }.maxByOrNull { it.amount }?.dayOfMonth
+        repeat(Standing((payday ?: today.day) % 28 + 1, "For ${goal.label}", giver, selected, amount))
+    }
+
+    fun repeat(transfer: Standing) = change(bank.repeat(transfer))
+    fun stop(transfer: Standing) = change(bank.stop(transfer))
+
+    /** Does what a warning proposed. Like any change it can be undone. */
+    fun apply(remedy: Remedy) = when (remedy) {
+        is Remedy.Move -> move(remedy.from, selected, remedy.amount)
+        is Remedy.SpendLess -> change(bank.plan(selected) { it.copy(spending = it.spending.copy(daily = remedy.daily)) })
+        is Remedy.Shift -> putRecurring(remedy.item, remedy.item.copy(dayOfMonth = remedy.dayOfMonth))
+    }
+
+    /** Reads a bank statement and shows what is in it. Nothing is booked before [acceptStatement]. */
+    fun read(bytes: ByteArray) {
+        fileNews = null
+        reading = try {
+            val statement = Statement.read(bytes)
+            val fresh = bank.newLines(selected, statement.lines)
+            // The bank's own figure is the best one, but only a statement that is newer than the app's can know it.
+            val suggested = statement.balance?.takeIf { fresh.isNotEmpty() && statement.lines.last().date >= lastImport() }
+            Reading(statement, fresh, suggested ?: balance)
+        } catch (reason: Statement.Unreadable) {
+            fileNews = reason.message
+            null
+        }
+    }
+
+    private fun lastImport(): LocalDate = habits?.to ?: LocalDate(1970, 1, 1)
+
+    /** Books the new lines of [reading]. An account without any plan takes over what they teach at once. */
+    fun acceptStatement(balanceNow: Cents) {
+        val lines = reading?.fresh ?: return
+        val next = bank.import(selected, lines, balanceNow)
+        val unplanned = holding.recurring.isEmpty() && holding.spending.daily == Cents.Zero
+        val learned = if (unplanned) Habits.learn(selected, next.ledger) else null
+        change(if (learned == null) next else next.plan(selected, learned::applyTo))
+        reading = null
+    }
+
+    fun dropStatement() { reading = null }
+
+    /** Puts what the statements teach in the place of what the plan assumed. */
+    fun learn() { habits?.let { change(bank.plan(selected, it::applyTo)) } }
+
+    fun statementAsCsv(): String = bank.ledger.toCsv(selected)
+    fun tellAboutFile(news: String?) { fileNews = news }
 
     fun undo() {
         val step = history.lastOrNull() ?: return
@@ -202,7 +331,10 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     private fun forgetTrial() {
         tryAmount(Cents.Zero, "")
         day = 0
+        parts = 1
         whatIf = WhatIf.None
+        reading = null
+        fileNews = null
     }
 
     private var lastSpendingChange: Account? = null
@@ -219,7 +351,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
 
     private fun replace(next: Bank) { if (showsOwn) own = next else demo = next }
 
-    private fun simulate(today: LocalDate, recurring: List<Recurring>, spending: Spending) = Walks.simulate(today, recurring, spending)
+    private fun simulate(holding: Holding) = Walks.simulate(today, holding.recurring, holding.spending)
 
     /** What was saved last time. Text that cannot be read is set aside and never thrown away. */
     private fun load(): Saved? {
@@ -247,7 +379,14 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         }
     }
 
+    /** A statement between being read and being booked. [suggested] is the balance to confirm. */
+    data class Reading(val statement: Statement, val fresh: List<StatementLine>, val suggested: Cents)
+
     companion object {
+        /** In how many monthly parts a payment can be split. */
+        val PARTS = 1..4
+        private const val NEXT_INCOME_WITHIN = 35
+
         val TopUp = 500.euros
         const val CANNOT_SAVE = "This device does not let the app save. Your changes last until you close it."
     }

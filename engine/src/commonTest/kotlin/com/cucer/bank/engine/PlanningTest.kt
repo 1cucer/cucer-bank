@@ -30,7 +30,7 @@ class PlanningTest {
         val short = reach(900)
         assertEquals(0.0, short.odds)
         assertEquals(100.euros, short.missing)
-        assertEquals(33.euros, short.perMonth, "100 over 3.12 months is 32.04, and a goal is not met by rounding down")
+        assertEquals(34.euros, short.perMonth, "100 over 3 full months, and a goal is not met by rounding down")
     }
 
     @Test fun puttingAsideWhatIsMissingMakesAGoalSure() {
