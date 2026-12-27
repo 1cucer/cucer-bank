@@ -1,7 +1,10 @@
 package com.cucer.bank.engine
 
+import kotlin.math.abs
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.serialization.Serializable
 
@@ -10,6 +13,23 @@ import kotlinx.serialization.Serializable
 data class Scheduled(val date: LocalDate, val label: String, val amount: Cents) {
     init {
         require(amount > Cents.Zero) { "Cannot schedule $amount" }
+    }
+}
+
+/** Money that moves between two of the customer's own accounts every month, on its own. */
+@Serializable
+data class Standing(val dayOfMonth: Int, val label: String, val from: Account, val to: Account, val amount: Cents) {
+    init {
+        require(dayOfMonth in 1..31) { "No month has a day $dayOfMonth" }
+        require(amount > Cents.Zero) { "A standing transfer moves a positive amount, got $amount" }
+        require(from != to) { "A standing transfer needs two accounts" }
+    }
+
+    /** The transfer as [account] feels it: a bill for one side and an income for the other, or nothing. */
+    fun seenFrom(account: Account): Recurring? = when (account) {
+        from -> Recurring(dayOfMonth, label, -amount)
+        to -> Recurring(dayOfMonth, label, amount)
+        else -> null
     }
 }
 
@@ -24,6 +44,7 @@ data class Holding(
     val spending: Spending = Spending(),
     val recurring: List<Recurring> = emptyList(),
     val scheduled: List<Scheduled> = emptyList(),
+    val goals: List<Goal> = emptyList(),
 ) {
     init {
         require(account.own) { "${account.name} does not belong to the customer" }
@@ -61,15 +82,25 @@ data class Bank(
     val asOf: LocalDate,
     val holdings: List<Holding>,
     val ledger: Ledger = Ledger(),
+    val standing: List<Standing> = emptyList(),
 ) {
     init {
         require(holdings.isNotEmpty()) { "A bank has at least one account" }
         require(holdings.distinctBy { it.account.name.lowercase() }.size == holdings.size) { "Two accounts share a name" }
+        require(standing.all { it.from in accounts && it.to in accounts }) { "A standing transfer leaves the bank" }
     }
 
     val accounts: List<Account> get() = holdings.map { it.account }
 
     fun holding(account: Account): Holding = holdings.first { it.account == account }
+
+    /**
+     * The holding with its standing transfers among the monthly items. This is what the account will really
+     * go through, so every simulation starts from here; [holding] is only what was planned on the account itself.
+     */
+    fun expected(account: Account): Holding = holding(account).let { holding ->
+        holding.copy(recurring = holding.recurring + standing.mapNotNull { it.seenFrom(account) })
+    }
 
     fun balance(account: Account): Cents = ledger.balance(account)
 
@@ -94,12 +125,61 @@ data class Bank(
      */
     fun setBalance(account: Account, target: Cents, label: String = "Balance set by you"): Bank {
         require(account in accounts) { "${account.name} is not an account of this bank" }
-        val gap = target - balance(account)
-        return when {
-            gap > Cents.Zero -> copy(ledger = ledger + Entry(asOf, label, World, account, gap))
-            gap < Cents.Zero -> copy(ledger = ledger + Entry(asOf, label, account, World, -gap))
-            else -> this
+        return correct(account, target - balance(account), label, asOf)
+    }
+
+    private fun correct(account: Account, gap: Cents, label: String, date: LocalDate): Bank = when {
+        gap > Cents.Zero -> copy(ledger = ledger + Entry(date, label, World, account, gap))
+        gap < Cents.Zero -> copy(ledger = ledger + Entry(date, label, account, World, -gap))
+        else -> this
+    }
+
+    /** The [lines] that are not in the ledger yet. Statements overlap, and the same payment must not count twice. */
+    fun newLines(account: Account, lines: List<StatementLine>): List<StatementLine> {
+        val known = ledger.entries.filter { it.origin == Origin.Imported }
+            .map { StatementLine(it.date, it.label, it.changeOf(account)) }.groupingBy { it }.eachCount().toMutableMap()
+        // Counted and not just looked up: two equal coffees on one day are two payments.
+        return lines.filter { it.date <= asOf }.sortedBy { it.date }.filter { line ->
+            val left = known[line] ?: 0
+            if (left > 0) known[line] = left - 1
+            left == 0
         }
+    }
+
+    /**
+     * Adds the [lines] of a bank statement that are new, and makes the balance equal to [balanceNow].
+     *
+     * The statement is the better witness. An entry that the app assumed, or that the person typed ahead of
+     * the bank, is replaced by the line that proves it; anything else would count one payment twice.
+     *
+     * Money from before the statement is unknown, so whatever is missing to [balanceNow] is booked openly on
+     * the day before the first new line. The days in between then show the balance as it really moved.
+     */
+    fun import(account: Account, lines: List<StatementLine>, balanceNow: Cents): Bank {
+        require(account in accounts) { "${account.name} is not an account of this bank" }
+        val fresh = newLines(account, lines)
+        if (fresh.isEmpty()) return setBalance(account, balanceNow, MATCHED)
+        val kept = ledger.entries.toMutableList()
+        for (line in fresh) {
+            kept.filter { it.isProvedBy(line, account) }.minByOrNull { abs(it.date.daysUntil(line.date)) }?.let(kept::remove)
+        }
+        for (line in fresh) {
+            val outside = Account(line.label)
+            kept += if (line.amount > Cents.Zero) Entry(line.date, line.label, outside, account, line.amount, Origin.Imported)
+            else Entry(line.date, line.label, account, outside, -line.amount, Origin.Imported)
+        }
+        val booked = copy(ledger = Ledger(kept))
+        return booked.correct(account, balanceNow - booked.balance(account), MATCHED, fresh.first().date.minus(1, DateTimeUnit.DAY))
+    }
+
+    private fun Entry.isProvedBy(line: StatementLine, account: Account): Boolean {
+        val outside = otherSide(account)
+        val change = changeOf(account)
+        if (origin == Origin.Imported || change == Cents.Zero || outside == World || outside.own) return false
+        if ((change > Cents.Zero) != (line.amount > Cents.Zero) || abs(date.daysUntil(line.date)) > PROOF_DAYS) return false
+        // A bill may differ a little from the plan. What the person typed is exact.
+        val tolerance = if (origin == Origin.Expected) abs(change.value) / 10 else 0
+        return abs(change.value - line.amount.value) <= tolerance
     }
 
     fun canOpen(name: String) = name.isNotBlank() && accounts.none { it.name.equals(name.trim(), ignoreCase = true) }
@@ -122,6 +202,11 @@ data class Bank(
         return plan(from) { it.copy(scheduled = (it.scheduled + payment).sortedBy(Scheduled::date)) }
     }
 
+    /** Starts moving money every month. From the next time its day comes round, [settle] books it. */
+    fun repeat(transfer: Standing): Bank = copy(standing = standing + transfer)
+
+    fun stop(transfer: Standing): Bank = copy(standing = standing - transfer)
+
     /** Drops one scheduled payment. Only one, even when the same payment was scheduled twice. */
     fun cancel(from: Account, payment: Scheduled): Bank = plan(from) { it.copy(scheduled = it.scheduled - payment) }
 
@@ -139,14 +224,17 @@ data class Bank(
         var date = asOf
         while (date < today) {
             date = date.plus(1, DateTimeUnit.DAY)
+            for (transfer in standing) if (Recurring(transfer.dayOfMonth, transfer.label, transfer.amount).fallsOn(date)) {
+                due += Entry(date, transfer.label, transfer.from, transfer.to, transfer.amount, Origin.Expected)
+            }
             for (holding in holdings) {
                 for (item in holding.recurring) if (item.fallsOn(date)) {
                     val outside = Account(item.label)
-                    due += if (item.amount > Cents.Zero) Entry(date, item.label, outside, holding.account, item.amount)
-                    else Entry(date, item.label, holding.account, outside, -item.amount)
+                    due += if (item.amount > Cents.Zero) Entry(date, item.label, outside, holding.account, item.amount, Origin.Expected)
+                    else Entry(date, item.label, holding.account, outside, -item.amount, Origin.Expected)
                 }
                 for (payment in holding.scheduled) if (payment.date == date) {
-                    due += Entry(date, payment.label, holding.account, Merchant, payment.amount)
+                    due += Entry(date, payment.label, holding.account, Merchant, payment.amount, Origin.Expected)
                 }
             }
         }
@@ -163,5 +251,10 @@ data class Bank(
 
         /** The other side of a payment when the customer did not name one. */
         val Merchant = Account("Merchant")
+
+        private const val MATCHED = "Matched to your bank"
+
+        /** Banks book a payment some days after it was made, and a bill can slip over a weekend. */
+        private const val PROOF_DAYS = 5
     }
 }

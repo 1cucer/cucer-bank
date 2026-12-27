@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
@@ -57,6 +58,25 @@ class ScreensTest {
             field("Amount").performTextInput("750,50")
             press("Add")
             assertEquals(Recurring(15, "Flat", -Cents(75050)), state.holding.recurring.last())
+        }
+    }
+
+    /** People press a button while the page is still gliding from the wheel. That press must count. */
+    @Test fun aButtonAnswersWhileThePageIsStillScrolling() {
+        state.showOwn()
+        use(Tab.Accounts) {
+            field("Name").performTextInput("Holiday")
+            val button = onNodeWithText("Open account").performScrollTo()
+            mainClock.autoAdvance = false
+            button.performMouseInput { moveTo(center); scroll(-3f) }
+            mainClock.advanceTimeByFrame()
+            val before = button.fetchSemanticsNode().positionInRoot.y
+            mainClock.advanceTimeByFrame()
+            assertTrue(button.fetchSemanticsNode().positionInRoot.y != before, "the page must be moving for this test to mean anything")
+            button.performMouseInput { click() }
+            mainClock.autoAdvance = true
+            waitForIdle()
+            assertEquals("Holiday", state.selected.name)
         }
     }
 

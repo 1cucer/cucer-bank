@@ -6,7 +6,28 @@ import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 
 /** What the balance can look like on one day: 9 futures of 10 are between [low] and [high]. */
-data class Band(val low: Cents, val middle: Cents, val high: Cents)
+data class Band(val low: Cents, val middle: Cents, val high: Cents) {
+    companion object {
+        /** The band of amounts that are already [sorted], each raised by [base]. */
+        fun of(sorted: LongArray, base: Cents = Cents.Zero): Band {
+            fun at(share: Double) = base + Cents(sorted[(share * (sorted.size - 1)).toInt()])
+            return Band(at(0.05), at(0.5), at(0.95))
+        }
+    }
+}
+
+/** One part of a payment, made [day] days from today. A negative [amount] is money that comes in. */
+data class Part(val day: Int, val amount: Cents)
+
+/** Splits [amount] into [count] monthly parts, the first one today. Cents that do not divide go into the first. */
+fun instalments(amount: Cents, count: Int, today: LocalDate): List<Part> {
+    require(count > 0 && amount.value >= count) { "Cannot split $amount into $count parts" }
+    val each = amount.value / count
+    return List(count) { part ->
+        val day = today.daysUntil(today.plus(part, DateTimeUnit.MONTH))
+        Part(day, Cents(if (part == 0) amount.value - each * (count - 1) else each))
+    }
+}
 
 /**
  * The balance in every simulated future, and what one more payment would do to it.
@@ -57,8 +78,7 @@ class Outlook(private val walks: Walks, balance: Cents, scheduled: List<Schedule
         bands = List(width) { day ->
             for (future in 0 until count) column[future] = balances[future * width + day]
             column.sort()
-            fun at(share: Double) = Cents(column[(share * (count - 1)).toInt()])
-            Band(at(0.05), at(0.5), at(0.95))
+            Band.of(column)
         }
     }
 
@@ -77,6 +97,25 @@ class Outlook(private val walks: Walks, balance: Cents, scheduled: List<Schedule
     /** The share of futures, 0 to 1, that go below zero. */
     fun risk(amount: Cents = Cents.Zero, day: Int = 0): Double =
         (0 until count).count { sinks(it, amount, day) } / count.toDouble()
+
+    /** The share of futures below zero at the end of one [day]. */
+    fun below(day: Int): Double = (0 until count).count { balances[it * width + day] < 0 } / count.toDouble()
+
+    /** The share of futures that go below zero when several payments are made, each on its own day. */
+    fun risk(payments: List<Part>): Double {
+        val paid = LongArray(width)
+        for (part in payments) for (day in part.day..days) paid[day] += part.amount.value
+        return (0 until count).count { future ->
+            val row = future * width
+            (0..days).any { balances[row + it] < paid[it] }
+        } / count.toDouble()
+    }
+
+    /** What must be added today for the risk to come down to [ACCEPTED_RISK]. Zero when it already is. */
+    fun missing(): Cents {
+        val lows = LongArray(count) { lowFrom[it * width] }.apply { sort() }
+        return Cents((-lows[(ACCEPTED_RISK * count).toInt()]).coerceAtLeast(0))
+    }
 
     /** The largest payment today that leaves the risk at or under [ACCEPTED_RISK]. */
     fun freeToSpend(): Cents {
