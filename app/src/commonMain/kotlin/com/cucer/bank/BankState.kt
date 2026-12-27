@@ -50,6 +50,10 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     var notice by mutableStateOf<String?>(null)
         private set
 
+    /** True while a slider has changed something that is not written down yet. See [keep]. */
+    var unsaved by mutableStateOf(false)
+        private set
+
     /** Where this run begins: with what was saved last time, or with a new demo on the first start. */
     private val start = load() ?: Saved(demo = Demo.bank(clock), selected = Demo.Everyday.name)
     // Two separate banks. Only one is shown at a time, and nothing the person does in one can reach the other.
@@ -434,8 +438,12 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         lastSpendingChange = selected.takeIf { together }
         replace(next)
         asksToConfirm = false
-        save()
+        // A slider changes the bank many times a second. Writing the whole history each time would hold it up.
+        if (together) unsaved = true else save()
     }
+
+    /** Writes down what a slider changed. The app calls this once the slider rests, and when it leaves the screen. */
+    fun keep() { if (unsaved) save() }
 
     /** Puts [next] in the place of whichever bank is shown. */
     private fun replace(next: Bank) { if (showsOwn) own = next else demo = next }
@@ -462,6 +470,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
 
     /** Saves both banks. If the device refuses, the app goes on working and says that nothing is being kept. */
     private fun save() {
+        unsaved = false
         try {
             vault.write(Vault.BANK, Saved(demo = demo, own = own, showsOwn = showsOwn, selected = selected.name).toText())
             if (notice == CANNOT_SAVE) notice = null

@@ -81,10 +81,14 @@ data class Rhythm(val weekdays: List<Long>, val weekends: List<Long>, val swing:
         return sqrt(variance / days.size) / average
     }
 
-    /** The day that lies at [rank], 0 until 1, among the days of its kind, as a multiple of the average day. */
-    internal fun pace(weekend: Boolean, rank: Float, average: Double): Double {
+    /**
+     * The days of one kind, each as a multiple of the average day. A plain array, because the simulation looks into
+     * it hundreds of thousands of times.
+     */
+    internal fun paces(weekend: Boolean): DoubleArray {
         val days = if (weekend) weekends else weekdays
-        return days[(rank * days.size).toInt().coerceAtMost(days.lastIndex)] / average
+        val average = average
+        return DoubleArray(days.size) { days[it] / average }
     }
 
     companion object {
@@ -199,7 +203,8 @@ class Walks private constructor(val today: LocalDate, val days: Int, val count: 
             }
             val change = LongArray(luck.count * (days + 1))
             val rhythm = spending.rhythm
-            val average = rhythm?.average ?: 1.0
+            val weekdayPaces = rhythm?.paces(weekend = false) ?: DoubleArray(0)
+            val weekendPaces = rhythm?.paces(weekend = true) ?: DoubleArray(0)
             // The invented spread stays the least there is: even a well-known person may live a little differently.
             val spread = rhythm?.let { maxOf(Luck.LEVEL_SPREAD, it.doubt) } ?: 0.0
             val swing = rhythm?.swing ?: 0.0
@@ -208,7 +213,7 @@ class Walks private constructor(val today: LocalDate, val days: Int, val count: 
             for (future in 0 until luck.count) {
                 var sum = 0L
                 val level = exp(spread * luck.level[future])
-                var season = 1.0
+                var stretch = 0.0
                 for (day in 1..days) {
                     val at = future * (days + 1) + day
                     sum += fixed[day]
@@ -217,9 +222,12 @@ class Walks private constructor(val today: LocalDate, val days: Int, val count: 
                     if (rhythm != null) {
                         if ((day - 1) % Luck.SEASON_DAYS == 0) {
                             // Without the second term, uneven months would also be dearer ones on average.
-                            season = exp(swing * luck.season[future * luck.seasons + (day - 1) / Luck.SEASON_DAYS] - swing * swing / 2)
+                            val season = exp(swing * luck.season[future * luck.seasons + (day - 1) / Luck.SEASON_DAYS] - swing * swing / 2)
+                            stretch = spending.daily.value * level * season
                         }
-                        sum -= (spending.daily.value * level * season * rhythm.pace(weekends[day], luck.rank[at], average)).roundToLong()
+                        // The day of the person's own past that this one repeats.
+                        val paces = if (weekends[day]) weekendPaces else weekdayPaces
+                        sum -= (stretch * paces[(luck.rank[at] * paces.size).toInt().coerceAtMost(paces.lastIndex)]).roundToLong()
                     } else {
                         sum -= (usual[day] * luck.pace[at]).roundToLong()
                     }

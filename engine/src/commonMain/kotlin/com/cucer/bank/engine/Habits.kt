@@ -66,7 +66,10 @@ class Habits private constructor(
          * [known] is what the person already planned. A rarer bill among it, such as a yearly insurance, is then
          * not counted again as part of the daily spending.
          */
-        fun learn(account: Account, ledger: Ledger, until: LocalDate? = null, known: List<Recurring> = emptyList()): Habits? {
+        fun learn(account: Account, ledger: Ledger, until: LocalDate? = null, known: List<Recurring> = emptyList()): Habits? =
+            learn(account, ledger, until, known, Names())
+
+        internal fun learn(account: Account, ledger: Ledger, until: LocalDate?, known: List<Recurring>, names: Names): Habits? {
             val seen = ledger.entries.filter {
                 it.origin == Origin.Imported && it.changeOf(account) != Cents.Zero && (until == null || it.date <= until)
             }.sortedBy { it.date }
@@ -74,7 +77,7 @@ class Habits private constructor(
             val from = seen.first().date
             val to = until ?: seen.last().date
 
-            val series = seen.groupBy { it.otherSide(account).name.familiar() to (it.to == account) }.values
+            val series = seen.groupBy { names.familiar(it.otherSide(account).name) to (it.to == account) }.values
             val rhythms = series.associateWith { rhythmOf(it, to) }
             val (repeated, irregular) = series.partition { rhythms[it] != null }
             val regular = repeated.map { entries ->
@@ -86,12 +89,12 @@ class Habits private constructor(
 
             val rare = known.filter { it.every > 1 }
             val out = irregular.flatten().filter { entry ->
-                entry.from == account && rare.none { it.amount < Cents.Zero && it.label.familiar() == entry.to.name.familiar() }
+                entry.from == account && rare.none { it.amount < Cents.Zero && it.label.familiar() == names.familiar(entry.to.name) }
             }
             val spending = spending(out, from, to)
             return Habits(
                 from, to, regular, spending,
-                seen.filter { it.from == account }.groupBy { it.otherSide(account).name.familiar() }.values
+                seen.filter { it.from == account }.groupBy { names.familiar(it.otherSide(account).name) }.values
                     .map { Payee(it.last().label.withoutNumbers(), it.map(Entry::amount).sum(), it.size) }.sortedByDescending { it.total },
                 repeated.filter { it.last().from == account }.mapNotNull { entries ->
                     val (before, now) = entries.takeLast(2)
@@ -105,6 +108,16 @@ class Habits private constructor(
 
         /** "Market 0412" and "MARKET 0977" are two receipts of one shop, so neither numbers nor case tell names apart. */
         private fun String.familiar(): String = withoutNumbers().lowercase()
+
+        /**
+         * Remembers the familiar form of names. A person meets the same few shops thousands of times, and a check of
+         * the past learns from the same payments again and again.
+         */
+        internal class Names {
+            private val known = HashMap<String, String>()
+            fun familiar(name: String): String = known.getOrPut(name) { name.familiar() }
+        }
+
         private fun String.withoutNumbers(): String = split(' ').filter { word -> word.none(Char::isDigit) }.joinToString(" ").ifBlank { this }
 
         /** Do both names mean the same payee, and does the money move the same way? */
@@ -210,8 +223,11 @@ class Check(val start: LocalDate, val bands: List<Band>, val actual: List<Cents>
             val changes = seen.groupBy { it.date }.mapValues { (_, entries) -> entries.map { it.changeOf(account) }.sum() }
             val starts = generateSequence(last.minus(DAYS)) { it.minus(EVERY) }
                 .takeWhile { first.daysUntil(it) + 1 >= KNOWN_DAYS }.take(MOST).toList().reversed()
+            // Only what was imported teaches anything, so the rest of the history need not be looked at every time.
+            val imported = Ledger(seen)
+            val names = Habits.Companion.Names()
             return starts.mapNotNull { start ->
-                val habits = Habits.learn(account, ledger, until = start) ?: return@mapNotNull null
+                val habits = Habits.learn(account, imported, until = start, known = emptyList(), names) ?: return@mapNotNull null
                 val spending = habits.spending ?: return@mapNotNull null
                 val walks = Walks.simulate(start, habits.regular, spending, luck)
                 val balance = ledger.balance(account, on = start)

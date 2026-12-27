@@ -14,9 +14,53 @@ data class Band(val low: Cents, val middle: Cents, val high: Cents) {
         /** The band of amounts that are already [sorted], each raised by [base]. */
         fun of(sorted: LongArray, base: Cents = Cents.Zero): Band {
             fun at(share: Double) = base + Cents(sorted[(share * (sorted.size - 1)).toInt()])
-            return Band(at(0.05), at(0.5), at(0.95))
+            return Band(at(LOW), at(MIDDLE), at(HIGH))
         }
+
+        /**
+         * The same band for amounts in any order, which are put in a new order on the way. Only three places of the
+         * order are needed, and finding those is several times faster than sorting everything.
+         */
+        internal fun ofUnsorted(amounts: LongArray): Band {
+            fun place(share: Double) = (share * (amounts.size - 1)).toInt()
+            val middle = Cents(amounts.select(place(MIDDLE)))
+            // Everything before the middle is now smaller and everything after it larger, so half is left to search.
+            val low = Cents(amounts.select(place(LOW), to = place(MIDDLE)))
+            return Band(low, middle, Cents(amounts.select(place(HIGH), from = place(MIDDLE))))
+        }
+
+        // The places of the three lines in the order of all futures, as shares from 0 to 1.
+        private const val LOW = 0.05
+        private const val MIDDLE = 0.5
+        private const val HIGH = 0.95
     }
+}
+
+/**
+ * The value that would stand at [place] if this array were sorted, found without sorting it (Hoare's quickselect).
+ * Afterwards everything before [place] is no larger and everything after it no smaller. Only the places [from]..[to]
+ * are looked at.
+ */
+internal fun LongArray.select(place: Int, from: Int = 0, to: Int = lastIndex): Long {
+    var low = from
+    var high = to
+    while (low < high) {
+        val pivot = this[(low + high) / 2]
+        var left = low
+        var right = high
+        while (left <= right) {
+            while (this[left] < pivot) left++
+            while (this[right] > pivot) right--
+            if (left <= right) {
+                val held = this[left]
+                this[left++] = this[right]
+                this[right--] = held
+            }
+        }
+        // Go on only in the part that holds the place. Between the two parts everything equals the pivot.
+        if (place <= right) high = right else if (place >= left) low = left else break
+    }
+    return this[place]
 }
 
 /** One part of a payment, made [day] days from today. A negative [amount] is money that comes in. */
@@ -63,8 +107,14 @@ class Outlook(private val walks: Walks, balance: Cents, scheduled: List<Schedule
     private val lowBefore = LongArray(count * width)
     /** The lowest balance a future reaches on that day or later. */
     private val lowFrom = LongArray(count * width)
-    /** The usual range of every day, worked out once. */
-    private val bands: List<Band>
+    /** The usual range of every day, worked out once and only when it is drawn. A question about risk does not need it. */
+    private val bands: List<Band> by lazy {
+        val column = LongArray(count)
+        List(width) { day ->
+            for (future in 0 until count) column[future] = balances[future * width + day]
+            Band.ofUnsorted(column)
+        }
+    }
 
     init {
         require(lastDay > 0) { "Simulate more than $PAY_CYCLE days" }
@@ -85,12 +135,6 @@ class Outlook(private val walks: Walks, balance: Cents, scheduled: List<Schedule
                 low = minOf(low, balances[row + day])
                 lowFrom[row + day] = low
             }
-        }
-        val column = LongArray(count)
-        bands = List(width) { day ->
-            for (future in 0 until count) column[future] = balances[future * width + day]
-            column.sort()
-            Band.of(column)
         }
     }
 
@@ -127,16 +171,13 @@ class Outlook(private val walks: Walks, balance: Cents, scheduled: List<Schedule
     }
 
     /** What must be added today for the risk to come down to [ACCEPTED_RISK]. Zero when it already is. */
-    fun missing(): Cents {
-        val lows = LongArray(count) { lowFrom[it * width] }.apply { sort() }
-        return Cents((-lows[(ACCEPTED_RISK * count).toInt()]).coerceAtLeast(0))
-    }
+    fun missing(): Cents = Cents((-acceptedLow()).coerceAtLeast(0))
 
     /** The largest payment today that leaves the risk at or under [ACCEPTED_RISK]. */
-    fun freeToSpend(): Cents {
-        val lows = LongArray(count) { lowFrom[it * width] }.apply { sort() }
-        return Cents(lows[(ACCEPTED_RISK * count).toInt()].coerceAtLeast(0))
-    }
+    fun freeToSpend(): Cents = Cents(acceptedLow().coerceAtLeast(0))
+
+    /** The lowest point ahead that is left when the worst futures, as many as [ACCEPTED_RISK] allows, are set aside. */
+    private fun acceptedLow(): Long = LongArray(count) { lowFrom[it * width] }.select((ACCEPTED_RISK * count).toInt())
 
     /** The first day on which [amount] can be paid within [ACCEPTED_RISK], or null if there is none in sight. */
     fun firstGoodDay(amount: Cents): Int? = (0..lastDay).firstOrNull { risk(amount, it) <= ACCEPTED_RISK }
