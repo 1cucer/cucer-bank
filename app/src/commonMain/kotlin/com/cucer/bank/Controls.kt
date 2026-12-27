@@ -5,6 +5,8 @@
  */
 package com.cucer.bank
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,6 +15,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -28,6 +31,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,7 +40,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -65,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cucer.bank.engine.Cents
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.collectLatest
 
 /** An ordinary button. [primary] marks the main action of a group in red. */
 @Composable
@@ -98,6 +107,16 @@ fun Chip(
     // Pressed and hovered look alike: both say that something will happen here.
     val active = (pressed || hovered) && enabled
     val shape = RoundedCornerShape(24.dp)
+    val light = remember { Animatable(0f) }
+    var touched by remember { mutableStateOf(Offset.Unspecified) }
+    val calm = LocalDrawing.current.calm
+    // A light spreads from the place of the finger and fades once it is gone.
+    LaunchedEffect(source, calm) {
+        if (!calm) source.interactions.collectLatest {
+            if (it is PressInteraction.Press) { touched = it.pressPosition; light.snapTo(0.4f); light.animateTo(1f, tween(260)) }
+            else if (it is PressInteraction.Release || it is PressInteraction.Cancel) light.animateTo(0f, tween(320))
+        }
+    }
     Box(
         modifier
             .alpha(if (enabled) 1f else 0.45f)
@@ -109,6 +128,13 @@ fun Chip(
                 },
                 shape,
             )
+            .clip(shape)
+            .drawBehind {
+                if (light.value > 0f && touched.isSpecified) {
+                    val reach = 20.dp.toPx() + size.width * 0.8f * light.value
+                    drawCircle(Brush.radialGradient(listOf(Palette.Cream.copy(alpha = 0.35f * light.value), Color.Transparent), touched, reach), reach, touched)
+                }
+            }
             .border(2.dp, if (focused) Palette.Cream else Color.Transparent, shape)
             .clickable(source, indication = null, enabled = enabled, role = if (selected == null) Role.Button else Role.RadioButton) {
                 // A phone's number pad has no key to close it, and it would cover the answer to the press.

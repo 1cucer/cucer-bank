@@ -8,6 +8,9 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.Lifecycle
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -38,11 +41,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -50,6 +57,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cucer.bank.engine.Cents
+import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZoneContext
@@ -60,6 +68,9 @@ import kotlinx.datetime.todayIn
  * selected, and the sky stays above them on every tab.
  */
 enum class Tab { Today, Simulate, Month, Habits, Accounts, Activity }
+
+/** How long after its last move a slider counts as resting. */
+private const val SLIDER_RESTS_MILLIS = 400L
 
 /** How often an open app looks at the clock: once a minute. */
 private const val CLOCK_CHECK_MILLIS = 60_000L
@@ -81,13 +92,15 @@ private fun today() = Clock.System.todayIn(TimeZoneContext.System.currentTimeZon
 fun App(device: Device) {
     val lock = remember { Lock(device) }
     // Leaving the app locks it, so that the figures are hidden when somebody else opens it next.
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { lock.close() }
     val state = remember { BankState(today(), device.vault) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { lock.close(); state.keep() }
+    // A slider that is still moving is not written down. Once it has rested this long, it is.
+    LaunchedEffect(state.bank) { delay(SLIDER_RESTS_MILLIS); state.keep() }
     val scope = rememberCoroutineScope()
     val files = remember { device.documents?.let { Files(scope, it) } }
     // An app left open overnight must not go on calling yesterday "today".
     LaunchedEffect(state) { while (true) { delay(CLOCK_CHECK_MILLIS); state.turnTo(today()) } }
-    if (lock.isOpen) App(state, files = files, lock = lock)
+    if (lock.isOpen) App(state, device.drawing, files = files, lock = lock)
     else CompositionLocalProvider(LocalType provides loadType()) { LockedScreen(lock) }
 }
 
@@ -98,22 +111,28 @@ fun App(device: Device) {
  * [files] or [lock], the buttons that need them are not shown.
  */
 @Composable
-fun App(state: BankState, animate: Boolean = true, first: Tab = Tab.Today, files: Files? = null, lock: Lock? = null) {
+fun App(state: BankState, drawing: Drawing = Drawing(), first: Tab = Tab.Today, files: Files? = null, lock: Lock? = null) {
     // Saved, so that unlocking the app returns to the tab it was locked on.
     var tab by rememberSaveable { mutableStateOf(first) }
-    CompositionLocalProvider(LocalType provides loadType()) {
+    CompositionLocalProvider(LocalType provides loadType(), LocalDrawing provides drawing) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Palette.Ground)) {
             // Two columns need room. Below this width the same content stands in one column, as on a phone.
             val wide = maxWidth >= 900.dp
             val skyHeight = if (wide) (maxHeight * 0.42f).coerceIn(280.dp, 520.dp) else (maxHeight * 0.27f).coerceIn(190.dp, 300.dp)
-            Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())) {
+            val scroll = rememberScrollState()
+            // How far the page must be scrolled before the sky is out of sight.
+            var skyEnd by remember { mutableIntStateOf(Int.MAX_VALUE) }
+            Column(Modifier.fillMaxSize().imePadding().verticalScroll(scroll)) {
                 Column(
                     Modifier.fillMaxWidth().background(Palette.Red)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
                 ) {
                     Page { Header(state, wide) }
                 }
-                Sky(state, trying = tab == Tab.Simulate, animate, Modifier.fillMaxWidth().height(skyHeight))
+                Sky(
+                    state, trying = tab == Tab.Simulate, alive = { scroll.value < skyEnd },
+                    Modifier.fillMaxWidth().height(skyHeight).onPlaced { skyEnd = it.positionInParent().y.roundToInt() + it.size.height },
+                )
                 Page {
                     Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(6.dp)) {
                         for (each in Tab.entries) {
@@ -122,14 +141,14 @@ fun App(state: BankState, animate: Boolean = true, first: Tab = Tab.Today, files
                     }
                     state.notice?.let { Small(it, Modifier.padding(top = 14.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
                     Spacer(Modifier.height(if (wide) 32.dp else 18.dp))
-                    when (tab) {
+                    Arriving(tab) { when (tab) {
                         Tab.Today -> Columns(wide, { Attention(state) }, { Goals(state) })
                         Tab.Simulate -> Columns(wide, { Payment(state) }, { WhatIfPanel(state) })
                         Tab.Month -> Columns(wide, { MonthlyScale(state) }, { MonthlyItems(state) })
                         Tab.Habits -> Columns(wide, { Statements(state, files) }, { Honesty(state) })
                         Tab.Accounts -> Columns(wide, { Accounts(state); lock?.let { LockSetting(it) } }, { MoveAndOpen(state) })
                         Tab.Activity -> Columns(wide, { ComingUp(state) }, { History(state, files) })
-                    }
+                    } }
                     Footer(state)
                 }
             }
@@ -137,6 +156,19 @@ fun App(state: BankState, animate: Boolean = true, first: Tab = Tab.Today, files
             Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.safeDrawing).background(Palette.Red))
         }
     }
+}
+
+/** Lets the content of a new [tab] rise into its place. It can be read and pressed from the first moment. */
+@Composable
+private fun Arriving(tab: Tab, content: @Composable () -> Unit) {
+    val calm = LocalDrawing.current.calm
+    // The tab that the app opens with is simply there.
+    val opening = remember { tab }
+    var moved by remember { mutableStateOf(false) }
+    if (tab != opening) moved = true
+    val here = remember(tab) { Animatable(if (calm || !moved) 1f else 0f) }
+    LaunchedEffect(here) { here.animateTo(1f, tween(220, easing = LinearOutSlowInEasing)) }
+    Column(Modifier.graphicsLayer { alpha = 0.3f + 0.7f * here.value; translationY = (1 - here.value) * 14.dp.toPx() }) { content() }
 }
 
 /**

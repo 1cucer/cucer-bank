@@ -5,6 +5,7 @@ package com.cucer.bank
 
 import androidx.compose.ui.window.ComposeUIViewController
 import platform.Foundation.NSUserDefaults
+import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
 import platform.UIKit.UIViewController
 
 // Builds the screen that the small Swift app shows. Everything on it is shared code.
@@ -12,7 +13,7 @@ import platform.UIKit.UIViewController
 fun MainViewController(): UIViewController {
     // The file window must open on top of the app's own screen, which does not exist yet at this point.
     lateinit var screen: UIViewController
-    val device = Device(DefaultsVault, PickedDocuments { screen }, OwnerLock)
+    val device = Device(DefaultsVault, PickedDocuments { screen }, OwnerLock, Drawing(calm = UIAccessibilityIsReduceMotionEnabled()))
     screen = ComposeUIViewController { App(device) }
     return screen
 }

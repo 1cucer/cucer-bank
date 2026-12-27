@@ -36,7 +36,7 @@ class ScreensTest {
 
     /** Opens the app on [tab] and carries out [steps] on it. */
     private fun use(tab: Tab, steps: ComposeUiTest.() -> Unit) = runComposeUiTest {
-        setContent { App(state, animate = false, first = tab) }
+        setContent { App(state, Drawing(calm = true), first = tab) }
         steps()
     }
 

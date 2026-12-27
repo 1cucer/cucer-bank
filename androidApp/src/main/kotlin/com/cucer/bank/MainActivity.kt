@@ -17,6 +17,7 @@ import android.os.CancellationSignal
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import android.animation.ValueAnimator
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
@@ -37,6 +38,8 @@ class MainActivity : ComponentActivity() {
             PickedDocuments(this),
             // Before Android 11 one question could not accept both a fingerprint and the code of the device.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) OwnerLock(this) else null,
+            // Whoever turns animations off in the system settings gets none here either.
+            Drawing(calm = !ValueAnimator.areAnimatorsEnabled(), keepsPictures = true),
         )
         setContent { App(device) }
     }

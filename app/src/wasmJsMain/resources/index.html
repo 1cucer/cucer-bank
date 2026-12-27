@@ -6,7 +6,7 @@
     <title>Cucer Bank</title>
     <meta name="claude:search" content="A demo banking app that simulates 2,000 possible futures of an account and shows how a payment changes them before it is made. Drag the sun to choose a day, set an amount, pay, schedule or undo. Red sky, dark ground, the horizon is a zero balance. Also: cash flow forecast, Monte Carlo budget simulator. All accounts and money are fictional.">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23e71419'/%3E%3C/svg%3E">
-    <!-- The page shows this red and one line of text until the app has loaded. -->
+    <!-- The page shows this red and one line of text until the app has loaded. The app removes the text itself. -->
     <style>
         html, body, #app { margin: 0; height: 100%; background: #e71419; overflow: hidden; }
         #wait { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; color: #fff;
@@ -17,13 +17,5 @@
 <div id="wait" role="status">Cucer Bank<br>Simulating 2,000 futures</div>
 <div id="app"></div>
 <script src="cucerbank.js"></script>
-<script>
-    // The first picture is ready when Compose has put its canvas on the page.
-    const app = document.getElementById("app");
-    new MutationObserver((_, observer) => {
-        const ready = app.querySelector("canvas") || [...app.children].some(e => e.shadowRoot?.querySelector("canvas"));
-        if (ready) { document.getElementById("wait").remove(); observer.disconnect(); }
-    }).observe(app, { childList: true, subtree: true });
-</script>
 </body>
 </html>

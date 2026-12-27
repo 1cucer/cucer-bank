@@ -4,6 +4,9 @@
  */
 package com.cucer.bank
 
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+
 /** Files the person chooses. The app reads and writes only these, and only when asked. */
 interface Documents {
     /** Lets the person pick a file and returns its content, or null when they changed their mind. */
@@ -33,5 +36,20 @@ interface ScreenLock {
     suspend fun ask(): Answer
 }
 
+/** How this device wants to be drawn on. */
+@Immutable
+data class Drawing(
+    /** True when the person asked the device for less movement. Changes then appear at once and nothing moves on its own. */
+    val calm: Boolean = false,
+    /**
+     * True when a finished layer is best kept as a picture, as on Android. Elsewhere the graphics card draws the lines
+     * again faster than it could copy such a picture.
+     */
+    val keepsPictures: Boolean = false,
+)
+
+/** Hands the [Drawing] of the device to the sky and the buttons. */
+val LocalDrawing = staticCompositionLocalOf { Drawing() }
+
 /** Everything the app needs from the device it runs on. What a device does not have is null, and its button is not shown. */
-class Device(val vault: Vault, val documents: Documents? = null, val lock: ScreenLock? = null)
+class Device(val vault: Vault, val documents: Documents? = null, val lock: ScreenLock? = null, val drawing: Drawing = Drawing())

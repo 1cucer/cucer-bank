@@ -12,6 +12,7 @@ import androidx.compose.ui.window.rememberWindowState
 import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
+import java.io.IOException
 
 /**
  * Opens one window. The app ends when it is closed. There is no screen lock here, so its setting does not
@@ -22,7 +23,15 @@ fun main() = application {
         onCloseRequest = ::exitApplication,
         title = "Cucer Bank",
         state = rememberWindowState(size = DpSize(1180.dp, 900.dp)),
-    ) { App(remember { Device(FileVault(), DialogDocuments(window)) }) }
+    ) { App(remember { Device(FileVault(), DialogDocuments(window), drawing = Drawing(calm = wantsCalm())) }) }
+}
+
+/** Asks a Mac whether its owner wants less motion. Other systems have no common way to say so. */
+private fun wantsCalm(): Boolean = try {
+    val asked = ProcessBuilder("/usr/bin/defaults", "read", "com.apple.universalaccess", "reduceMotion").redirectErrorStream(true).start()
+    asked.inputStream.bufferedReader().readText().trim() == "1"
+} catch (_: IOException) {
+    false
 }
 
 /** The system's own open and save windows. They block their thread, and the app keeps drawing meanwhile. */

@@ -8,22 +8,31 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -31,26 +40,36 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.CompositingStrategy as StoredStrategy
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cucer.bank.engine.Cents
 import com.cucer.bank.engine.Outlook
 import com.cucer.bank.engine.euros
+import kotlin.math.ceil
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 
 /**
  * How many of the simulated futures are drawn. More lines would only merge into one surface. The figures always
  * use all of them.
  */
-private const val SHOWN = 200
+internal const val SHOWN = 200
 /** Where today lies, as a share of the width. It leaves room for the sun. */
 private const val LEFT = 0.05f
 
@@ -65,117 +84,240 @@ private const val HIGHEST_HORIZON = 0.3f
 /** The scale never shows less than this, so that an empty account does not turn cents into mountains. */
 private val SmallestTop = 500.euros
 
+/** Room above the picture in the stored drawings, as a share of the height, for lines that a payment pulls into view. */
+private const val ABOVE = 0.25f
+
+/** The width of the middle line, and of the drop on the day of a payment. */
+private val Bold = 2.5.dp
+
 /**
  * The futures of the account. Red sky is money, the dark ground is debt, and the horizon is zero.
  *
  * While [trying], they show the payment from the Simulate tab. Otherwise they show the plan as it stands,
- * because beside a warning or a goal, a payment tried on another tab would tell a different story. [animate]
- * turns the opening animation on.
+ * because beside a warning or a goal, a payment tried on another tab would tell a different story. [alive] says
+ * whether the picture is in sight, so that nothing moves where nobody looks.
  *
- * A payment moves everything after its day straight down. So each future is turned into a path once, and is
- * then drawn in two halves: as it is before the day, and moved down after it. Dragging the sun or changing the
- * amount of a single payment never rebuilds a path.
+ * The picture has three layers, one above the other: the futures, the moving lights of [Life], and the words with
+ * the sun. The lights change all the time and the futures only now and then. Kept apart, a moving light does not
+ * make the device draw two hundred futures again.
  */
 @Composable
-fun Sky(state: BankState, trying: Boolean, animate: Boolean, modifier: Modifier = Modifier) {
+fun Sky(state: BankState, trying: Boolean, alive: () -> Boolean, modifier: Modifier = Modifier) {
     val type = LocalType.current
+    val drawing = LocalDrawing.current
+    val calm = drawing.calm
     val measurer = rememberTextMeasurer(cacheSize = 32)
     val outlook = if (trying) state.outlook else state.outlookNow
     val amount = if (trying) state.firstPart else Cents.Zero
     val day = if (trying) state.day else 0
     // Kept while the account stays the same, so that a payment visibly lowers the lines and not the scale.
-    val top = remember(state.selected, state.showsOwn) { (0..outlook.days).maxOf { outlook.band(it).high } }
+    val kept = remember(state.selected, state.showsOwn) { KeptTop() }
+    val top = maxOf(kept.follow(state.outlookNow.peak()), outlook.peak())
 
     // What is on the screen right now, which runs a little behind the real figures so that changes are seen as
     // movement.
     val shift = remember { Animatable(amount.value.toFloat()) }
     val sun = remember { Animatable(day.toFloat()) }
-    val dawn = remember { Animatable(if (animate) 0f else 1f) }
+    val dawn = remember { Animatable(if (calm) 1f else 0f) }
     LaunchedEffect(Unit) { dawn.animateTo(1f, tween(1400, easing = FastOutSlowInEasing)) }
     // Once a payment is made it is part of the futures, so the trial shift must go away in the same frame.
     LaunchedEffect(state.bank, trying) { shift.snapTo(amount.value.toFloat()) }
-    LaunchedEffect(amount) { shift.animateTo(amount.value.toFloat(), spring(stiffness = 500f)) }
-    LaunchedEffect(day) { sun.animateTo(day.toFloat(), spring(stiffness = 900f)) }
+    LaunchedEffect(amount) { if (calm) shift.snapTo(amount.value.toFloat()) else shift.animateTo(amount.value.toFloat(), spring(stiffness = 500f)) }
+    LaunchedEffect(day) { if (calm) sun.snapTo(day.toFloat()) else sun.animateTo(day.toFloat(), spring(stiffness = 900f)) }
+
+    val life = remember { Life() }
+    if (!calm) life.Run(alive)
+    // A changed bank sends a wave out from the sun: something real has happened.
+    LaunchedEffect(state.bank) { life.wave() }
 
     val gutter = with(LocalDensity.current) { Gutter.toPx() }
+    fun scaleOf(size: Size) = Scale(size, gutter, outlook.days, top = top, bottom = (0..outlook.days).minOf { outlook.band(it).low })
     // Turns the place of the finger into a day. Outside the Simulate tab there is no payment to move.
     val drag by rememberUpdatedState { x: Float, width: Float ->
         if (!trying) return@rememberUpdatedState
         val left = width * LEFT
         state.tryDay(((x - left) / (width - gutter - left) * outlook.days).roundToInt())
     }
-    Canvas(
+    Box(
         modifier
             .clipToBounds()
             .semantics { contentDescription = "Simulated futures of the ${state.selected.name} balance. The horizon is zero." }
+            .pointerInput(Unit) { life.follow(this) }
             .pointerInput(Unit) { detectTapGestures { drag(it.x, size.width.toFloat()) } }
             .pointerInput(Unit) {
                 detectHorizontalDragGestures { change, _ -> change.consume(); drag(change.position.x, size.width.toFloat()) }
-            }
-            .drawWithCache {
-                val scale = Scale(
-                    size, gutter, outlook.days,
-                    top = maxOf(SmallestTop, top, (0..outlook.days).maxOf { outlook.band(it).high }),
-                    bottom = (0..outlook.days).minOf { outlook.band(it).low },
-                )
-                val futures = List(minOf(SHOWN, outlook.count)) { future -> scale.path { outlook.balance(future, it) } }
-                val middle = scale.path { outlook.band(it).middle }
-                val hair = Stroke(Stroke.HairlineWidth)
-                val bold = Stroke(2.5.dp.toPx(), join = StrokeJoin.Round, cap = StrokeCap.Round)
+            },
+    ) {
+        val still = rememberStill { Shown(outlook, top, shift.value, sun.value, dawn.value) }
+        Spacer(
+            Modifier.fillMaxSize().ownLayer(drawing).then(if (calm || drawing.keepsPictures) Modifier else Modifier.restingAs(still)).drawWithCache {
+                val futures = Futures(this, outlook, scaleOf(size), drawing)
                 onDrawBehind {
-                    val day = sun.value.roundToInt().coerceIn(0, outlook.lastDay)
-                    val amount = Cents(shift.value.toLong())
-                    val dayX = scale.x(day)
-                    val fall = shift.value * scale.perCent
+                    val scale = futures.scale
+                    val at = sun.value.roundToInt().coerceIn(0, outlook.lastDay)
                     drawRect(Palette.Red)
                     drawRect(Palette.Ground, Offset(0f, scale.zero), Size(size.width, size.height - scale.zero))
-
-                    // A future that sinks is drawn dark along its whole length, so that its colour says how it
-                    // ends and not only where it is.
-                    val (doomed, safe) = futures.withIndex().partition { outlook.sinks(it.index, amount, day) }
-                    // One clip per half, not per line: the graphics card can then draw the lines in one batch.
-                    fun lines(from: Float, to: Float, fall: Float) {
-                        if (to <= from) return
-                        clipRect(from, 0f, to, scale.zero) {
-                            translate(top = fall) {
-                                for ((_, path) in safe) drawPath(path, Palette.Hope, style = hair)
-                                for ((_, path) in doomed) drawPath(path, Palette.Doomed, style = hair)
-                            }
-                        }
-                        clipRect(from, scale.zero, to, size.height) {
-                            translate(top = fall) { for ((_, path) in doomed) drawPath(path, Palette.Sunk, style = hair) }
-                        }
-                        clipRect(from, 0f, to, size.height) {
-                            translate(top = fall) { drawPath(middle, Color.White, style = bold) }
-                        }
-                    }
-                    val edge = size.width * dawn.value
-                    // On the first day there is nothing before the payment to draw.
-                    lines(0f, if (day > 0) minOf(dayX, edge) else 0f, 0f)
-                    lines(if (day > 0) dayX else 0f, edge, fall)
-                    if (day > 0 && dayX < edge) {
-                        val before = scale.y(outlook.band(day).middle)
-                        drawLine(Color.White, Offset(dayX, before), Offset(dayX, before + fall), bold.width)
-                    }
+                    with(futures) { draw(Cents(shift.value.toLong()), at, fall = shift.value * scale.perCent, edge = size.width * dawn.value) }
                     drawRect(
                         Brush.verticalGradient(listOf(Color.Transparent, Palette.Ground), size.height - 36.dp.toPx(), size.height),
                         Offset(0f, size.height - 36.dp.toPx()),
                     )
-                    amounts(scale, measurer, type)
-                    months(outlook, scale, measurer, type)
-                    val y = scale.y(outlook.band(day).middle) + fall
-                    val rise = (1 - dawn.value) * (size.height - y)
-                    sun(Offset(scale.x(sun.value), y.coerceIn(28.dp.toPx(), size.height - 28.dp.toPx()) + rise), trying)
                 }
             },
-    ) {}
+        )
+        if (!calm) {
+            Spacer(
+                Modifier.fillMaxSize().ownLayer(drawing).drawWithCache {
+                    val scale = scaleOf(size)
+                    onDrawBehind {
+                        if (dawn.value == 1f) with(life) { draw(outlook, scale, sun.value, fall = shift.value * scale.perCent) }
+                    }
+                },
+            )
+        }
+        Spacer(
+            Modifier.fillMaxSize().ownLayer(drawing).drawWithCache {
+                val scale = scaleOf(size)
+                onDrawBehind {
+                    amounts(scale, measurer, type)
+                    months(outlook, scale, measurer, type)
+                    val y = scale.y(outlook.band(sun.value.roundToInt().coerceIn(0, outlook.lastDay)).middle) + shift.value * scale.perCent
+                    val rise = (1 - dawn.value) * (size.height - y)
+                    sun(Offset(scale.x(sun.value), scale.keepSun(this, y) + rise), trying)
+                }
+            },
+        )
+    }
 }
+
+/** Everything that decides how the futures look. As long as it is the same, so is the picture. */
+private data class Shown(val outlook: Outlook, val top: Cents, val shift: Float, val sun: Float, val dawn: Float)
+
+/** The futures as one flat picture, for as long as nothing about them changes. See [rememberStill]. */
+private class Still(val layer: GraphicsLayer, val shown: () -> Shown) {
+    /** The room for the picture. When it changes, as with the window, a new picture is needed. */
+    var size by mutableStateOf(IntSize.Zero)
+    /** The picture, and what it shows. */
+    var picture by mutableStateOf<Pair<Shown, ImageBitmap>?>(null)
+}
+
+/**
+ * Takes a picture of the futures once they have stood still for a moment.
+ *
+ * Where a layer is not kept as a picture, every moving light would make the device draw all the futures again,
+ * thirty times a second. Copying one picture instead costs almost nothing.
+ */
+@Composable
+private fun rememberStill(shown: () -> Shown): Still {
+    val layer = rememberGraphicsLayer()
+    val now by rememberUpdatedState(shown)
+    val still = remember { Still(layer) { now() } }
+    LaunchedEffect(still) {
+        snapshotFlow { still.shown() to still.size }.collectLatest { (shown, _) ->
+            delay(STILL_AFTER_MILLIS)
+            if (still.layer.size.width > 0 && still.layer.size.height > 0) still.picture = shown to still.layer.toImageBitmap()
+        }
+    }
+    return still
+}
+
+/** How long the futures must stand still before a picture of them is taken. */
+private const val STILL_AFTER_MILLIS = 600L
+
+/** Shows the picture of [still] while it is true, and what is drawn below this modifier otherwise. */
+private fun Modifier.restingAs(still: Still) = onSizeChanged { still.size = it }.drawWithContent {
+    val picture = still.picture
+    if (picture != null && picture.first == still.shown() && picture.second.width == size.width.roundToInt() && picture.second.height == size.height.roundToInt()) {
+        drawImage(picture.second)
+    } else {
+        still.layer.record { this@drawWithContent.drawContent() }
+        drawLayer(still.layer)
+    }
+}
+
+/** The highest amount that 9 of 10 futures reach on any day. */
+private fun Outlook.peak(): Cents = (0..days).maxOf { band(it).high }
+
+/**
+ * The top of the scale, which holds still while the futures change a little.
+ *
+ * It grows at once when the futures need more room. It shrinks only when they need less than half, as after a
+ * mistyped balance was put right; otherwise the lines would stay squeezed against the horizon.
+ */
+internal class KeptTop {
+    private var top = Cents.Zero
+
+    /** The top to use now that the futures reach up to [peak]. */
+    fun follow(peak: Cents): Cents {
+        val needed = maxOf(SmallestTop, peak)
+        if (needed > top || needed.value < top.value / 2) top = needed
+        return top
+    }
+}
+
+/**
+ * The futures as drawings that are made once and then used again.
+ *
+ * A payment moves everything after its day straight down. So the picture is shown in two halves: as it is before
+ * the day, and moved down after it. All futures are drawn in one colour, once. Those that sink are drawn again on
+ * top of them, dark along their whole length, so that the colour says how a future ends and not only where it is.
+ * Dragging the sun therefore draws only the few lines whose fate has changed.
+ */
+private class Futures(cache: CacheDrawScope, private val outlook: Outlook, val scale: Scale, drawing: Drawing) {
+    private val paths = List(minOf(SHOWN, outlook.count)) { future -> scale.path { outlook.balance(future, it) } }
+    private val middle = scale.path { outlook.band(it).middle }
+    private val above = cache.size.height * ABOVE
+    private val room = IntSize(ceil(cache.size.width).toInt(), ceil(cache.size.height + above).toInt())
+    private val all = cache.obtainGraphicsLayer()
+    /** The sinking futures while they are above the horizon, and the part of them that is below it. */
+    private val doomed = cache.obtainGraphicsLayer()
+    private val sunk = cache.obtainGraphicsLayer()
+    /** Which futures the last two drawings show. */
+    private var drawn: List<Int>? = null
+    private val hair = Stroke(Stroke.HairlineWidth)
+
+    init {
+        for (layer in listOf(all, doomed, sunk)) if (drawing.keepsPictures) layer.compositingStrategy = StoredStrategy.Offscreen
+        with(cache) { all.record(size = room) { lines(paths.indices.toList(), Palette.Hope) } }
+    }
+
+    private fun DrawScope.lines(which: List<Int>, colour: Color) =
+        translate(top = above) { for (future in which) drawPath(paths[future], colour, style = hair) }
+
+    /** Draws everything left of [edge], with [amount] paid on [day], which moves the futures down by [fall]. */
+    fun DrawScope.draw(amount: Cents, day: Int, fall: Float, edge: Float) {
+        val sinking = paths.indices.filter { outlook.sinks(it, amount, day) }
+        if (sinking != drawn) {
+            doomed.record(size = room) { lines(sinking, Palette.Doomed) }
+            sunk.record(size = room) { lines(sinking, Palette.Sunk) }
+            drawn = sinking
+        }
+        val bold = Stroke(Bold.toPx(), join = StrokeJoin.Round, cap = StrokeCap.Round)
+        fun half(from: Float, to: Float, fall: Float) {
+            if (to <= from) return
+            clipRect(from, 0f, to, scale.zero) { translate(top = fall - above) { drawLayer(all); drawLayer(doomed) } }
+            clipRect(from, scale.zero, to, size.height) { translate(top = fall - above) { drawLayer(sunk) } }
+            clipRect(from, 0f, to, size.height) { translate(top = fall) { drawPath(middle, Color.White, style = bold) } }
+        }
+        val dayX = scale.x(day)
+        // On the first day there is nothing before the payment to draw.
+        half(0f, if (day > 0) minOf(dayX, edge) else 0f, 0f)
+        half(if (day > 0) dayX else 0f, edge, fall)
+        if (day > 0 && dayX < edge) {
+            val before = scale.y(outlook.band(day).middle)
+            drawLine(Color.White, Offset(dayX, before), Offset(dayX, before + fall), bold.width)
+        }
+    }
+}
+
+/** Gives a part of the picture a layer of its own, so that a change beside it does not draw it again. */
+private fun Modifier.ownLayer(drawing: Drawing) = graphicsLayer { if (drawing.keepsPictures) compositingStrategy = CompositingStrategy.Offscreen }
 
 /**
  * Turns days and money into places on the canvas. The horizon rises when the likely futures go deep below
  * zero, so that debt gets room on the screen and is not cut off at the edge.
  */
-private class Scale(size: Size, gutter: Float, days: Int, val top: Cents, bottom: Cents) {
+internal class Scale(size: Size, gutter: Float, days: Int, val top: Cents, bottom: Cents) {
     /** How far below zero the picture must reach. */
     private val depth = maxOf(-bottom.value, 0L).toFloat()
     /**
@@ -199,6 +341,8 @@ private class Scale(size: Size, gutter: Float, days: Int, val top: Cents, bottom
     fun x(day: Float) = left + day * perDay
     /** Where a balance lies in the picture. More money is higher up. */
     fun y(balance: Cents) = zero - balance.value * perCent
+    /** The height at which the sun stands: at [y], but never cut off by an edge of the picture. */
+    fun keepSun(draw: DrawScope, y: Float) = with(draw) { y.coerceIn(28.dp.toPx(), size.height - 28.dp.toPx()) }
     /** One future as a line from today to the last day. */
     fun path(balance: (Int) -> Cents) = Path().apply {
         moveTo(x(0), y(balance(0)))
@@ -251,9 +395,12 @@ private fun DrawScope.months(outlook: Outlook, scale: Scale, measurer: TextMeasu
     }
 }
 
+/** The size of the sun, which follows the width of the picture within limits. */
+internal fun DrawScope.sunRadius() = (size.width * 0.03f).coerceIn(18.dp.toPx(), 28.dp.toPx())
+
 /** The sun stands on the day of the payment. Its arrows appear only where it can be [dragged]. */
 private fun DrawScope.sun(centre: Offset, dragged: Boolean) {
-    drawCircle(Palette.Cream, (size.width * 0.03f).coerceIn(18.dp.toPx(), 28.dp.toPx()), centre)
+    drawCircle(Palette.Cream, sunRadius(), centre)
     if (!dragged) return
     val stroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
     for (side in listOf(-1, 1)) {

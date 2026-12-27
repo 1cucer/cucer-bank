@@ -21,7 +21,7 @@ class ScreenshotTest {
     private fun shoot(name: String, width: Int, height: Int, density: Float, tab: Tab = Tab.Simulate, setup: BankState.() -> Unit = {}) {
         val state = BankState(LocalDate(2026, 12, 26)).apply(setup)
         println("$name: ${verdict(state.outlook, state.amount, state.day, state.risk, state.betterDay)}")
-        val scene = ImageComposeScene(width, height, Density(density)) { App(state, animate = false, first = tab) }
+        val scene = ImageComposeScene(width, height, Density(density)) { App(state, Drawing(calm = true), first = tab) }
         try {
             var image = scene.render(0)
             // Fonts load in the background: give them a few frames.

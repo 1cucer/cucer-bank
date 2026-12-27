@@ -3,6 +3,9 @@
  */
 package com.cucer.bank
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
 import kotlin.coroutines.resume
@@ -11,7 +14,16 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 
 /** Draws the app into the page. A browser offers no screen lock here, so its setting does not appear. */
 @OptIn(ExperimentalComposeUiApi::class)
-fun main() = ComposeViewport(viewportContainerId = "app") { App(Device(BrowserVault, BrowserDocuments)) }
+fun main() = ComposeViewport(viewportContainerId = "app") {
+    // The first picture is there, so the line of text that stood in for it can go.
+    LaunchedEffect(Unit) { withFrameNanos {}; stopWaiting() }
+    App(remember { Device(BrowserVault, BrowserDocuments, drawing = Drawing(calm = wantsCalm())) })
+}
+
+/** Removes the text that the page shows while the app loads. */
+private fun stopWaiting(): Unit = js("{ const wait = document.getElementById('wait'); if (wait) wait.remove() }")
+/** Whether the person asked the browser for less motion. */
+private fun wantsCalm(): Boolean = js("window.matchMedia('(prefers-reduced-motion: reduce)').matches")
 
 /**
  * Keeps the texts in this browser's storage for this site. A browser may refuse, as in a private window or

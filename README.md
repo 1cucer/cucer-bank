@@ -38,6 +38,7 @@ Both lows are worked out once. After that, each question is one pass over the fu
 More choices worth knowing:
 
 - **Forecasts are graded, not just made.** A 30-day forecast claims to hold 9 times out of 10. On 40 invented people with tidy lives it held 96 times out of 100. On 60 with messier ones (a yearly insurance, a quarterly fee, a week away, an expensive December) it held 91 times. No real person's data has been tested yet, so the app shows each person their own score.
+- **A living sky.** Lights travel along the simulated futures, and a payment sends a wave across them. It follows the device's reduced-motion setting and rests after 30 seconds without a touch.
 - **Rare bills are not forgotten.** A bill paid once a year cannot be recognised before it was seen twice. Until the statements cover a full year, the forecast leaves room for bills it has not met.
 - **Same luck, different decision.** The random part is drawn once and knows nothing about salaries or rent. Every payment, plan and what-if is judged under the same luck, so a difference in risk comes from the decision. It also means a slider needs no new random numbers.
 - **No false safety at the edge.** A payment can only be tried on days with a full pay cycle after them. Otherwise a late date would look safe only because its worst day was never simulated.
