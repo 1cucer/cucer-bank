@@ -58,5 +58,7 @@ compose.desktop.application {
         targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
         packageName = "Cucer Bank"
         packageVersion = "1.0.0"
+        // For the language model on this computer: the web client, and how much memory there is.
+        modules("java.net.http", "java.management", "jdk.management")
     }
 }

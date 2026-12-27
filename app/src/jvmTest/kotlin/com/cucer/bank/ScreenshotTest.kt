@@ -38,6 +38,8 @@ class ScreenshotTest {
     private fun BankState.learnFromTheDemo() { read(Demo.statement(today).encodeToByteArray()); acceptStatement(balance); learn() }
 
     @Test fun today() = shoot("today", 2560, 2200, 2f, Tab.Today) { commit(); commit(); addGoal(Goal("Summer in Portugal", 3000.euros, LocalDate(2027, 6, 26))) }
+    @Test fun ask() = shoot("ask", 2560, 1900, 2f, Tab.Ask) {}
+    @Test fun phoneAsk() = shoot("phone-ask", 1170, 3200, 3f, Tab.Ask) {}
     @Test fun phoneToday() = shoot("phone-today", 1170, 5200, 3f, Tab.Today) { commit(); commit(); addGoal(Goal("Summer in Portugal", 3000.euros, LocalDate(2027, 6, 26))) }
     @Test fun habits() = shoot("habits", 2560, 3000, 2f, Tab.Habits) { learnFromTheDemo() }
     @Test fun phoneHabits() = shoot("phone-habits", 1170, 6800, 3f, Tab.Habits) { learnFromTheDemo() }

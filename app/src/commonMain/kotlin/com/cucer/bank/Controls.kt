@@ -207,7 +207,7 @@ fun StepSlider(value: Int, last: Int, label: String, spoken: String, onChange: (
 /**
  * A line of text to fill in, with its [label] above it and an optional [hint] while it is empty.
  *
- * [wrong] marks the content as unclear and shows how to write an amount. [onDone] runs when the person presses
+ * Text beyond [longest] letters is cut off. [wrong] marks the content as unclear and shows how to write an amount. [onDone] runs when the person presses
  * the done key of the keyboard.
  */
 @Composable
@@ -219,6 +219,7 @@ fun Field(
     hint: String = "",
     keyboard: KeyboardType = KeyboardType.Text,
     wrong: Boolean = false,
+    longest: Int = MAX_TYPED,
     onDone: () -> Unit = {},
 ) {
     val type = LocalType.current
@@ -228,7 +229,7 @@ fun Field(
     Column(modifier) {
         BasicText(label, Modifier.padding(bottom = 6.dp), type.body(14.sp, Palette.Muted))
         BasicTextField(
-            value, { onChange(it.take(MAX_TYPED)) },
+            value, { onChange(it.take(longest)) },
             Modifier.fillMaxWidth().semantics { contentDescription = label },
             textStyle = type.body(18.sp),
             singleLine = true,

@@ -52,4 +52,11 @@ data class Drawing(
 val LocalDrawing = staticCompositionLocalOf { Drawing() }
 
 /** Everything the app needs from the device it runs on. What a device does not have is null, and its button is not shown. */
-class Device(val vault: Vault, val documents: Documents? = null, val lock: ScreenLock? = null, val drawing: Drawing = Drawing())
+class Device(
+    val vault: Vault,
+    val documents: Documents? = null,
+    val lock: ScreenLock? = null,
+    val drawing: Drawing = Drawing(),
+    /** A language model on the device itself. Without one, the robots give prepared answers. */
+    val mind: Mind? = null,
+)

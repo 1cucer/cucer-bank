@@ -103,7 +103,7 @@ private fun allowance(state: BankState): String {
 }
 
 /** A remedy as a request to the person, such as "Move €300 from Reserve". */
-private fun words(remedy: Remedy): String = when (remedy) {
+internal fun words(remedy: Remedy): String = when (remedy) {
     is Remedy.Move -> "Move ${remedy.amount.format(false)} from ${remedy.from.name}"
     is Remedy.SpendLess -> "Spend ${remedy.percent}% less, ${remedy.daily.format(false)} on a usual day"
     is Remedy.Shift -> "Have ${remedy.item.label} collected on the ${monthDay(remedy.dayOfMonth)}"

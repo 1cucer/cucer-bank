@@ -29,6 +29,17 @@ class Files(private val scope: CoroutineScope, private val documents: Documents)
         }
     }
 
+    /** Saves a request to the makers as a text file, for the person to send. */
+    fun save(request: Request) {
+        scope.launch {
+            try {
+                documents.save("cucer-bank-request-${request.on}.txt", "${request.kind}, ${request.on}\n\n${request.text}\n")
+            } catch (_: Exception) {
+                // The request is still in the list, so nothing is lost and it can be tried again.
+            }
+        }
+    }
+
     /** Saves the history of the selected account as a CSV file, named after the account and the date. */
     fun export(state: BankState) {
         val name = "cucer-bank-${state.selected.name.lowercase().filter { it.isLetterOrDigit() }.ifEmpty { "account" }}-${state.today}.csv"

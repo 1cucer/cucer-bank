@@ -13,6 +13,7 @@ In the picture, paying €890 today sends 85 of 100 futures below zero. Waiting 
 ## What you can do
 
 - **Today** says what you can spend until money comes in, warns when more than 5 of 100 futures fall below zero, and puts a remedy next to the warning, with the risk that would remain.
+- **Ask** two robots. One explains your figures and tries payments in the simulation. The other answers questions about the app and writes down what you want from its makers. Such a request stays on the device, because the demo has no inbox yet.
 - **Goals** have an amount and a day. The app says how many of 100 futures get there, and what to set aside each month if too few do.
 - **Simulate** a payment on any account: today or later, at once or in parts. A payment that puts more than 5 of 100 futures below zero asks for a second press. "What if" tries a lost income or higher bills and changes nothing in your plan.
 - **Month** weighs what comes in against what goes out.
@@ -38,6 +39,7 @@ Both lows are worked out once. After that, each question is one pass over the fu
 More choices worth knowing:
 
 - **Forecasts are graded, not just made.** A 30-day forecast claims to hold 9 times out of 10. On 40 invented people with tidy lives it held 96 times out of 100. On 60 with messier ones (a yearly insurance, a quarterly fee, a week away, an expensive December) it held 91 times. No real person's data has been tested yet, so the app shows each person their own score.
+- **A robot that may talk but not calculate.** The language model only understands the question and words the answer. The app works out every payment and says whether it is fine. An answer with a number that the app did not supply is not shown. In one run of 30 questions in English and Romanian, 28 went to the right robot with the right payment and in the right language. The model can still use a true number wrongly, so the app's own sentence stands beside every payment it tried.
 - **A living sky.** Lights travel along the simulated futures, and a payment sends a wave across them. It follows the device's reduced-motion setting and rests after 30 seconds without a touch.
 - **Rare bills are not forgotten.** A bill paid once a year cannot be recognised before it was seen twice. Until the statements cover a full year, the forecast leaves room for bills it has not met.
 - **Same luck, different decision.** The random part is drawn once and knows nothing about salaries or rent. Every payment, plan and what-if is judged under the same luck, so a difference in risk comes from the decision. It also means a slider needs no new random numbers.
@@ -56,6 +58,12 @@ More choices worth knowing:
 | Android | `./gradlew :androidApp:installDebug` |
 | iOS | Open `iosApp/iosApp.xcodeproj` in Xcode and run |
 | Tests | `./gradlew :engine:jvmTest :app:jvmTest` |
+
+## The language model
+
+On a computer, the robots use [Ollama](https://ollama.com) with a Qwen 3 model, such as `ollama pull qwen3:14b` (9 GB). They were tried with that one. The app speaks only to Ollama on the same computer and never uses its cloud models. It downloads nothing by itself. On phones, on the web and on computers without such a model, the robots give prepared answers without AI.
+
+To put the 30 questions to your own model: `CUCER_BANK_ASK=1 ./gradlew :app:jvmTest --tests '*RealModel*' -i`
 
 ## Layout
 

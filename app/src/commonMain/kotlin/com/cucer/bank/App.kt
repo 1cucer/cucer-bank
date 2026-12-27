@@ -39,6 +39,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -64,10 +65,10 @@ import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.todayIn
 
 /**
- * The six sections of the app, in the order of their buttons. All of them are about the account that is
+ * The seven sections of the app, in the order of their buttons. All of them are about the account that is
  * selected, and the sky stays above them on every tab.
  */
-enum class Tab { Today, Simulate, Month, Habits, Accounts, Activity }
+enum class Tab { Today, Ask, Simulate, Month, Habits, Accounts, Activity }
 
 /** How long after its last move a slider counts as resting. */
 private const val SLIDER_RESTS_MILLIS = 400L
@@ -100,7 +101,7 @@ fun App(device: Device) {
     val files = remember { device.documents?.let { Files(scope, it) } }
     // An app left open overnight must not go on calling yesterday "today".
     LaunchedEffect(state) { while (true) { delay(CLOCK_CHECK_MILLIS); state.turnTo(today()) } }
-    if (lock.isOpen) App(state, device.drawing, files = files, lock = lock)
+    if (lock.isOpen) App(state, device.drawing, files = files, lock = lock, mind = device.mind, vault = device.vault)
     else CompositionLocalProvider(LocalType provides loadType()) { LockedScreen(lock) }
 }
 
@@ -108,12 +109,16 @@ fun App(device: Device) {
  * The app around a given [state]. Tests use this one to draw any moment on any date.
  *
  * [animate] turns off the opening animation of the sky, and [first] chooses the tab to start on. Without
- * [files] or [lock], the buttons that need them are not shown.
+ * [files] or [lock], the buttons that need them are not shown. Requests to the makers are kept in the [vault].
  */
 @Composable
-fun App(state: BankState, drawing: Drawing = Drawing(), first: Tab = Tab.Today, files: Files? = null, lock: Lock? = null) {
+fun App(state: BankState, drawing: Drawing = Drawing(), first: Tab = Tab.Today, files: Files? = null, lock: Lock? = null, mind: Mind? = null, vault: Vault = Vault.InMemory()) {
     // Saved, so that unlocking the app returns to the tab it was locked on.
     var tab by rememberSaveable { mutableStateOf(first) }
+    val scope = rememberCoroutineScope()
+    // A conversation belongs to one bank. Looking at the other one starts a new one.
+    val talk = remember(state, state.showsOwn) { Talk(scope, state, mind, vault) }
+    DisposableEffect(talk) { onDispose { talk.stop() } }
     CompositionLocalProvider(LocalType provides loadType(), LocalDrawing provides drawing) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Palette.Ground)) {
             // Two columns need room. Below this width the same content stands in one column, as on a phone.
@@ -143,6 +148,7 @@ fun App(state: BankState, drawing: Drawing = Drawing(), first: Tab = Tab.Today, 
                     Spacer(Modifier.height(if (wide) 32.dp else 18.dp))
                     Arriving(tab) { when (tab) {
                         Tab.Today -> Columns(wide, { Attention(state) }, { Goals(state) })
+                        Tab.Ask -> Columns(wide, { Conversation(talk, state) { tab = Tab.Simulate } }, { RequestList(talk, files) })
                         Tab.Simulate -> Columns(wide, { Payment(state) }, { WhatIfPanel(state) })
                         Tab.Month -> Columns(wide, { MonthlyScale(state) }, { MonthlyItems(state) })
                         Tab.Habits -> Columns(wide, { Statements(state, files) }, { Honesty(state) })

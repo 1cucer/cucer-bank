@@ -67,6 +67,30 @@ class ScreensTest {
         }
     }
 
+    /** From a typed question to the payment on the sky, without a model, as on a phone. */
+    @Test fun askingARobot() = use(Tab.Ask) {
+        onNodeWithText("Send").performScrollTo().assertIsNotEnabled()
+        field("Your question").performTextInput("Can I pay 450 on 15 February?")
+        press("Send")
+        press("See it on the sky")
+        assertEquals(450.euros, state.amount)
+        assertEquals(LocalDate(2027, 2, 15), state.outlook.date(state.day))
+        // It opened Simulate, and the conversation is still there afterwards.
+        press("Ask")
+        onNodeWithText("Can I pay 450 on 15 February?").assertExists()
+    }
+
+    /** A wish goes to the help desk, and is kept only after a yes. */
+    @Test fun leavingARequest() = use(Tab.Ask) {
+        press("Help desk")
+        field("Your question").performTextInput("Zebra stripes please")
+        press("Send")
+        press("Keep it")
+        onNodeWithText("Kept on this device. It was not sent.").assertExists()
+        press("Delete")
+        onNodeWithText("Delete").assertDoesNotExist()
+    }
+
     /** People press a button while the page is still gliding from the wheel. That press must count. */
     @Test fun aButtonAnswersWhileThePageIsStillScrolling() {
         state.showOwn()
