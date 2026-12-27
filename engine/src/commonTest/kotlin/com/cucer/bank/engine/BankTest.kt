@@ -129,6 +129,15 @@ class BankTest {
         assertEquals(0.5, holding.month.lean)
         assertEquals(0.0, Holding(everyday).month.lean)
         assertEquals(-1.0, Holding(everyday, Spending(10.euros)).month.lean)
+        val yearly = Holding(everyday, recurring = listOf(Recurring(2, "Insurance", -(600.euros), every = 12)))
+        assertEquals(50.euros, yearly.month.bills, "a yearly bill weighs a twelfth each month")
+    }
+
+    /** Figures saved before the app knew rarer bills are still read, and every item in them is a monthly one. */
+    @Test fun olderFilesAreStillRead() {
+        assertEquals(Recurring(1, "Rent", -(5.euros)), Json.decodeFromString<Recurring>("""{"dayOfMonth":1,"label":"Rent","amount":-500}"""))
+        val rhythm = Json.decodeFromString<Rhythm>("""{"weekdays":[1,2],"weekends":[3]}""")
+        assertEquals(Rhythm(listOf(1, 2), listOf(3)), rhythm)
     }
 
     /** Nothing is lost between closing the app and opening it. */

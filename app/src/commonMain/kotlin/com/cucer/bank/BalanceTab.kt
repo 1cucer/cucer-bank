@@ -3,6 +3,10 @@
  */
 package com.cucer.bank
 
+import kotlinx.datetime.number
+import kotlinx.datetime.Month
+import kotlinx.datetime.LocalDate
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -77,7 +81,7 @@ fun MonthlyScale(state: BankState) {
         Chip(if (spending.surprises) "On" else "Off", { state.setSpending(spending.copy(surprises = !spending.surprises)) })
     }
     Small(
-        "Food, transport, going out: everything that is not a monthly bill. Bills are ${month.bills.format(false)} of what goes out, " +
+        "Food, transport, going out: everything that is not a regular bill. Bills are ${month.bills.format(false)} of what goes out, " +
             "daily spending and surprises ${month.spending.format(false)}.",
         Modifier.padding(top = 8.dp),
     )
@@ -130,20 +134,20 @@ private fun Scales(month: MonthlyBalance) {
 /** The beam never tips further than 20 degrees. */
 private const val MAX_TILT = (PI / 9).toFloat()
 
-/** Income and bills that come back every month, each of which can be changed or removed. */
+/** Income and bills that come back every month or less often, each of which can be changed or removed. */
 @Composable
 fun MonthlyItems(state: BankState) {
     // Another account means another list, so an item half edited must not travel along.
     key(state.selected, state.showsOwn) {
         var editing by remember { mutableStateOf<Recurring?>(null) }
-        Title("Every month")
+        Title("Regular items")
         for (item in state.holding.recurring.sortedBy { it.dayOfMonth }) {
-            Line(item.label, monthDay(item.dayOfMonth), (if (item.amount > Cents.Zero) "+" else "") + item.amount.format()) {
+            Line(item.label, item.spoken(state.today), (if (item.amount > Cents.Zero) "+" else "") + item.amount.format()) {
                 Pill("Change", { editing = item })
                 Pill("Remove", { state.removeRecurring(item); if (editing == item) editing = null })
             }
         }
-        key(editing) { ItemForm(editing, { editing = null }, { state.putRecurring(editing, it); editing = null }) }
+        key(editing) { ItemForm(editing, state.today, { editing = null }, { state.putRecurring(editing, it); editing = null }) }
     }
 }
 
@@ -152,11 +156,14 @@ fun MonthlyItems(state: BankState) {
  * once name, amount and day all make sense.
  */
 @Composable
-private fun ItemForm(old: Recurring?, onCancel: () -> Unit, onSave: (Recurring) -> Unit) {
+private fun ItemForm(old: Recurring?, today: LocalDate, onCancel: () -> Unit, onSave: (Recurring) -> Unit) {
     var label by remember { mutableStateOf(old?.label ?: "") }
     var amount by remember { mutableStateOf<Cents?>(old?.amount?.let { if (it < Cents.Zero) -it else it } ?: Cents.Zero) }
     var comesIn by remember { mutableStateOf(old != null && old.amount > Cents.Zero) }
     var day by remember { mutableStateOf(old?.dayOfMonth?.toString() ?: "1") }
+    var every by remember { mutableIntStateOf(old?.every ?: 1) }
+    // For a rarer item, the month in which it comes next. Any month of its rhythm would do; this one is what people know.
+    var month by remember { mutableIntStateOf((if (old != null && old.every > 1) old.next(today) else today).month.number) }
     // Counts the items added, so that the form can empty itself after each one.
     var round by remember { mutableStateOf(0) }
 
@@ -164,7 +171,7 @@ private fun ItemForm(old: Recurring?, onCancel: () -> Unit, onSave: (Recurring) 
     fun item(): Recurring? {
         val dayOfMonth = day.toIntOrNull()?.takeIf { it in 1..31 } ?: return null
         val money = amount?.takeIf { it > Cents.Zero } ?: return null
-        return if (label.isBlank()) null else Recurring(dayOfMonth, label.trim(), if (comesIn) money else -money)
+        return if (label.isBlank()) null else Recurring(dayOfMonth, label.trim(), if (comesIn) money else -money, every, if (every == 1) 1 else month)
     }
 
     fun save() {
@@ -176,10 +183,15 @@ private fun ItemForm(old: Recurring?, onCancel: () -> Unit, onSave: (Recurring) 
 
     Title(if (old == null) "Add income or a bill" else "Change ${old.label}", Modifier.padding(top = 32.dp))
     Choices(listOf(true, false), comesIn, { if (it) "Comes in" else "Goes out" }, { comesIn = it })
+    Choices(Recurring.RHYTHMS, every, ::rhythm, { every = it })
     Field("Name", label, { label = it }, Modifier.padding(top = 14.dp), hint = if (comesIn) "For example Salary" else "For example Rent")
     Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(12.dp)) {
         key(round) { MoneyField("Amount", amount, { amount = it }, Modifier.weight(1.4f), onDone = { save() }) }
         Field("Day, 1 to 31", day, { day = it.filter(Char::isDigit).take(2) }, Modifier.weight(1f), keyboard = KeyboardType.Number, onDone = { save() })
+    }
+    if (every > 1) {
+        Small("In which month does it come next?", Modifier.padding(top = 14.dp))
+        Choices((1..12).toList(), month, { Month(it).name.take(3).lowercase().replaceFirstChar(Char::uppercase) }, { month = it })
     }
     Buttons {
         Pill(if (old == null) "Add" else "Save", { save() }, primary = true, enabled = item() != null)

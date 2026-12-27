@@ -16,7 +16,7 @@ In the picture, paying €890 today sends 85 of 100 futures below zero. Waiting 
 - **Goals** have an amount and a day. The app says how many of 100 futures get there, and what to set aside each month if too few do.
 - **Simulate** a payment on any account: today or later, at once or in parts. A payment that puts more than 5 of 100 futures below zero asks for a second press. "What if" tries a lost income or higher bills and changes nothing in your plan.
 - **Month** weighs what comes in against what goes out.
-- **Habits** reads a CSV file from your bank (amounts in euros), finds your monthly bills and learns how you really spend. Then it grades itself: it goes back in time, forecasts with what was known then, and compares that with what happened.
+- **Habits** reads a CSV file from your bank (amounts in euros), finds the bills that come every month, every 3 or 6 months or every year, and learns how you really spend. It asks about large payments it saw only once. Then it grades itself: it goes back in time, forecasts with what was known then, and compares that with what happened.
 - **Accounts** holds the invented demo next to your own figures, which never mix. Move money once or every month, and lock the app with Face ID, a fingerprint or the device code on iPhone and on Android 11 or later.
 - **Activity** lists the ledger and saves it as a CSV file.
 
@@ -37,7 +37,8 @@ Both lows are worked out once. After that, each question is one pass over the fu
 
 More choices worth knowing:
 
-- **Forecasts are graded, not just made.** A 30-day forecast claims to hold 9 times out of 10. Tested on 40 invented people with 1,040 forecasts, it held 88 times out of 100. Real spending is less tidy, so the app shows each person their own score.
+- **Forecasts are graded, not just made.** A 30-day forecast claims to hold 9 times out of 10. On 40 invented people with tidy lives it held 96 times out of 100. On 60 with messier ones (a yearly insurance, a quarterly fee, a week away, an expensive December) it held 91 times. No real person's data has been tested yet, so the app shows each person their own score.
+- **Rare bills are not forgotten.** A bill paid once a year cannot be recognised before it was seen twice. Until the statements cover a full year, the forecast leaves room for bills it has not met.
 - **Same luck, different decision.** The random part is drawn once and knows nothing about salaries or rent. Every payment, plan and what-if is judged under the same luck, so a difference in risk comes from the decision. It also means a slider needs no new random numbers.
 - **No false safety at the edge.** A payment can only be tried on days with a full pay cycle after them. Otherwise a late date would look safe only because its worst day was never simulated.
 - **Money is whole cents, in a double-entry ledger.** A balance is never stored, only added up, and all balances always sum to zero. Setting a balance by hand adds a visible correction and never edits the history.

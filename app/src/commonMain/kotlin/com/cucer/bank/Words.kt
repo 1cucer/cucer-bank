@@ -5,8 +5,10 @@ package com.cucer.bank
 
 import com.cucer.bank.engine.Cents
 import com.cucer.bank.engine.Outlook
+import com.cucer.bank.engine.Recurring
 import kotlin.math.roundToInt
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
 
 /** The sentence under the sky. [strong] is the part to stress. */
 data class Verdict(val before: String, val strong: String, val after: String) {
@@ -79,6 +81,20 @@ fun monthDay(day: Int): String {
     }
     return "$day$ending of the month"
 }
+
+/** The day of the year on which a yearly item comes, such as "2 January". */
+fun monthAndDay(item: Recurring): String = "${item.dayOfMonth} ${Month(item.month).name.lowercase().replaceFirstChar { it.uppercase() }}"
+
+/** How often something comes back. */
+fun rhythm(every: Int): String = when (every) {
+    1 -> "Every month"
+    12 -> "Every year"
+    else -> "Every $every months"
+}
+
+/** When a regular item moves: "1st of the month", or for a rarer one "Every year, next on 2 January". */
+fun Recurring.spoken(today: LocalDate): String =
+    if (every == 1) monthDay(dayOfMonth) else "${rhythm(every)}, next on ${next(today).spoken()}"
 
 /** A percentage of change, such as `+10%`, `−20%` or `as now`. */
 fun change(percent: Int): String = when {

@@ -6,16 +6,18 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
+import kotlinx.datetime.number
 import kotlinx.datetime.plus
 import kotlinx.datetime.DateTimeUnit
 
 /** Everything paid to one name. */
 data class Payee(val label: String, val total: Cents, val times: Int)
 
-/** A monthly bill whose latest payment differs from the one before it. */
-data class PriceChange(val label: String, val before: Cents, val now: Cents, val since: LocalDate)
+/** A regular bill whose latest payment differs from the one before it. It is paid [every] so many months. */
+data class PriceChange(val label: String, val before: Cents, val now: Cents, val since: LocalDate, val every: Int = 1)
 
 /**
  * What the bank statements say about a person: what comes back every month, what the days cost, and where
@@ -25,21 +27,28 @@ class Habits private constructor(
     // The first and the last day that the statements cover.
     val from: LocalDate,
     val to: LocalDate,
-    /** Income and bills that came every month. */
-    val monthly: List<Recurring>,
+    /** Income and bills that keep coming back, whether every month or once a year. */
+    val regular: List<Recurring>,
     /** All other spending, day by day, or null when the statements cover too few days to know. */
     val spending: Spending?,
     /** Where the money went, the largest first. */
     val payees: List<Payee>,
     // Bills that cost something else than the time before.
     val priceChanges: List<PriceChange>,
+    /**
+     * Large payments to somebody who was paid only once, the largest first. Each may be a yearly bill. One payment
+     * cannot tell, so the app asks. The items say what the bill would be if it were one.
+     */
+    val seenOnce: List<Recurring>,
 ) {
     /** How many days that is, both ends included. */
     val days: Int get() = from.daysUntil(to) + 1
 
     /** The plan of [holding] with everything that was learned put in the place of what was guessed. */
     fun applyTo(holding: Holding): Holding = holding.copy(
-        recurring = monthly.ifEmpty { holding.recurring },
+        // What the person said about rarer bills stays, unless the statements know the same bill themselves.
+        recurring = if (regular.isEmpty()) holding.recurring
+        else regular + holding.recurring.filter { own -> own.every > 1 && regular.none { it.isLike(own) } },
         spending = spending ?: holding.spending,
     )
 
@@ -47,8 +56,17 @@ class Habits private constructor(
         /** Eight weeks: every weekday and weekend day was seen several times, and a monthly bill twice. */
         const val ENOUGH_DAYS = 56
 
-        /** Learns from what was known on the day [until], or from everything. Null when nothing was imported. */
-        fun learn(account: Account, ledger: Ledger, until: LocalDate? = null): Habits? {
+        /** A payment is large when it costs as much as this many average days. */
+        private const val LARGE = 5
+        private const val ASKED_ABOUT = 3
+
+        /**
+         * Learns from what was known on the day [until], or from everything. Null when nothing was imported.
+         *
+         * [known] is what the person already planned. A rarer bill among it, such as a yearly insurance, is then
+         * not counted again as part of the daily spending.
+         */
+        fun learn(account: Account, ledger: Ledger, until: LocalDate? = null, known: List<Recurring> = emptyList()): Habits? {
             val seen = ledger.entries.filter {
                 it.origin == Origin.Imported && it.changeOf(account) != Cents.Zero && (until == null || it.date <= until)
             }.sortedBy { it.date }
@@ -57,23 +75,31 @@ class Habits private constructor(
             val to = until ?: seen.last().date
 
             val series = seen.groupBy { it.otherSide(account).name.familiar() to (it.to == account) }.values
-            val (regular, irregular) = series.partition { isMonthly(it, to) }
-            val monthly = regular.map { entries ->
+            val rhythms = series.associateWith { rhythmOf(it, to) }
+            val (repeated, irregular) = series.partition { rhythms[it] != null }
+            val regular = repeated.map { entries ->
                 val last = entries.last()
                 // A bill is what it costs now. Income varies with bonuses, so its middle value is the careful one.
                 val amount = if (last.to == account) entries.map { it.amount }.sorted()[(entries.size - 1) / 2] else -last.amount
-                Recurring(usualDay(entries.map { it.date.day }), last.label, amount)
+                item(entries, amount, rhythms.getValue(entries)!!)
             }.sortedBy { it.dayOfMonth }
 
-            val out = irregular.flatten().filter { it.from == account }
+            val rare = known.filter { it.every > 1 }
+            val out = irregular.flatten().filter { entry ->
+                entry.from == account && rare.none { it.amount < Cents.Zero && it.label.familiar() == entry.to.name.familiar() }
+            }
+            val spending = spending(out, from, to)
             return Habits(
-                from, to, monthly, spending(out, from, to),
+                from, to, regular, spending,
                 seen.filter { it.from == account }.groupBy { it.otherSide(account).name.familiar() }.values
                     .map { Payee(it.last().label.withoutNumbers(), it.map(Entry::amount).sum(), it.size) }.sortedByDescending { it.total },
-                regular.filter { it.last().from == account }.mapNotNull { entries ->
+                repeated.filter { it.last().from == account }.mapNotNull { entries ->
                     val (before, now) = entries.takeLast(2)
-                    if (before.amount == now.amount) null else PriceChange(now.label, before.amount, now.amount, now.date)
+                    if (before.amount == now.amount) null else PriceChange(now.label, before.amount, now.amount, now.date, rhythms.getValue(entries)!!)
                 },
+                if (spending == null) emptyList() else irregular.map { it.last() to it.size }
+                    .filter { (entry, times) -> times == 1 && entry in out && entry.amount.value >= LARGE * spending.daily.value }
+                    .map { (entry, _) -> item(listOf(entry), -entry.amount, every = 12) }.sortedBy { it.amount }.take(ASKED_ABOUT),
             )
         }
 
@@ -81,16 +107,38 @@ class Habits private constructor(
         private fun String.familiar(): String = withoutNumbers().lowercase()
         private fun String.withoutNumbers(): String = split(' ').filter { word -> word.none(Char::isDigit) }.joinToString(" ").ifBlank { this }
 
+        /** Do both names mean the same payee, and does the money move the same way? */
+        private fun Recurring.isLike(other: Recurring) =
+            label.familiar() == other.label.familiar() && (amount > Cents.Zero) == (other.amount > Cents.Zero)
+
+        /** How many days may lie between two payments of each rhythm. Weekends and holidays move them a little. */
+        private val GAPS = mapOf(1 to 24..38, 3 to 80..103, 6 to 170..195, 12 to 350..380)
+
         /**
-         * Payments about a month apart, of about the same size, and not ended yet. Three of them are enough.
-         * Two are enough only when they are nearly equal, as a rent is; two dinners a month apart are not a plan.
+         * How many months lie between these payments, or null when they follow no rhythm the app knows.
+         *
+         * They must be about equally far apart, of about the same size, and not ended yet. Three of them are
+         * enough. Two are enough only when they are nearly equal, as a rent is; two dinners a month apart are not
+         * a plan. A yearly bill rises a little every year, so two of those may differ somewhat more.
          */
-        private fun isMonthly(entries: List<Entry>, to: LocalDate): Boolean {
-            if (entries.size < 2 || entries.last().date.daysUntil(to) > 40) return false
-            if (entries.zipWithNext().any { (one, next) -> one.date.daysUntil(next.date) !in 24..38 }) return false
+        private fun rhythmOf(entries: List<Entry>, to: LocalDate): Int? {
+            if (entries.size < 2) return null
+            val gaps = entries.zipWithNext { one, next -> one.date.daysUntil(next.date) }
+            val (every, days) = GAPS.entries.firstOrNull { (_, days) -> gaps.all { it in days } } ?: return null
+            if (entries.last().date.daysUntil(to) > days.last + 2) return null
             val middle = entries.map { it.amount.value }.sorted()[entries.size / 2]
-            val (least, most) = if (entries.size == 2) 95 to 105 else 60 to 160
-            return entries.all { it.amount.value * 100 in (middle * least)..(middle * most) }
+            val (least, most) = if (entries.size > 2) 60 to 160 else if (every == 12) 80 to 120 else 95 to 105
+            return every.takeIf { entries.all { it.amount.value * 100 in (middle * least)..(middle * most) } }
+        }
+
+        /** The regular item behind these payments, named after the latest one. */
+        private fun item(entries: List<Entry>, amount: Cents, every: Int): Recurring {
+            val last = entries.last()
+            val day = usualDay(entries.map { it.date.day })
+            if (every == 1) return Recurring(day, last.label, amount)
+            // A payment due on the 1st may be booked on the 31st, and the other way round. The month is the one it belongs to.
+            val slipped = if (day - last.date.day > 15) -1 else if (last.date.day - day > 15) 1 else 0
+            return Recurring(day, last.label, amount, every, (last.date.month.number - 1 + slipped + 12) % 12 + 1)
         }
 
         /**
@@ -110,8 +158,21 @@ class Habits private constructor(
             // Days without spending count too. Leaving them out would make every day look like a shopping day.
             val (weekends, weekdays) = (0 until length).map { from.plus(it, DateTimeUnit.DAY) }.partition { it.isWeekend() }
             fun amounts(dates: List<LocalDate>) = dates.map { perDay[it] ?: 0L }.sorted()
-            val rhythm = Rhythm(amounts(weekdays), amounts(weekends))
+            val rhythm = Rhythm(amounts(weekdays), amounts(weekends), swing(List(length) { perDay[from.plus(it, DateTimeUnit.DAY)] ?: 0L }), (1 - length / DAYS_PER_YEAR).coerceAtLeast(0.0))
             return Spending(Cents(rhythm.average.roundToLong()), rhythm = rhythm)
+        }
+
+        private const val DAYS_PER_YEAR = 365.0
+
+        /** See [Rhythm.swing]. [days] is what each day cost, in order. */
+        private fun swing(days: List<Long>): Double {
+            // Counted from the latest day backwards, so that an incomplete stretch is an old one.
+            val stretches = days.reversed().chunked(Luck.SEASON_DAYS).filter { it.size == Luck.SEASON_DAYS }.map { it.average() }
+            if (stretches.size < 3) return Rhythm.LEAST_SWING
+            fun List<Double>.variance() = average().let { mean -> sumOf { (it - mean) * (it - mean) } / (size - 1) }
+            // Single days alone already make stretches differ. Only what goes beyond that is a swing of its own.
+            val beyond = stretches.variance() - days.map(Long::toDouble).variance() / Luck.SEASON_DAYS
+            return sqrt(maxOf(0.0, beyond)).div(stretches.average()).coerceIn(Rhythm.LEAST_SWING, 1.0)
         }
     }
 }
@@ -152,7 +213,7 @@ class Check(val start: LocalDate, val bands: List<Band>, val actual: List<Cents>
             return starts.mapNotNull { start ->
                 val habits = Habits.learn(account, ledger, until = start) ?: return@mapNotNull null
                 val spending = habits.spending ?: return@mapNotNull null
-                val walks = Walks.simulate(start, habits.monthly, spending, luck)
+                val walks = Walks.simulate(start, habits.regular, spending, luck)
                 val balance = ledger.balance(account, on = start)
                 Check(
                     start,

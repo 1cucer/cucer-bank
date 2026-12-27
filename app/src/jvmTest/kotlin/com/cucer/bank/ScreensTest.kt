@@ -86,6 +86,23 @@ class ScreensTest {
         }
     }
 
+    /** A yearly bill asks for its month, and is listed among what is coming up. */
+    @Test fun addingAYearlyBill() {
+        state.showOwn()
+        use(Tab.Month) {
+            press("Every year")
+            press("Mar")
+            field("Name").performTextInput("Insurance")
+            field("Amount").performTextInput("520")
+            field("Day, 1 to 31").performTextReplacement("2")
+            press("Add")
+            assertEquals(Recurring(2, "Insurance", -(520.euros), every = 12, month = 3), state.holding.recurring.single())
+            onNodeWithText("Every year, next on 2 March").assertExists()
+            press("Activity")
+            onNodeWithText("2 March, every year").assertExists()
+        }
+    }
+
     /** The buttons next to an item act on that item. */
     @Test fun changingAndRemovingAnItem() {
         val rent = state.holding.recurring.single { it.label == "Rent" }

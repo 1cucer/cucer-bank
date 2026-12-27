@@ -75,10 +75,10 @@ data class Danger(
                     add(Remedy.SpendLess(percent, less(percent).daily, riskWith(percent)))
                 }
                 // A bill that comes just after the largest income finds the most money there.
-                val payday = plan.recurring.filter { it.amount > Cents.Zero }.maxByOrNull { it.amount }?.dayOfMonth
+                val payday = plan.recurring.filter { it.amount > Cents.Zero && it.every == 1 }.maxByOrNull { it.amount }?.dayOfMonth
                 if (payday != null) {
                     val after = payday % 28 + 1
-                    bank.holding(account).recurring.filter { it.amount < Cents.Zero && it.dayOfMonth != after }.sortedBy { it.amount }.take(BILLS_TRIED)
+                    bank.holding(account).recurring.filter { it.amount < Cents.Zero && it.every == 1 && it.dayOfMonth != after }.sortedBy { it.amount }.take(BILLS_TRIED)
                         .map { bill ->
                             val moved = plan.copy(recurring = plan.recurring - bill + bill.copy(dayOfMonth = after))
                             Remedy.Shift(bill, after, outlook(account, moved).risk())

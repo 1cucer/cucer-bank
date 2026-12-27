@@ -24,21 +24,24 @@ private const val COMING_UP_DAYS = 35
 /** How many entries are shown before the person asks for all of them. */
 private const val RECENT = 8
 
-/** What will happen to the selected account: a month of regular items, and every payment that was scheduled. */
+/** What will happen to the selected account: a month of regular items, the next of each rarer one, and every payment that was scheduled. */
 @Composable
 fun ComingUp(state: BankState) {
-    data class Item(val date: LocalDate, val label: String, val amount: Cents, val promise: Scheduled? = null)
+    data class Item(val date: LocalDate, val label: String, val amount: Cents, val rhythm: String, val promise: Scheduled? = null)
     val outlook = state.outlookNow
     val monthly = (1..COMING_UP_DAYS).flatMap { day ->
         val date = outlook.date(day)
-        state.expected.recurring.filter { it.fallsOn(date) }.map { Item(date, it.label, it.amount) }
+        state.expected.recurring.filter { it.fallsOn(date) }.map { Item(date, it.label, it.amount, rhythm(it.every).lowercase()) }
     }
-    val once = state.holding.scheduled.map { Item(it.date, it.label, -it.amount, it) }
+    // A yearly bill is listed even when it is still far off, so that it does not come as a surprise.
+    val rare = state.expected.recurring.filter { it.every > 1 }.map { Item(it.next(state.today), it.label, it.amount, rhythm(it.every).lowercase()) }
+        .filter { it.date > outlook.date(COMING_UP_DAYS) }
+    val once = state.holding.scheduled.map { Item(it.date, it.label, -it.amount, "scheduled by you", it) }
     Title("Coming up")
-    if (monthly.isEmpty() && once.isEmpty()) Small("Nothing is planned on ${state.selected.name}.", Modifier.padding(top = 10.dp))
-    for (item in (monthly + once).sortedBy { it.date }) {
+    if (monthly.isEmpty() && rare.isEmpty() && once.isEmpty()) Small("Nothing is planned on ${state.selected.name}.", Modifier.padding(top = 10.dp))
+    for (item in (monthly + rare + once).sortedBy { it.date }) {
         Line(
-            item.label, "${item.date.spoken()}, ${if (item.promise == null) "every month" else "scheduled by you"}",
+            item.label, "${item.date.spoken()}, ${item.rhythm}",
             (if (item.amount > Cents.Zero) "+" else "") + item.amount.format(),
             item.promise?.let { promise -> { Pill("Cancel payment", { state.cancel(promise) }) } },
         )

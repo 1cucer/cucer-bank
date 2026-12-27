@@ -171,7 +171,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     }
 
     // What the statements taught. Both are worked out only while a screen shows them.
-    val habits: Habits? by derivedStateOf { Habits.learn(selected, bank.ledger) }
+    val habits: Habits? by derivedStateOf { Habits.learn(selected, bank.ledger, known = holding.recurring) }
     // How the app would have done in the past, week by week.
     val checks: List<Check> by derivedStateOf { Check.all(selected, bank.ledger) }
 
@@ -286,7 +286,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         )
     })
 
-    /** Removes an income or a bill that comes every month. */
+    /** Removes an income or a bill that comes regularly. */
     fun removeRecurring(item: Recurring) = change(bank.plan(selected) { it.copy(recurring = it.recurring - item) })
 
     /** Adds an amount to reach by a certain day. */
@@ -300,7 +300,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     /** Moves [amount] towards [goal] every month, from [giver] to the selected account. */
     fun saveFor(goal: Goal, giver: Account, amount: Cents) {
         // The day after the giver's own income is the day on which putting some aside hurts least.
-        val payday = bank.expected(giver).recurring.filter { it.amount > Cents.Zero }.maxByOrNull { it.amount }?.dayOfMonth
+        val payday = bank.expected(giver).recurring.filter { it.amount > Cents.Zero && it.every == 1 }.maxByOrNull { it.amount }?.dayOfMonth
         repeat(Standing((payday ?: today.day) % 28 + 1, "For ${goal.label}", giver, selected, amount))
     }
 
@@ -339,7 +339,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         val lines = reading?.fresh ?: return
         val next = bank.import(selected, lines, balanceNow)
         val unplanned = holding.recurring.isEmpty() && holding.spending.daily == Cents.Zero
-        val learned = if (unplanned) Habits.learn(selected, next.ledger) else null
+        val learned = if (unplanned) Habits.learn(selected, next.ledger, known = holding.recurring) else null
         change(if (learned == null) next else next.plan(selected, learned::applyTo))
         reading = null
     }
@@ -349,6 +349,16 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
 
     /** Puts what the statements teach in the place of what the plan assumed. */
     fun learn() { habits?.let { change(bank.plan(selected, it::applyTo)) } }
+
+    /**
+     * Plans [item], which the statements showed once, for every year. If the plan already uses what was learned,
+     * the payment also leaves the daily spending at once, so that it is not counted twice.
+     */
+    fun comesEveryYear(item: Recurring) {
+        val planned = holding.copy(recurring = holding.recurring + item)
+        val learned = if (holding.spending.rhythm == null) null else Habits.learn(selected, bank.ledger, known = planned.recurring)
+        change(bank.plan(selected) { learned?.applyTo(planned) ?: planned })
+    }
 
     /** The history of the selected account as the text of a CSV file. */
     fun statementAsCsv(): String = bank.ledger.toCsv(selected)

@@ -4,6 +4,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.ln
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -18,8 +19,8 @@ import kotlinx.serialization.Serializable
  *
  * [daily] is the usual spend on a day. Until the app has seen real spending, the days around it follow an
  * invented pattern, and [surprises] adds the rare large cost, such as a repair. Once a bank statement was
- * read, [rhythm] holds the days this person really had. Large costs are already among those days, so the
- * invented surprises are then left out.
+ * read, [rhythm] holds the days this person really had. Large costs are already among those days, so of the
+ * invented surprises only as many remain as belong to the part of a year that no statement has shown yet.
  */
 @Serializable
 data class Spending(val daily: Cents = Cents.Zero, val surprises: Boolean = false, val rhythm: Rhythm? = null) {
@@ -27,11 +28,13 @@ data class Spending(val daily: Cents = Cents.Zero, val surprises: Boolean = fals
         require(daily >= Cents.Zero) { "Spending cannot be negative, got $daily" }
     }
 
+    /** The part of the invented surprises that the simulation uses, from 0 to 1. */
+    internal val surpriseShare: Double get() = rhythm?.unseen ?: if (surprises) 1.0 else 0.0
+
     /** What the simulation takes out in an average month, surprises included. */
     val perMonth: Cents get() {
-        if (rhythm != null) return Cents((daily.value * DAYS_PER_MONTH).roundToLong())
-        val everyday = daily.value * (5 * WEEKDAY + 2 * WEEKEND) / 7
-        val surprise = if (surprises) Luck.SURPRISE_CHANCE * (Luck.SURPRISE_COST.first + Luck.SURPRISE_COST.last) / 2 else 0.0
+        val everyday = daily.value * if (rhythm != null) 1.0 else (5 * WEEKDAY + 2 * WEEKEND) / 7
+        val surprise = surpriseShare * Luck.SURPRISE_CHANCE * (Luck.SURPRISE_COST.first + Luck.SURPRISE_COST.last) / 2
         return Cents(((everyday + surprise) * DAYS_PER_MONTH).roundToLong())
     }
 
@@ -48,10 +51,15 @@ data class Spending(val daily: Cents = Cents.Zero, val surprises: Boolean = fals
  *
  * The simulation draws its days from here, so it repeats the person's own mixture of quiet days, shopping
  * days and expensive ones, without assuming any formula behind them.
+ *
+ * Two more things keep the forecast from being too sure of itself. [swing] is how much a stretch of four weeks
+ * differs from the next, beyond what single days explain: a holiday, or an expensive December. [unseen] is the
+ * part of a year, 0 to 1, that the statements do not cover, and in which bills may hide that come once a year.
  */
 @Serializable
-data class Rhythm(val weekdays: List<Long>, val weekends: List<Long>) {
+data class Rhythm(val weekdays: List<Long>, val weekends: List<Long>, val swing: Double = LEAST_SWING, val unseen: Double = 0.0) {
     init {
+        require(swing >= 0 && unseen in 0.0..1.0) { "Not a rhythm: swing $swing, unseen $unseen" }
         require(weekdays.isNotEmpty() && weekends.isNotEmpty()) { "A rhythm needs weekdays and weekend days" }
         require(average > 0) { "A rhythm needs some spending" }
     }
@@ -78,6 +86,11 @@ data class Rhythm(val weekdays: List<Long>, val weekends: List<Long>) {
         val days = if (weekend) weekends else weekdays
         return days[(rank * days.size).toInt().coerceAtMost(days.lastIndex)] / average
     }
+
+    companion object {
+        /** Even a person whose months have all been alike so far will have a different one. */
+        const val LEAST_SWING = 0.15
+    }
 }
 
 /**
@@ -101,7 +114,12 @@ class Luck private constructor(
     internal val level: DoubleArray,
     /** For every future and day, which of the person's own days it repeats: 0 is the cheapest, nearly 1 the dearest. */
     internal val rank: FloatArray,
+    /** For every future and every four weeks, how dear this stretch is compared with others, in standard deviations. */
+    internal val season: DoubleArray,
 ) {
+    /** How many stretches of [SEASON_DAYS] begin within the simulated days. */
+    internal val seasons: Int get() = seasonsIn(days)
+
     companion object {
         /** How uneven the days are (log-normal sigma). */
         private const val DAILY_SPREAD = 0.6
@@ -112,6 +130,11 @@ class Luck private constructor(
         /** The chance of a surprise on any day, and the range of its cost in cents. */
         internal const val SURPRISE_CHANCE = 0.009
         internal val SURPRISE_COST = 15_000..50_000
+
+        /** Four whole weeks, so that every stretch has the same number of weekends. */
+        internal const val SEASON_DAYS = 28
+
+        private fun seasonsIn(days: Int) = (days - 1) / SEASON_DAYS + 1
 
         /** The luck used by the app. The fixed seed makes every device show the same picture for the same plan. */
         val Standard: Luck by lazy { draw() }
@@ -127,6 +150,8 @@ class Luck private constructor(
             val surprise = IntArray(count * (days + 1))
             val levels = DoubleArray(count)
             val rank = FloatArray(count * (days + 1)) { ranks.nextFloat() }
+            val seasonal = Random(seed + 2)
+            val season = DoubleArray(count * seasonsIn(days)) { seasonal.gaussian() }
             // A log-normal's mean is exp(sigma²/2); taking it out keeps the usual spend the average one.
             val centre = DAILY_SPREAD * DAILY_SPREAD / 2
             for (future in 0 until count) {
@@ -140,7 +165,7 @@ class Luck private constructor(
                     }
                 }
             }
-            return Luck(days, count, pace, surprise, levels, rank)
+            return Luck(days, count, pace, surprise, levels, rank, season)
         }
     }
 }
@@ -177,17 +202,26 @@ class Walks private constructor(val today: LocalDate, val days: Int, val count: 
             val average = rhythm?.average ?: 1.0
             // The invented spread stays the least there is: even a well-known person may live a little differently.
             val spread = rhythm?.let { maxOf(Luck.LEVEL_SPREAD, it.doubt) } ?: 0.0
+            val swing = rhythm?.swing ?: 0.0
+            // Surprises are thinned by the last digits of their cost, which have nothing to do with day or future.
+            val surprising = (spending.surpriseShare * 1000).roundToInt()
             for (future in 0 until luck.count) {
                 var sum = 0L
                 val level = exp(spread * luck.level[future])
+                var season = 1.0
                 for (day in 1..days) {
                     val at = future * (days + 1) + day
                     sum += fixed[day]
+                    val surprise = luck.surprise[at]
+                    if (surprise % 1000 < surprising) sum -= surprise
                     if (rhythm != null) {
-                        sum -= (spending.daily.value * level * rhythm.pace(weekends[day], luck.rank[at], average)).roundToLong()
+                        if ((day - 1) % Luck.SEASON_DAYS == 0) {
+                            // Without the second term, uneven months would also be dearer ones on average.
+                            season = exp(swing * luck.season[future * luck.seasons + (day - 1) / Luck.SEASON_DAYS] - swing * swing / 2)
+                        }
+                        sum -= (spending.daily.value * level * season * rhythm.pace(weekends[day], luck.rank[at], average)).roundToLong()
                     } else {
                         sum -= (usual[day] * luck.pace[at]).roundToLong()
-                        if (spending.surprises) sum -= luck.surprise[at]
                     }
                     change[at] = sum
                 }

@@ -33,6 +33,9 @@ import com.cucer.bank.engine.Habits
 /** How many names "Where it goes" lists. */
 private const val PAYEES_SHOWN = 8
 
+/** With this many days, every yearly bill was seen at least once. */
+private const val FULL_YEAR = 365
+
 /**
  * Bringing in a bank statement, and what it says about the person. Without [files], only the invented statement
  * of the demo can be tried.
@@ -58,7 +61,7 @@ fun Statements(state: BankState, files: Files?) {
     val habits = state.habits ?: return
     Title("What it teaches", Modifier.padding(top = 32.dp))
     Small("${habits.from.inFull()} to ${habits.to.inFull()}, ${habits.days} days.", Modifier.padding(top = 6.dp))
-    for (item in habits.monthly) Line(item.label, "Every month around the ${monthDay(item.dayOfMonth).substringBefore(' ')}", (if (item.amount > Cents.Zero) "+" else "") + item.amount.format())
+    for (item in habits.regular) Line(item.label, if (item.every == 1) "Every month around the ${monthDay(item.dayOfMonth).substringBefore(' ')}" else item.spoken(state.today), (if (item.amount > Cents.Zero) "+" else "") + item.amount.format())
     val spending = habits.spending
     if (spending != null) Line("Everything else", "On an average day", (-spending.daily).format())
     else Small("To learn your daily spending it needs at least ${Habits.ENOUGH_DAYS} days.", Modifier.padding(top = 14.dp))
@@ -67,6 +70,29 @@ fun Statements(state: BankState, files: Files?) {
         Pill("Undo", state::undo, enabled = state.canUndo)
     }
     if (!state.canLearn) Small("Your plan already uses all of it.", Modifier.padding(top = 10.dp))
+    YearlyBills(state, habits)
+}
+
+/**
+ * Asks about large payments that were seen only once. A yearly insurance and a new sofa look the same in a
+ * statement, and only the person knows which one comes back.
+ */
+@Composable
+private fun YearlyBills(state: BankState, habits: Habits) {
+    if (habits.seenOnce.isNotEmpty()) {
+        Title("Does this come back every year?", Modifier.padding(top = 32.dp))
+        for (item in habits.seenOnce) {
+            Line(item.label, "Paid once, on ${monthAndDay(item)}", item.amount.format()) {
+                Pill("Yes, every year", { state.comesEveryYear(item) })
+            }
+        }
+        Small("What comes back is planned for its day. What does not stays part of your daily spending.", Modifier.padding(top = 10.dp))
+    }
+    if (habits.days < FULL_YEAR) Small(
+        "Your statements cover ${habits.days} days. Bills that come once a year may be missing, so the forecast leaves some room for them. " +
+            "If you know one, add it under Month.",
+        Modifier.padding(top = 14.dp),
+    )
 }
 
 /**

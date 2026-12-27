@@ -55,10 +55,13 @@ data class Holding(
 
     /** An average month, weighed: what comes in against what goes out. */
     val month: MonthlyBalance get() = MonthlyBalance(
-        income = recurring.map { it.amount }.filter { it > Cents.Zero }.sum(),
-        bills = -recurring.map { it.amount }.filter { it < Cents.Zero }.sum(),
+        income = perMonth { it.amount > Cents.Zero },
+        bills = -perMonth { it.amount < Cents.Zero },
         spending = spending.perMonth,
     )
+
+    /** What the chosen regular items come to in an average month. A yearly bill counts with a twelfth. */
+    private fun perMonth(chosen: (Recurring) -> Boolean) = Cents(recurring.filter(chosen).sumOf { it.amount.value * 12 / it.every } / 12)
 }
 
 /** Income on one side of the scale, bills and daily spending on the other. All three are positive amounts. */
@@ -102,7 +105,7 @@ data class Bank(
     fun holding(account: Account): Holding = holdings.first { it.account == account }
 
     /**
-     * The holding with its standing transfers among the monthly items. This is what the account will really
+     * The holding with its standing transfers among the regular items. This is what the account will really
      * go through, so every simulation starts from here; [holding] is only what was planned on the account itself.
      */
     fun expected(account: Account): Holding = holding(account).let { holding ->
@@ -214,7 +217,7 @@ data class Bank(
         return copy(holdings = holdings + Holding(account)).setBalance(account, opening, "Opening balance")
     }
 
-    /** Changes the plan of one account: its monthly items, its spending or its scheduled payments. */
+    /** Changes the plan of one account: its regular items, its spending or its scheduled payments. */
     fun plan(account: Account, change: (Holding) -> Holding): Bank {
         require(account in accounts) { "${account.name} is not an account of this bank" }
         return copy(holdings = holdings.map { if (it.account == account) change(it) else it })
@@ -236,7 +239,7 @@ data class Bank(
     fun cancel(from: Account, payment: Scheduled): Bank = plan(from) { it.copy(scheduled = it.scheduled - payment) }
 
     /**
-     * Brings the bank up to [today]: every monthly item and scheduled payment that has fallen due since
+     * Brings the bank up to [today]: every regular item and scheduled payment that has fallen due since
      * [asOf] becomes a ledger entry, dated on its own day.
      *
      * A due payment is booked even when the money is missing, and the balance then goes below zero. Hiding

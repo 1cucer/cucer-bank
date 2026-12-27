@@ -172,6 +172,25 @@ class BankStateTest {
         assertEquals(state.free, again.free)
     }
 
+    /** Saying that a payment is yearly plans it, takes it out of the daily spending, and can be undone. */
+    @Test fun aYearlyBillIsPlannedOnceThePersonSaysSo() {
+        val csv = "Date;Name;Amount\n" + (1..200).joinToString("\n") {
+            "${today.plus(-it, DateTimeUnit.DAY)};${if (it == 100) "Insurance;-520.00" else "Shop;-20.00"}"
+        }
+        state.showOwn()
+        state.read(csv.encodeToByteArray())
+        state.acceptStatement(3000.euros)
+        val before = state.holding
+        val item = assertNotNull(state.habits).seenOnce.single()
+        state.comesEveryYear(item)
+        assertTrue(item in state.holding.recurring)
+        assertTrue(state.holding.spending.daily < before.spending.daily)
+        assertFalse(state.canLearn)
+        assertTrue(assertNotNull(state.habits).seenOnce.isEmpty())
+        state.undo()
+        assertEquals(before, state.holding)
+    }
+
     /** Without a plan there is nothing to protect, so the first statement becomes the plan. */
     @Test fun anEmptyAccountLearnsAtOnce() {
         state.showOwn()

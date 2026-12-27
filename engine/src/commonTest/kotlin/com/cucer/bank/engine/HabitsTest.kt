@@ -9,6 +9,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 
@@ -81,7 +82,7 @@ class HabitsTest {
         val habits = assertNotNull(Habits.learn(everyday, bank.import(everyday, year, 1000.euros).ledger))
         assertEquals(
             listOf(Recurring(1, "Rent", -(900.euros)), Recurring(7, "Music", Cents(-1299)), Recurring(15, "Example Works", 2500.euros)),
-            habits.monthly,
+            habits.regular,
         )
         assertEquals(listOf(PriceChange("Music", Cents(999), Cents(1299), day(10, 7))), Habits.learn(everyday, bank.import(everyday, year.filter { it.date <= day(10, 31) }, 0.euros).ledger)?.priceChanges)
         assertTrue(habits.priceChanges.isEmpty(), "an old change is not news")
@@ -92,7 +93,7 @@ class HabitsTest {
     /** The 30th, the 28th and the 1st are all the end of a month, not its middle. */
     @Test fun aSalaryAtTheEndOfTheMonthStaysThere() {
         val pay = listOf(day(1, 30), day(2, 28), day(4, 1), day(4, 30)).map { StatementLine(it, "Pay", 2000.euros) }
-        val found = assertNotNull(Habits.learn(everyday, bank.import(everyday, pay, 0.euros).ledger)).monthly.single()
+        val found = assertNotNull(Habits.learn(everyday, bank.import(everyday, pay, 0.euros).ledger)).regular.single()
         assertTrue(found.dayOfMonth >= 29, "day ${found.dayOfMonth}")
     }
 
@@ -105,7 +106,8 @@ class HabitsTest {
         val luck = Luck.draw(days = 120, count = 1500, seed = 3)
         val walks = Walks.simulate(today, emptyList(), spending, luck)
         val simulated = -(0 until luck.count).sumOf { walks[it, 120] } / luck.count / 120.0
-        assertTrue(abs(simulated - spending.daily.value) < spending.daily.value * 0.04, "simulated $simulated")
+        val expected = spending.perMonth.value / Spending.DAYS_PER_MONTH
+        assertTrue(abs(simulated - expected) < expected * 0.04, "simulated $simulated, expected $expected")
     }
 
     /** Six weeks are not enough to know a person, and nothing imported teaches nothing. */
@@ -126,7 +128,7 @@ class HabitsTest {
         assertEquals(last.actual.first(), last.bands.first().middle, "both start from the same balance")
     }
 
-    /** One person proves little, so forty different ones are graded. The promise is 90 in 100. */
+    /** One person proves little, so forty different ones are graded. The promise is 90 in 100, and a little more is on the careful side. */
     @Test fun theClaimHoldsAcrossManyPeople() {
         val checks = (1..40).flatMap { seed ->
             val random = Random(seed)
@@ -143,13 +145,85 @@ class HabitsTest {
             Check.all(everyday, bank.import(everyday, lines, 1000.euros).ledger)
         }
         val share = checks.count { it.held } / checks.size.toDouble()
-        assertTrue(share in 0.86..0.94, "$share of ${checks.size}")
+        println("Tidy lives: ${checks.count { it.held }} of ${checks.size} forecasts held")
+        assertTrue(share in 0.88..0.97, "$share of ${checks.size}")
+    }
+
+    /**
+     * Real lives are less tidy: a fee every three months, an insurance once a year, a week away, and a December
+     * in which everything costs more. The promise must hold for these people too, and not only for tidy ones.
+     */
+    @Test fun theClaimHoldsForMessyLives() {
+        val checks = (1..60).flatMap { seed ->
+            val random = Random(seed)
+            val often = random.nextInt(2, 9)
+            val dearest = random.nextInt(2000, 9000)
+            val trip = random.nextInt(365)
+            val insured = LocalDate(2026, 1, 1).plus(random.nextInt(365), DateTimeUnit.DAY)
+            val end = LocalDate(2026, 1, 15).plus(seed * 37 % 365, DateTimeUnit.DAY)
+            val lines = (-330..0).map { end.plus(it, DateTimeUnit.DAY) }.flatMap { date ->
+                val dear = if (date.month == Month.DECEMBER) 18 else 10
+                listOfNotNull(
+                    StatementLine(date, "Work", 2600.euros).takeIf { date.day == 27 },
+                    StatementLine(date, "Rent", -(800.euros)).takeIf { date.day == 1 },
+                    StatementLine(date, "Shop", Cents(-random.nextLong(300, dearest.toLong()) * dear / 10)).takeIf { random.nextInt(10) < often },
+                    StatementLine(date, "Repair", Cents(-random.nextLong(8000, 30000))).takeIf { random.nextInt(90) == 0 },
+                    StatementLine(date, "Broadcast fee", Cents(-5508)).takeIf { date.day == 15 && date.month.ordinal % 3 == seed % 3 },
+                    StatementLine(date, "Car insurance", -(520.euros)).takeIf { date.day == insured.day && date.month == insured.month },
+                    StatementLine(date, "Trip", Cents(-random.nextLong(6000, 16000))).takeIf { (date.dayOfYear - trip + 366) % 366 < 8 },
+                )
+            }
+            Check.all(everyday, Bank(end, listOf(Holding(everyday))).import(everyday, lines, 1000.euros).ledger)
+        }
+        val share = checks.count { it.held } / checks.size.toDouble()
+        println("Messy lives: ${checks.count { it.held }} of ${checks.size} forecasts held")
+        assertTrue(share in 0.86..0.96, "$share of ${checks.size}")
+    }
+
+    /** Learns from these payments and nothing else, on the last day of 2026. */
+    private fun learned(vararg lines: StatementLine, known: List<Recurring> = emptyList()): Habits {
+        val end = LocalDate(2026, 12, 31)
+        val ledger = Bank(end, listOf(Holding(everyday))).import(everyday, lines.toList(), 0.euros).ledger
+        return assertNotNull(Habits.learn(everyday, ledger, until = end, known = known))
+    }
+
+    /** Bills that come less often than every month are found too, each with the month it belongs to. */
+    @Test fun findsRarerBills() {
+        val fee = listOf(2, 5, 8, 11).map { StatementLine(day(it, 15), "Broadcast fee", Cents(-5508)) }
+        val tax = listOf(LocalDate(2025, 9, 1), day(3, 1), day(8, 31)).map { StatementLine(it, "Car tax", -(90.euros)) }
+        val insurance = listOf(StatementLine(LocalDate(2025, 1, 2), "Insurance", -(500.euros)), StatementLine(day(1, 2), "Insurance", -(520.euros)))
+        val habits = learned(*(fee + tax + insurance).toTypedArray())
+        val found = habits.regular.associateBy { it.label }
+        assertEquals(mapOf("Insurance" to (12 to 1), "Car tax" to (6 to 9), "Broadcast fee" to (3 to 11)), found.mapValues { (_, it) -> it.every to it.month })
+        assertEquals(-(520.euros), found.getValue("Insurance").amount, "a bill is what it costs now")
+        assertEquals(LocalDate(2027, 1, 2), found.getValue("Insurance").next(LocalDate(2026, 12, 31)))
+    }
+
+    /** One payment cannot show a rhythm, so the app asks. The answer takes it out of the daily spending. */
+    @Test fun asksAboutALargePaymentSeenOnce() {
+        val daily = (0 until 300).map { StatementLine(day(1, 1).plus(it, DateTimeUnit.DAY), "Shop", -(20.euros)) }.toTypedArray()
+        val insurance = StatementLine(day(6, 10), "Insurance", -(520.euros))
+        val before = learned(*daily, insurance)
+        val asked = before.seenOnce.single()
+        assertEquals(Recurring(10, "Insurance", -(520.euros), every = 12, month = 6), asked)
+        val after = learned(*daily, insurance, known = listOf(asked))
+        assertTrue(after.seenOnce.isEmpty())
+        assertTrue(assertNotNull(after.spending).daily < assertNotNull(before.spending).daily)
+        val plan = after.applyTo(Holding(everyday, recurring = listOf(asked, Recurring(1, "Guess", -(5.euros)))))
+        assertTrue(asked in plan.recurring, "learning must not remove what the person said")
+    }
+
+    /** The less of a year was seen, the more room is left for bills that nobody has seen yet. */
+    @Test fun aShortHistoryLeavesRoomForYearlyBills() {
+        fun unseen(days: Int) = learned(*(1..days).map { StatementLine(LocalDate(2026, 12, 31).plus(-it, DateTimeUnit.DAY), "Shop", -(20.euros)) }.toTypedArray()).spending?.rhythm?.unseen
+        assertTrue(assertNotNull(unseen(80)) > assertNotNull(unseen(200)))
+        assertEquals(0.0, unseen(400))
     }
 
     /** Two equal rents a month apart are a bill. Two dinners of different price are not. */
     @Test fun twoEqualPaymentsAreAPlanAndTwoDinnersAreNot() {
         val lines = listOf(StatementLine(day(1, 1), "Rent", -(900.euros)), StatementLine(day(2, 1), "Rent", -(900.euros)), StatementLine(day(1, 5), "Osteria", -(40.euros)), StatementLine(day(2, 6), "Osteria", -(55.euros)))
-        assertEquals(listOf("Rent"), assertNotNull(Habits.learn(everyday, bank.import(everyday, lines, 0.euros).ledger)).monthly.map { it.label })
+        assertEquals(listOf("Rent"), assertNotNull(Habits.learn(everyday, bank.import(everyday, lines, 0.euros).ledger)).regular.map { it.label })
     }
 
     /**

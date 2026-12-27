@@ -132,4 +132,13 @@ class OutlookTest {
         assertTrue(last.fallsOn(LocalDate(2028, 2, 29)))
         assertFalse(last.fallsOn(LocalDate(2027, 1, 30)))
     }
+
+    /** A fee every three months moves in four months of the year, and a yearly bill in one. */
+    @Test fun rarerItemsSkipTheOtherMonths() {
+        fun months(item: Recurring) = (1..12).filter { item.fallsOn(LocalDate(2027, it, 15)) }
+        assertEquals(listOf(2, 5, 8, 11), months(Recurring(15, "Fee", -(1.euros), every = 3, month = 11)))
+        assertEquals(listOf(4), months(Recurring(15, "Insurance", -(1.euros), every = 12, month = 4)))
+        assertEquals(LocalDate(2028, 4, 15), Recurring(15, "Insurance", -(1.euros), every = 12, month = 4).next(LocalDate(2027, 4, 15)))
+        assertFailsWith<IllegalArgumentException> { Recurring(1, "Odd", 1.euros, every = 5) }
+    }
 }

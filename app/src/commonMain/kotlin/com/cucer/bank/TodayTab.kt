@@ -76,7 +76,7 @@ fun Attention(state: BankState) {
         val more = change.now - change.before
         Line(
             change.label, "${change.before.format()} before, ${change.now.format()} since ${change.since.spoken()}",
-            (if (more > Cents.Zero) "+" else "") + more.format() + " a month",
+            (if (more > Cents.Zero) "+" else "") + more.format() + if (change.every == 1) " a month" else " each time",
         )
     }
     if (habits != null && habits.to.daysUntil(state.today) > STALE_DAYS) {
