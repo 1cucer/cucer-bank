@@ -294,6 +294,21 @@ class BankStateTest {
         }
     }
 
+    /** The desktop app closed and opened again, with real files in between. */
+    @Test fun theDesktopAppFindsItsFiguresInItsFiles() {
+        val folder = Files.createTempDirectory("vault").toFile()
+        try {
+            val first = BankState(today, FileVault(folder))
+            first.tryAmount(100.euros, "Shoes")
+            first.commitForSure()
+            val second = BankState(today, FileVault(folder))
+            assertEquals(first.balance, second.balance)
+            assertEquals("Shoes", second.bank.ledger.entries.last().label)
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
     @Test fun theDemoTellsTheSameStoryOnAnyDate() {
         for (days in 0..360 step 9) {
             val other = BankState(LocalDate(2027, 1, 1).plus(days, DateTimeUnit.DAY))

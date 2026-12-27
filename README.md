@@ -8,17 +8,21 @@ The app simulates 2,000 ways an account could go. Red sky is money, dark ground 
 
 In the picture, paying €890 today sends 85 of 100 futures below zero. Waiting until 15 February brings that down to 4.
 
-> A demo, not a bank. It connects to no real account and moves no real money. The demo customer is invented, and so are the spending habits behind the simulation. It is not financial advice.
+> A demo, not a bank. It connects to no real account and moves no real money. The demo customer is invented, and so are its spending habits. It is not financial advice.
 
 ## What you can do
 
-- **Simulate** a payment on any account: today or later, by slider, by typing, or by dragging the sun. A payment that puts more than 5 of 100 futures below zero asks for a second press.
-- **Ask what if** income stops, bills go up or you spend less. The answer stands next to your plan as it is now, and changes nothing in it.
-- **Weigh a month** on the Balance tab: what comes in against what goes out. Add, change and remove income and bills, and set your usual daily spending.
-- **Use your own figures**: open accounts, set their balances and move money between them. They live next to the demo, and neither touches the other.
-- **Come back later.** Everything is saved on the device and sent nowhere. What fell due in the meantime is booked on its own day.
+- **Today** says what you can spend until money comes in, warns when more than 5 of 100 futures fall below zero, and puts a remedy next to the warning, with the risk that would remain.
+- **Goals** have an amount and a day. The app says how many of 100 futures get there, and what to set aside each month if too few do.
+- **Simulate** a payment on any account: today or later, at once or in parts. A payment that puts more than 5 of 100 futures below zero asks for a second press. "What if" tries a lost income or higher bills and changes nothing in your plan.
+- **Month** weighs what comes in against what goes out.
+- **Habits** reads a CSV file from your bank (amounts in euros), finds your monthly bills and learns how you really spend. Then it grades itself: it goes back in time, forecasts with what was known then, and compares that with what happened.
+- **Accounts** holds the invented demo next to your own figures, which never mix. Move money once or every month, and lock the app with Face ID, a fingerprint or the device code on iPhone and on Android 11 or later.
+- **Activity** lists the ledger and saves it as a CSV file.
 
-<img src="docs/balance.png" alt="The Balance tab: a scale with income on one side and spending on the other, next to the list of monthly items" width="70%">
+Everything is saved on the device and sent nowhere. What fell due while the app was closed is booked on its own day.
+
+<img src="docs/today.png" alt="The Today tab: a warning with a remedy beside it, and a goal with its odds" width="49%"> <img src="docs/habits.png" alt="The Habits tab: what a statement teaches, and a past forecast drawn against the real balance" width="49%">
 
 ## The idea in the engine
 
@@ -33,6 +37,7 @@ Both lows are worked out once. After that, each question is one pass over the fu
 
 More choices worth knowing:
 
+- **Forecasts are graded, not just made.** A 30-day forecast claims to hold 9 times out of 10. Tested on 40 invented people with 1,040 forecasts, it held 88 times out of 100. Real spending is less tidy, so the app shows each person their own score.
 - **Same luck, different decision.** The random part is drawn once and knows nothing about salaries or rent. Every payment, plan and what-if is judged under the same luck, so a difference in risk comes from the decision. It also means a slider needs no new random numbers.
 - **No false safety at the edge.** A payment can only be tried on days with a full pay cycle after them. Otherwise a late date would look safe only because its worst day was never simulated.
 - **Money is whole cents, in a double-entry ledger.** A balance is never stored, only added up, and all balances always sum to zero. Setting a balance by hand adds a visible correction and never edits the history.
