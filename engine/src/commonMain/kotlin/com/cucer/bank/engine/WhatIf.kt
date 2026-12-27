@@ -1,3 +1,6 @@
+/*
+ * Questions about a different life, asked without changing the real plan.
+ */
 package com.cucer.bank.engine
 
 import kotlin.math.roundToLong
@@ -13,8 +16,10 @@ data class WhatIf(val income: Int = 0, val bills: Int = 0, val spending: Int = 0
         require(income >= -100 && bills >= -100 && spending >= -100) { "Nothing can shrink by more than all of it" }
     }
 
+    /** False when nothing is different from now. */
     val isOn: Boolean get() = this != None
 
+    /** The plan of [holding] as it would be in that life. An item that shrinks to nothing is left out. */
     fun applyTo(holding: Holding): Holding = if (!isOn) holding else holding.copy(
         recurring = holding.recurring.mapNotNull { item ->
             val amount = item.amount.changedBy(if (item.amount > Cents.Zero) income else bills)
@@ -23,9 +28,11 @@ data class WhatIf(val income: Int = 0, val bills: Int = 0, val spending: Int = 0
         spending = holding.spending.copy(daily = holding.spending.daily.changedBy(spending)),
     )
 
+    /** An amount made larger or smaller by some percent, rounded to the cent. */
     private fun Cents.changedBy(percent: Int) = Cents((value * (100 + percent) / 100.0).roundToLong())
 
     companion object {
+        /** Life as it is now. */
         val None = WhatIf()
     }
 }

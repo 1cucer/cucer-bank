@@ -1,3 +1,7 @@
+/*
+ * The picture at the top of the app: the simulated futures of one account, drawn as lines over a horizon that
+ * stands for zero.
+ */
 package com.cucer.bank
 
 import androidx.compose.animation.core.Animatable
@@ -42,8 +46,12 @@ import com.cucer.bank.engine.Outlook
 import com.cucer.bank.engine.euros
 import kotlin.math.roundToInt
 
-/** How many of the simulated futures are drawn. The numbers always use all of them. */
+/**
+ * How many of the simulated futures are drawn. More lines would only merge into one surface. The figures always
+ * use all of them.
+ */
 private const val SHOWN = 200
+/** Where today lies, as a share of the width. It leaves room for the sun. */
 private const val LEFT = 0.05f
 
 /** Room kept free on the right for the amounts, so that they never cover a line. */
@@ -51,20 +59,22 @@ private val Gutter = 62.dp
 
 /** Where the horizon lies, as a share of the height, when hardly any future goes below zero. */
 private const val LOWEST_HORIZON = 0.8f
+/** Where the horizon lies at most, when the futures go far below zero. */
 private const val HIGHEST_HORIZON = 0.3f
 
 /** The scale never shows less than this, so that an empty account does not turn cents into mountains. */
 private val SmallestTop = 500.euros
 
 /**
- * The futures of the account, with the payment that is being tried when [trying], and as the plan stands
- * when not: beside a warning or a goal, a payment tried on another tab would tell a different story.
+ * The futures of the account. Red sky is money, the dark ground is debt, and the horizon is zero.
  *
- * Red sky is money, the dark ground is debt, the horizon is zero.
+ * While [trying], they show the payment from the Simulate tab. Otherwise they show the plan as it stands,
+ * because beside a warning or a goal, a payment tried on another tab would tell a different story. [animate]
+ * turns the opening animation on.
  *
- * A payment shifts everything after its day straight down. So each future is turned into a path once,
- * and is then drawn in two halves: as it is before the day, and moved down after it. Dragging the sun
- * or the amount never rebuilds a path.
+ * A payment moves everything after its day straight down. So each future is turned into a path once, and is
+ * then drawn in two halves: as it is before the day, and moved down after it. Dragging the sun or changing the
+ * amount of a single payment never rebuilds a path.
  */
 @Composable
 fun Sky(state: BankState, trying: Boolean, animate: Boolean, modifier: Modifier = Modifier) {
@@ -76,6 +86,8 @@ fun Sky(state: BankState, trying: Boolean, animate: Boolean, modifier: Modifier 
     // Kept while the account stays the same, so that a payment visibly lowers the lines and not the scale.
     val top = remember(state.selected, state.showsOwn) { (0..outlook.days).maxOf { outlook.band(it).high } }
 
+    // What is on the screen right now, which runs a little behind the real figures so that changes are seen as
+    // movement.
     val shift = remember { Animatable(amount.value.toFloat()) }
     val sun = remember { Animatable(day.toFloat()) }
     val dawn = remember { Animatable(if (animate) 0f else 1f) }
@@ -86,6 +98,7 @@ fun Sky(state: BankState, trying: Boolean, animate: Boolean, modifier: Modifier 
     LaunchedEffect(day) { sun.animateTo(day.toFloat(), spring(stiffness = 900f)) }
 
     val gutter = with(LocalDensity.current) { Gutter.toPx() }
+    // Turns the place of the finger into a day. Outside the Simulate tab there is no payment to move.
     val drag by rememberUpdatedState { x: Float, width: Float ->
         if (!trying) return@rememberUpdatedState
         val left = width * LEFT
@@ -117,6 +130,8 @@ fun Sky(state: BankState, trying: Boolean, animate: Boolean, modifier: Modifier 
                     drawRect(Palette.Red)
                     drawRect(Palette.Ground, Offset(0f, scale.zero), Size(size.width, size.height - scale.zero))
 
+                    // A future that sinks is drawn dark along its whole length, so that its colour says how it
+                    // ends and not only where it is.
                     val (doomed, safe) = futures.withIndex().partition { outlook.sinks(it.index, amount, day) }
                     // One clip per half, not per line: the graphics card can then draw the lines in one batch.
                     fun lines(from: Float, to: Float, fall: Float) {
@@ -161,20 +176,30 @@ fun Sky(state: BankState, trying: Boolean, animate: Boolean, modifier: Modifier 
  * zero, so that debt gets room on the screen and is not cut off at the edge.
  */
 private class Scale(size: Size, gutter: Float, days: Int, val top: Cents, bottom: Cents) {
+    /** How far below zero the picture must reach. */
     private val depth = maxOf(-bottom.value, 0L).toFloat()
+    /**
+     * Where the horizon lies, as a share of the height. It keeps within limits, so that there is always some
+     * sky and some ground.
+     */
     private val share = (top.value / (top.value + depth)).coerceIn(HIGHEST_HORIZON, LOWEST_HORIZON)
     val zero = size.height * share
+    /** Height in pixels for one cent, the same above and below the horizon. */
     val perCent = minOf(
         size.height * (share - 0.06f) / top.value,
         if (depth > 0) size.height * (0.96f - share) / depth else Float.MAX_VALUE,
     )
     private val left = size.width * LEFT
+    /** Width in pixels for one day. */
     private val perDay = (size.width - gutter - left) / days
     private val days = days
 
+    /** Where a day lies across the picture. */
     fun x(day: Int) = x(day.toFloat())
     fun x(day: Float) = left + day * perDay
+    /** Where a balance lies in the picture. More money is higher up. */
     fun y(balance: Cents) = zero - balance.value * perCent
+    /** One future as a line from today to the last day. */
     fun path(balance: (Int) -> Cents) = Path().apply {
         moveTo(x(0), y(balance(0)))
         for (day in 1..days) lineTo(x(day), y(balance(day)))

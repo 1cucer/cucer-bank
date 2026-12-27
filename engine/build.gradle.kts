@@ -1,3 +1,7 @@
+/*
+ * The engine: ledger, simulation, bank statements and forecasts. It depends on nothing but dates and saving, so
+ * it can be tested without any screen and could be used by another app.
+ */
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.kotlinSerialization)

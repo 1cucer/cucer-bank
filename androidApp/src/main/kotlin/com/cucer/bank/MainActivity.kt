@@ -1,3 +1,6 @@
+/*
+ * The way into the app on Android, and what Android gives it: storage, file windows and the screen lock.
+ */
 package com.cucer.bank
 
 import android.content.Context
@@ -23,6 +26,7 @@ import kotlin.coroutines.resume
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.suspendCancellableCoroutine
 
+/** The one screen of the Android app. It draws behind the system bars and shows the shared code. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,7 +50,12 @@ private class PreferencesVault(private val preferences: SharedPreferences) : Vau
 
 /** The file window of the system. The app sees the one file that was chosen and needs no permission for others. */
 private class PickedDocuments(private val activity: ComponentActivity) : Documents {
+    /**
+     * The question that is still open. Android answers it later and elsewhere, so the answer is kept a place
+     * here.
+     */
     private var waiting: CompletableDeferred<Uri?>? = null
+    // Android wants both file windows registered while the screen is being created, long before one is needed.
     private val opener = activity.registerForActivityResult(OpenDocument()) { waiting?.complete(it) }
     private val creator = activity.registerForActivityResult(CreateDocument("text/csv")) { waiting?.complete(it) }
 
@@ -61,6 +70,7 @@ private class PickedDocuments(private val activity: ComponentActivity) : Documen
         return true
     }
 
+    /** Opens a file window and waits for the answer. A question that was still open is dropped first. */
     private suspend fun <T> ActivityResultLauncher<T>.ask(input: T): Uri? {
         waiting?.cancel()
         val answer = CompletableDeferred<Uri?>().also { waiting = it }
@@ -90,6 +100,7 @@ private class OwnerLock(private val activity: ComponentActivity) : ScreenLock {
     }
 
     private companion object {
+        /** What counts as the owner: any face or fingerprint that Android accepts, or the code of the device. */
         const val ALLOWED = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
     }
 }

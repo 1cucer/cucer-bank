@@ -1,3 +1,6 @@
+/*
+ * The questions a person asks about the future of an account, answered from the simulated futures.
+ */
 package com.cucer.bank.engine
 
 import kotlinx.datetime.DateTimeUnit
@@ -38,8 +41,11 @@ fun instalments(amount: Cents, count: Int, today: LocalDate): List<Part> {
  * payment is then a single pass over the futures: quick enough to answer while a finger is moving.
  */
 class Outlook(private val walks: Walks, balance: Cents, scheduled: List<Scheduled> = emptyList()) {
+    /** The day the futures start from. */
     val today: LocalDate get() = walks.today
+    /** How many days they cover. */
     val days: Int get() = walks.days
+    /** How many futures there are. */
     val count: Int get() = walks.count
 
     /**
@@ -48,10 +54,16 @@ class Outlook(private val walks: Walks, balance: Cents, scheduled: List<Schedule
      */
     val lastDay: Int = days - PAY_CYCLE
 
+    // Every table below holds one row for each future and one column for each day, today included. In a plain
+    // array this is far faster than a list of lists.
     private val width = days + 1
+    /** The balance of every future at the end of every day. */
     private val balances = LongArray(count * width)
+    /** The lowest balance a future reaches before a day. */
     private val lowBefore = LongArray(count * width)
+    /** The lowest balance a future reaches on that day or later. */
     private val lowFrom = LongArray(count * width)
+    /** The usual range of every day, worked out once. */
     private val bands: List<Band>
 
     init {
@@ -82,10 +94,13 @@ class Outlook(private val walks: Walks, balance: Cents, scheduled: List<Schedule
         }
     }
 
+    /** The calendar date that lies [day] days ahead. */
     fun date(day: Int): LocalDate = today.plus(day, DateTimeUnit.DAY)
 
+    /** The balance of one [future] at the end of [day]. */
     fun balance(future: Int, day: Int): Cents = Cents(balances[future * width + day])
 
+    /** Where 9 of 10 futures are on [day]. */
     fun band(day: Int): Band = bands[day]
 
     /** Does this future go below zero at any point, if [amount] is paid on [day]? */
@@ -127,7 +142,9 @@ class Outlook(private val walks: Walks, balance: Cents, scheduled: List<Schedule
     fun firstGoodDay(amount: Cents): Int? = (0..lastDay).firstOrNull { risk(amount, it) <= ACCEPTED_RISK }
 
     companion object {
+        /** The risk the app calls fine: 5 of 100 futures below zero. A choice made for the whole app, not a law of nature. */
         const val ACCEPTED_RISK = 0.05
+        /** A month and a few days, so that every monthly bill falls into it at least once. */
         const val PAY_CYCLE = 35
     }
 }

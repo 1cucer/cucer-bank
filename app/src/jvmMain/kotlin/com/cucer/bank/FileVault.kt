@@ -1,3 +1,6 @@
+/*
+ * Saving on a computer: one file for each text.
+ */
 package com.cucer.bank
 
 import java.io.File
@@ -5,7 +8,10 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 
-/** Keeps each text as a file in [folder], which on every system is the place meant for an app's own data. */
+/**
+ * Keeps each text as a plain file in [folder], which on every system is the place meant for an app's own data.
+ * The files are not encrypted.
+ */
 class FileVault(private val folder: File = appFolder()) : Vault {
     override fun read(name: String): String? = file(name).takeIf { it.exists() }?.readText()
 
@@ -16,9 +22,11 @@ class FileVault(private val folder: File = appFolder()) : Vault {
         Files.move(fresh.toPath(), file(name).toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
     }
 
+    /** The file that belongs to a name. */
     private fun file(name: String) = File(folder, "$name.json")
 }
 
+/** Where Mac, Windows and Linux each want an app to keep its data. */
 private fun appFolder(): File {
     val home = System.getProperty("user.home")
     val system = System.getProperty("os.name").lowercase()

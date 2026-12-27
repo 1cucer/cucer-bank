@@ -1,3 +1,6 @@
+/*
+ * The way into the app in a browser, with the few lines of JavaScript that storage and files need there.
+ */
 package com.cucer.bank
 
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -6,6 +9,7 @@ import kotlin.coroutines.resume
 import kotlin.io.encoding.Base64
 import kotlinx.coroutines.suspendCancellableCoroutine
 
+/** Draws the app into the page. A browser offers no screen lock here, so its setting does not appear. */
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() = ComposeViewport(viewportContainerId = "app") { App(Device(BrowserVault, BrowserDocuments)) }
 
@@ -22,8 +26,14 @@ private object BrowserVault : Vault {
     override fun write(name: String, text: String) = check(setItem("cucer-bank.$name", text)) { "This browser did not store the text" }
 }
 
+/**
+ * Whether this browser lets the page keep anything at all. Asking is already refused in some browsers, hence
+ * the try.
+ */
 private fun canStore(): Boolean = js("{ try { return window.localStorage != null } catch (e) { return false } }")
+/** Reads one text from the browser's storage. */
 private fun getItem(name: String): String? = js("window.localStorage.getItem(name)")
+/** Keeps one text, and says whether that worked. It fails for example when the storage is full. */
 private fun setItem(name: String, text: String): Boolean =
     js("{ try { window.localStorage.setItem(name, text); return true } catch (e) { return false } }")
 
@@ -55,6 +65,7 @@ private fun pickFile(done: (String?) -> Unit): Unit = js(
     }""",
 )
 
+/** Offers [text] as a download. The text is handed over inside the browser and never leaves the computer. */
 private fun download(name: String, text: String): Unit = js(
     """{
         const link = document.createElement("a");

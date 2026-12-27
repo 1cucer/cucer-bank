@@ -9,6 +9,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDate
 
+/** The answers about the future: that the fast way of working them out is right, and that they make sense. */
 class OutlookTest {
     private val today = LocalDate(2026, 12, 26)
     private val recurring = listOf(
@@ -27,6 +28,7 @@ class OutlookTest {
         (0..walks.days).any { balance.value + walks[future, it] - (if (it >= day) amount.value else 0) < 0 }
     } / walks.count.toDouble()
 
+    /** The app uses a shortcut to answer while a finger moves. It must give exactly what the slow way gives. */
     @Test fun shortcutAgreesWithTheDefinition() {
         for (day in listOf(0, 1, 20, 21, 80, outlook.lastDay)) {
             for (euros in listOf(0, 300, 900, 2000, 5000)) {
@@ -35,6 +37,7 @@ class OutlookTest {
         }
     }
 
+    /** A payment has the same effect whether it is only tried or already promised. */
     @Test fun aScheduledPaymentEqualsTryingIt() {
         val amount = 700.euros
         val scheduled = Outlook(walks, balance, listOf(Scheduled(outlook.date(40), "Lens", amount)))
@@ -43,11 +46,13 @@ class OutlookTest {
         assertEquals(outlook.balance(7, 40) - amount, scheduled.balance(7, 40))
     }
 
+    /** A larger payment can only raise the risk or leave it. */
     @Test fun payingMoreIsNeverSafer() {
         val risks = (0..3000 step 100).map { outlook.risk(it.euros, 10) }
         assertEquals(risks.sorted(), risks)
     }
 
+    /** "Free to spend" is still fine, and one cent more is not. */
     @Test fun freeToSpendIsTheExactEdge() {
         val free = outlook.freeToSpend()
         assertTrue(free > Cents.Zero)
@@ -56,6 +61,7 @@ class OutlookTest {
         assertEquals(Cents.Zero, Outlook(walks, Cents.Zero).freeToSpend())
     }
 
+    /** The proposed day is within the accepted risk, and no earlier day is. */
     @Test fun firstGoodDayIsGoodAndFirst() {
         val amount = outlook.freeToSpend() + 200.euros
         val day = assertNotNull(outlook.firstGoodDay(amount))
@@ -65,6 +71,7 @@ class OutlookTest {
         assertNull(outlook.firstGoodDay(100_000.euros))
     }
 
+    /** Everybody with the same plan sees the same futures, and another seed gives others. */
     @Test fun sameSeedSameFutures() {
         val again = Walks.simulate(today, recurring, spending, Luck.draw(count = 400))
         val other = Walks.simulate(today, recurring, spending, Luck.draw(count = 400, seed = 2))
@@ -72,6 +79,7 @@ class OutlookTest {
         assertFalse((0 until 400).all { other[it, 150] == walks[it, 150] })
     }
 
+    /** The figure on the Month tab is what the simulation really takes out on average. */
     @Test fun theMonthlyFigureMatchesTheSimulation() {
         // Whole weeks, so that the share of weekend days is exact.
         val days = 147
@@ -83,11 +91,13 @@ class OutlookTest {
         }
     }
 
+    /** Without daily spending there is no chance involved, so all futures are the same. */
     @Test fun anAccountNobodySpendsFromHasOneFuture() {
         val still = Walks.simulate(today, recurring, Spending(), luck)
         assertTrue((0 until 400).all { still[it, 150] == still[0, 150] })
     }
 
+    /** Changing income leaves the bills alone, and the other way round. */
     @Test fun aWhatIfChangesOnlyItsOwnPart() {
         val holding = Holding(Account("Everyday", own = true), spending, recurring)
         assertEquals(holding, WhatIf.None.applyTo(holding))
@@ -97,6 +107,7 @@ class OutlookTest {
         assertFailsWith<IllegalArgumentException> { WhatIf(bills = -101) }
     }
 
+    /** Less income, dearer bills or more spending can never lower the risk. */
     @Test fun aHarderLifeIsNeverSafer() {
         val holding = Holding(Account("Everyday", own = true), spending, recurring)
         fun risk(whatIf: WhatIf) = whatIf.applyTo(holding).let { Outlook(Walks.simulate(today, it.recurring, it.spending, luck), balance).risk() }
@@ -106,12 +117,14 @@ class OutlookTest {
         }
     }
 
+    /** The largest amount a person can type still adds up correctly over all months. */
     @Test fun largeAmountsDoNotOverflow() {
         val huge = Outlook(Walks.simulate(today, listOf(Recurring(1, "Income", Cents.Largest)), Spending(), luck), Cents.Largest)
         assertEquals(0.0, huge.risk())
         assertEquals(Cents(Cents.Largest.value * 6), huge.balance(0, 150))
     }
 
+    /** A rent on the 31st is paid in February too, in leap years a day later. */
     @Test fun monthlyPaymentsReachShortMonths() {
         val last = Recurring(31, "Rent", -(1.euros))
         assertTrue(last.fallsOn(LocalDate(2027, 2, 28)))

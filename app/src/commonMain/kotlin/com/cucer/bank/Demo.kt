@@ -1,3 +1,6 @@
+/*
+ * The demo: an invented customer whose money lets anybody try the app without showing their own.
+ */
 package com.cucer.bank
 
 import kotlinx.datetime.DayOfWeek
@@ -21,18 +24,25 @@ import kotlinx.datetime.minus
 
 /** An invented customer. Nobody here is real, and neither is the money. */
 object Demo {
+    /** The account for salary, bills and daily spending. */
     val Everyday = Account("Everyday", own = true)
+    /** Money put aside. Nothing regular happens on it. */
     val Reserve = Account("Reserve", own = true)
+    /** A second small account, so that transfers have somewhere to go. */
     val Travel = Account("Travel", own = true)
 
+    /** A purchase that can be tried with one press. */
     data class Idea(val label: String, val amount: Cents)
+    /** Three purchases of different size, from one that is a little too much to one that clearly is. */
     val ideas = listOf(
         Idea("Weekend in Lisbon", 420.euros),
         Idea("Camera lens", 890.euros),
         Idea("Course fee", 1500.euros),
     )
 
+    /** About 43 euros a day, with a rare larger cost now and then. The figure is invented. */
     private val spending = Spending(43.euros, surprises = true)
+    /** One salary and four bills. All of them are invented. */
     private val recurring = listOf(
         Recurring(15, "Salary", 3500.euros),
         Recurring(1, "Rent", -(1150.euros)),
@@ -69,8 +79,13 @@ object Demo {
         }
     }
 
+    /** How many days the invented statement covers: about seven months. */
     private const val STATEMENT_DAYS = 210
 
+    /**
+     * The bank of the invented customer as it stands on [today]: three accounts, and a few purchases from the
+     * days before.
+     */
     fun bank(today: LocalDate): Bank {
         fun ago(days: Int) = today.minus(days, DateTimeUnit.DAY)
         val spent = listOf(

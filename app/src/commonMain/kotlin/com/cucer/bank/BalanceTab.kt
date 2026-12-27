@@ -1,3 +1,6 @@
+/*
+ * The Month tab: an average month on a scale, the usual daily spending, and the income and bills behind it.
+ */
 package com.cucer.bank
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -35,6 +38,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
+// The slider goes from 0 to 200 euros a day.
 private const val DAILY_STEPS = 200 // One euro each.
 
 /** An average month on a scale: income on one side, bills and daily spending on the other. */
@@ -123,6 +127,7 @@ private fun Scales(month: MonthlyBalance) {
     }
 }
 
+/** The beam never tips further than 20 degrees. */
 private const val MAX_TILT = (PI / 9).toFloat()
 
 /** Income and bills that come back every month, each of which can be changed or removed. */
@@ -142,6 +147,10 @@ fun MonthlyItems(state: BankState) {
     }
 }
 
+/**
+ * The form for one income or bill. It is empty for a new item and filled in for [old]. The button works only
+ * once name, amount and day all make sense.
+ */
 @Composable
 private fun ItemForm(old: Recurring?, onCancel: () -> Unit, onSave: (Recurring) -> Unit) {
     var label by remember { mutableStateOf(old?.label ?: "") }

@@ -1,3 +1,6 @@
+/*
+ * Money that moves on its own rhythm, such as a salary or a rent.
+ */
 package com.cucer.bank.engine
 
 import kotlinx.datetime.DateTimeUnit
@@ -14,8 +17,10 @@ data class Recurring(val dayOfMonth: Int, val label: String, val amount: Cents) 
         require(amount != Cents.Zero) { "A monthly item moves some money" }
     }
 
+    /** Whether the money moves on [date]. */
     fun fallsOn(date: LocalDate): Boolean = date.day == minOf(dayOfMonth, date.lastDayOfMonth())
 }
 
+/** 28 to 31, worked out as the day before the first of the next month. */
 private fun LocalDate.lastDayOfMonth(): Int =
     LocalDate(year, month, 1).plus(1, DateTimeUnit.MONTH).minus(1, DateTimeUnit.DAY).day

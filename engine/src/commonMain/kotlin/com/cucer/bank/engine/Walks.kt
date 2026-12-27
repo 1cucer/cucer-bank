@@ -197,6 +197,7 @@ class Walks private constructor(val today: LocalDate, val days: Int, val count: 
     }
 }
 
+/** Saturdays and Sundays, on which people spend differently. */
 internal fun LocalDate.isWeekend() = dayOfWeek == DayOfWeek.SATURDAY || dayOfWeek == DayOfWeek.SUNDAY
 
 /** Box-Muller. The 1 - x keeps the logarithm away from zero. */

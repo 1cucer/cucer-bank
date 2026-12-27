@@ -1,3 +1,6 @@
+/*
+ * The small pieces every tab is built from, so that all of them look and read alike.
+ */
 package com.cucer.bank
 
 import androidx.compose.foundation.background
@@ -21,10 +24,12 @@ import androidx.compose.ui.unit.sp
 
 // The small pieces every tab is built from, so that all four look and read alike.
 
+/** The heading of a section. A screen reader can jump from one to the next. */
 @Composable
 fun Title(text: String, modifier: Modifier = Modifier) =
     BasicText(text, modifier.semantics { heading() }, LocalType.current.title(30.sp))
 
+/** A quieter line, for explanations and notes. */
 @Composable
 fun Small(text: String, modifier: Modifier = Modifier) = BasicText(text, modifier, LocalType.current.body(14.sp, Palette.Muted))
 
@@ -36,6 +41,7 @@ fun Setting(label: String, value: @Composable () -> Unit) =
         value()
     }
 
+/** A row of buttons that continues on the next line when the screen is too narrow. */
 @Composable
 fun Buttons(content: @Composable () -> Unit) =
     FlowRow(Modifier.padding(top = 14.dp), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(10.dp)) { content() }

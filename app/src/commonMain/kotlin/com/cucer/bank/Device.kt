@@ -1,3 +1,7 @@
+/*
+ * What the app asks of the device it runs on. Each platform answers in its own way, and the shared code never
+ * needs to know which platform it is on.
+ */
 package com.cucer.bank
 
 /** Files the person chooses. The app reads and writes only these, and only when asked. */
@@ -9,8 +13,12 @@ interface Documents {
     suspend fun save(name: String, text: String): Boolean
 }
 
-/** The device's own way to recognise its owner: a face, a fingerprint, or the code that unlocks it. */
+/**
+ * The device's own way to recognise its owner: a face, a fingerprint, or the code that unlocks it. The app only
+ * learns the answer. It never sees the face, the finger or the code.
+ */
 interface ScreenLock {
+    /** What the device says about the person in front of it. */
     enum class Answer {
         Yes, No,
 
@@ -21,6 +29,7 @@ interface ScreenLock {
     /** What to call it on a button, such as "Face ID". */
     val label: String
 
+    /** Shows the question of the system and waits for the answer. */
     suspend fun ask(): Answer
 }
 

@@ -30,6 +30,7 @@ class BankStateTest {
     /** Presses the button as often as a payment of this risk needs. */
     private fun BankState.commitForSure() { commit(); if (asksToConfirm) commit() }
 
+    /** The risk shown before paying is the risk that remains after it. */
     @Test fun payingChangesNothingAboutTheFuturesItWasTriedOn() {
         val risk = state.risk
         state.commitForSure()
@@ -37,6 +38,7 @@ class BankStateTest {
         assertEquals(risk, state.risk)
     }
 
+    /** The first press only asks, and any change to the payment takes the question back. */
     @Test fun aRiskyPaymentNeedsASecondPress() {
         val before = state.bank
         state.commit()
@@ -50,6 +52,7 @@ class BankStateTest {
         assertEquals(before.balance(state.selected) - 890.euros, state.balance)
     }
 
+    /** Nobody is asked twice about a payment that is fine. */
     @Test fun aSafePaymentNeedsOnlyOne() {
         val before = state.balance
         state.tryAmount(100.euros, "Shoes")
@@ -58,6 +61,7 @@ class BankStateTest {
         assertEquals("Shoes", state.bank.ledger.entries.last().label)
     }
 
+    /** Four different changes, taken back one by one, end at the very same bank. */
     @Test fun undoBringsEverythingBack() {
         val before = state.bank
         state.commitForSure()
@@ -70,6 +74,7 @@ class BankStateTest {
         assertFalse(state.canUndo)
     }
 
+    /** A drag makes many small changes, but for the person it was one. */
     @Test fun oneDragOfTheSpendingSliderIsOneUndo() {
         val before = state.bank
         for (euros in 40..60) state.setSpending(Spending(euros.euros, true))
@@ -78,6 +83,7 @@ class BankStateTest {
         assertFalse(state.canUndo)
     }
 
+    /** Undoing a payment days later must not take back the rent that was due in between. */
     @Test fun undoDoesNotTurnBackTheCalendar() {
         state.commitForSure()
         state.turnTo(LocalDate(2027, 1, 2))
@@ -86,6 +92,7 @@ class BankStateTest {
         assertEquals("Rent", state.bank.ledger.entries.last().label)
     }
 
+    /** Taking the advice about a better day brings the risk within the limit. */
     @Test fun waitingForTheBetterDayMakesItFine() {
         assertTrue(state.risk > Outlook.ACCEPTED_RISK)
         state.tryDay(assertNotNull(state.betterDay))
@@ -93,6 +100,7 @@ class BankStateTest {
         assertNull(state.betterDay)
     }
 
+    /** A plan on one account must not change what another one shows. */
     @Test fun everyAccountHasItsOwnFutures() {
         state.select(Demo.Reserve)
         assertEquals(6000.euros, state.balance)
@@ -104,6 +112,7 @@ class BankStateTest {
         assertEquals(Cents(26437), state.free, "a change on Reserve must not touch Everyday")
     }
 
+    /** A what-if changes only what is shown. The plan and the file stay as they are. */
     @Test fun aWhatIfIsNeverSavedOrAppliedToThePlan() {
         val before = state.bank
         val now = state.risk
@@ -114,6 +123,7 @@ class BankStateTest {
         assertFalse(reopened().whatIf.isOn)
     }
 
+    /** Editing replaces an item where it stands instead of adding a second one. */
     @Test fun changingAnItemKeepsItsPlaceAndTheOthers() {
         val items = state.holding.recurring
         val raise = Recurring(15, "Salary", 3900.euros)
@@ -123,8 +133,10 @@ class BankStateTest {
         assertEquals(items.drop(1), state.holding.recurring)
     }
 
+    /** Opens the invented statement of the demo, as its button does. */
     private fun readInvented() = state.read(Demo.statement(today).encodeToByteArray())
 
+    /** Reading a file changes nothing until the person agrees, and the same file cannot be added twice. */
     @Test fun aStatementIsShownBeforeItIsBooked() {
         val before = state.bank
         readInvented()
@@ -143,6 +155,7 @@ class BankStateTest {
         assertEquals(before, state.bank)
     }
 
+    /** The plan takes over what the statement teaches, and it is still there after closing the app. */
     @Test fun learningReplacesTheGuessAndSurvivesARestart() {
         assertFalse(state.canLearn)
         readInvented()
@@ -159,6 +172,7 @@ class BankStateTest {
         assertEquals(state.free, again.free)
     }
 
+    /** Without a plan there is nothing to protect, so the first statement becomes the plan. */
     @Test fun anEmptyAccountLearnsAtOnce() {
         state.showOwn()
         readInvented()
@@ -167,6 +181,7 @@ class BankStateTest {
         assertFalse(state.canLearn)
     }
 
+    /** The wrong file leaves a message, and the next good file removes it. */
     @Test fun aFileThatIsNoStatementIsExplained() {
         state.read("hello".encodeToByteArray())
         assertNull(state.reading)
@@ -175,6 +190,7 @@ class BankStateTest {
         assertNull(state.fileNews)
     }
 
+    /** The first part leaves today, the others are scheduled, and one undo takes back all of them. */
     @Test fun aPaymentInPartsIsPaidNowAndPromisedForLater() {
         val before = state.balance
         state.tryParts(3)
@@ -191,6 +207,7 @@ class BankStateTest {
         assertTrue(state.holding.scheduled.isEmpty())
     }
 
+    /** A chosen day and monthly parts exclude each other. */
     @Test fun choosingADayMeansPayingAtOnce() {
         state.tryParts(2)
         state.tryDay(5)
@@ -199,6 +216,7 @@ class BankStateTest {
         assertEquals(0, state.day)
     }
 
+    /** Pressing the button of a warning leaves exactly the risk that the button promised. */
     @Test fun theDangerGoesAwayWithItsRemedy() {
         state.commitForSure()
         val danger = assertNotNull(state.danger)
@@ -210,6 +228,7 @@ class BankStateTest {
         assertEquals(danger, state.danger)
     }
 
+    /** The proposed monthly transfer really reaches the goal, also when the months have passed. */
     @Test fun savingWhatAGoalNeedsMakesItSure() {
         state.select(Demo.Travel)
         val goal = Goal("Bike", 2000.euros, LocalDate(2027, 6, 26))
@@ -224,6 +243,7 @@ class BankStateTest {
         assertTrue(later.balance >= goal.target)
     }
 
+    /** The bank and the selected account come back as they were left. */
     @Test fun everythingIsStillThereAfterClosingTheApp() {
         state.commitForSure()
         state.open("Holiday", 75.euros)
@@ -233,6 +253,7 @@ class BankStateTest {
         assertNull(again.notice)
     }
 
+    /** A promise is kept on its day, even if nobody opened the app. */
     @Test fun aScheduledPaymentIsMadeWhileTheAppIsClosed() {
         val balance = state.balance
         state.tryDay(2)
@@ -243,6 +264,7 @@ class BankStateTest {
         assertTrue(later.holding.scheduled.isEmpty())
     }
 
+    /** Changing or erasing one leaves the other exactly as it was. */
     @Test fun ownFiguresAndTheDemoNeverTouchEachOther() {
         val demo = state.bank
         state.showOwn()
@@ -259,6 +281,7 @@ class BankStateTest {
         assertEquals(Cents.Zero, state.balance)
     }
 
+    /** A text that cannot be read is kept under another name, and the person is told. */
     @Test fun damagedFiguresAreSetAsideAndNotLost() {
         for (damaged in listOf("not json", "{}", """{"version":99}""")) {
             vault.write(Vault.BANK, damaged)
@@ -269,6 +292,7 @@ class BankStateTest {
         }
     }
 
+    /** Without storage the app still works, but it does not pretend to remember. */
     @Test fun aDeviceThatRefusesToSaveIsReported() {
         val refusing = object : Vault {
             override fun read(name: String): String? = error("no")
@@ -280,6 +304,7 @@ class BankStateTest {
         assertTrue(other.canUndo, "the app still works")
     }
 
+    /** Writing twice leaves one file with the latest text and no leftovers. */
     @Test fun filesKeepTheTextAndReplaceIt() {
         val folder = Files.createTempDirectory("vault").toFile()
         try {
@@ -309,6 +334,7 @@ class BankStateTest {
         }
     }
 
+    /** Whenever the demo is opened, its first payment is risky and waiting helps. */
     @Test fun theDemoTellsTheSameStoryOnAnyDate() {
         for (days in 0..360 step 9) {
             val other = BankState(LocalDate(2027, 1, 1).plus(days, DateTimeUnit.DAY))
@@ -318,6 +344,7 @@ class BankStateTest {
         }
     }
 
+    /** "None" is said only when it is really none. */
     @Test fun smallRisksAreNotHidden() {
         assertEquals("none", outOf100(0.0))
         assertEquals("fewer than 1", outOf100(0.0005))
@@ -325,6 +352,7 @@ class BankStateTest {
         assertEquals("43", outOf100(0.43))
     }
 
+    /** 11th, 12th and 13th are the exceptions that such code usually gets wrong. */
     @Test fun daysAreSpokenAsPeopleSayThem() {
         val spoken = listOf(1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 30, 31).map { monthDay(it).substringBefore(' ') }
         assertEquals(listOf("1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "30th", "31st"), spoken)

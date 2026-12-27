@@ -1,3 +1,6 @@
+/*
+ * The history of all money: who paid whom, when, and how the app knows about it.
+ */
 package com.cucer.bank.engine
 
 import kotlinx.datetime.LocalDate
@@ -57,8 +60,10 @@ data class Entry(
  */
 @Serializable
 data class Ledger(val entries: List<Entry> = emptyList()) {
+    /** Every account that ever appeared, the outside world included. */
     val accounts: Set<Account> get() = entries.flatMapTo(linkedSetOf()) { listOf(it.from, it.to) }
 
+    /** A new ledger with one more entry. This one stays as it is. */
     operator fun plus(entry: Entry) = Ledger(entries + entry)
 
     /** What [account] holds, or held at the end of the day [on] when one is given. */

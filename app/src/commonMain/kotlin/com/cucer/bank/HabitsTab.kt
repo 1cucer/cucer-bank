@@ -1,3 +1,7 @@
+/*
+ * The Habits tab: bringing in a bank statement, what it teaches about the person, and how good the forecasts
+ * were.
+ */
 package com.cucer.bank
 
 import androidx.compose.foundation.Canvas
@@ -26,9 +30,13 @@ import com.cucer.bank.engine.Cents
 import com.cucer.bank.engine.Check
 import com.cucer.bank.engine.Habits
 
+/** How many names "Where it goes" lists. */
 private const val PAYEES_SHOWN = 8
 
-/** Bringing in a bank statement, and what it says about the person. */
+/**
+ * Bringing in a bank statement, and what it says about the person. Without [files], only the invented statement
+ * of the demo can be tried.
+ */
 @Composable
 fun Statements(state: BankState, files: Files?) {
     val type = LocalType.current
@@ -61,7 +69,10 @@ fun Statements(state: BankState, files: Files?) {
     if (!state.canLearn) Small("Your plan already uses all of it.", Modifier.padding(top = 10.dp))
 }
 
-/** What was found in a file, before any of it is booked. */
+/**
+ * What was found in a file, before any of it is booked. It says how many payments are new and what was left out
+ * and why, and asks for the balance the bank shows, since a list of payments alone does not tell it.
+ */
 @Composable
 private fun Review(state: BankState, reading: BankState.Reading) {
     val type = LocalType.current
@@ -81,7 +92,10 @@ private fun Review(state: BankState, reading: BankState.Reading) {
     }
 }
 
-/** How good the forecasts were: the app goes back in time and compares what it would have said with what happened. */
+/**
+ * How good the forecasts were. The app goes back in time and compares what it would have said with what
+ * happened. Failed forecasts are shown as openly as those that held.
+ */
 @Composable
 fun Honesty(state: BankState) {
     val type = LocalType.current
@@ -147,6 +161,7 @@ private fun Trace(check: Check) {
     }
 }
 
+/** One mark for each graded forecast, the oldest on the left. */
 @Composable
 private fun Marks(checks: List<Check>) = Canvas(
     Modifier.fillMaxWidth().padding(top = 18.dp).height(16.dp)

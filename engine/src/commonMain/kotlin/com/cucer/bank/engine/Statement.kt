@@ -1,3 +1,6 @@
+/*
+ * Reading the CSV file of a bank, and writing one. It happens entirely on the device.
+ */
 package com.cucer.bank.engine
 
 import kotlinx.datetime.LocalDate
@@ -27,6 +30,7 @@ data class Statement(val lines: List<StatementLine>, val skipped: Map<String, In
          */
         fun read(bytes: ByteArray): Statement = read(decode(bytes))
 
+        /** The same for text that was already decoded. */
         fun read(text: String): Statement {
             val (rows, columns) = SEPARATORS.firstNotNullOfOrNull { separator ->
                 val rows = cells(text.removePrefix("\uFEFF"), separator)
@@ -37,6 +41,7 @@ data class Statement(val lines: List<StatementLine>, val skipped: Map<String, In
             val payments = rows.filter { row -> row.any(String::isNotBlank) }
             val dates = DateOrder.of(payments.mapNotNull { it.getOrNull(columns.date) })
             val skipped = mutableMapOf<String, Int>()
+            // Counts a row that is left out, together with the reason.
             fun skip(reason: String): Nothing? { skipped[reason] = (skipped[reason] ?: 0) + 1; return null }
 
             data class Read(val line: StatementLine, val balance: Cents?)
@@ -62,8 +67,11 @@ data class Statement(val lines: List<StatementLine>, val skipped: Map<String, In
             return Statement(read.map { it.line }.sortedBy { it.date }, skipped, newest.balance)
         }
 
+        /** Banks put whole paragraphs into the purpose of a payment. The beginning is enough to recognise it. */
         private const val MAX_LABEL = 60
+        /** What may stand between two cells, tried in this order. */
         private val SEPARATORS = listOf(';', ',', '\t')
+        /** Payments in one of these states did not move any money, or not yet. */
         private val UNFINISHED = setOf("pending", "reverted", "declined", "failed", "vorgemerkt", "in asteptare")
     }
 }
@@ -82,6 +90,7 @@ private class Columns(
     private val outgoing: Int?,
     private val incoming: Int?,
 ) {
+    /** What a row did to the account, or null when its amount is not clear. */
     fun amount(cell: (Int?) -> String): Cents? {
         if (signed != null) return signed(cell(signed))
         val out = signed(cell(outgoing)) ?: Cents.Zero
@@ -135,6 +144,7 @@ private class Columns(
 private enum class DateOrder {
     DayFirst, MonthFirst;
 
+    /** The date in a cell, or null when it is not a clear one. */
     fun read(text: String): LocalDate? {
         // A time may follow the date, after a space or a T.
         val parts = text.trim().substringBefore(' ').substringBefore('T').split('-', '.', '/').map { it.toIntOrNull() ?: return null }
@@ -159,6 +169,7 @@ private enum class DateOrder {
     }
 }
 
+/** Numbers written by a program, with zeros at the end that no person would write. */
 private val MACHINE_NUMBER = Regex("\\d{4,}\\.\\d{2}0+|\\d+\\.\\d{2}0{2,}")
 
 /** An amount with its sign, which banks put before or after it, or null when it is not clear. */
@@ -216,6 +227,7 @@ fun Ledger.toCsv(account: Account): String = buildString {
     }
 }
 
+/** An amount as a plain number, such as -12.50, which every spreadsheet understands. */
 private fun Cents.plain(): String = (if (value < 0) "-" else "") + format().filter { it.isDigit() || it == '.' }
 
 /**

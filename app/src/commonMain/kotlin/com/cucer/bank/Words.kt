@@ -1,3 +1,6 @@
+/*
+ * How the app puts figures into words. It is kept apart from the drawing, so that tests can check what is said.
+ */
 package com.cucer.bank
 
 import com.cucer.bank.engine.Cents
@@ -10,6 +13,7 @@ data class Verdict(val before: String, val strong: String, val after: String) {
     override fun toString() = before + strong + after
 }
 
+/** A date as people say it, such as "5 January". */
 fun LocalDate.spoken() = "$day ${month.name.lowercase().replaceFirstChar { it.uppercase() }}"
 
 /** A risk as a count of futures. A small risk is never rounded down to none. */
@@ -20,8 +24,17 @@ fun outOf100(risk: Double): String = when {
     else -> (risk * 100).roundToInt().toString()
 }
 
+/** "1 future falls", but "2 futures fall". */
 private fun falls(count: String) = if (count == "1" || count == "fewer than 1") "falls" else "fall"
 
+/**
+ * The answer to the payment being tried, in one sentence: how many of 100 futures go below zero, and which day
+ * would be better.
+ *
+ * Without an amount it describes the plan as it stands: the risk today, or the likely balance on the chosen
+ * day. [risk] is the share that belongs to exactly this payment, and [betterDay] is null when no other day is
+ * needed or none is in sight.
+ */
 fun verdict(outlook: Outlook, amount: Cents, day: Int, risk: Double, betterDay: Int?, parts: Int = 1): Verdict {
     val on = if (day == 0) "today" else "on ${outlook.date(day).spoken()}"
     val end = outlook.date(outlook.days).spoken()
@@ -52,7 +65,10 @@ fun verdict(outlook: Outlook, amount: Cents, day: Int, risk: Double, betterDay: 
     )
 }
 
-/** The day of a monthly item, as people say it. The 29th to the 31st mean the last day of a shorter month. */
+/**
+ * The day of a monthly item, such as "1st of the month". On a shorter month, the 29th to the 31st fall on its
+ * last day.
+ */
 fun monthDay(day: Int): String {
     val ending = when {
         day in 11..13 -> "th"

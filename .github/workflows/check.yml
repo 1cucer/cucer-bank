@@ -1,3 +1,4 @@
+# Runs on every push and pull request: the tests, and a build for every platform. It publishes nothing.
 name: Check
 on: [push, pull_request]
 permissions:

@@ -1,3 +1,6 @@
+/*
+ * Money as whole cents: calculating with it, showing it, and reading what a person typed.
+ */
 package com.cucer.bank.engine
 
 import kotlin.jvm.JvmInline
@@ -8,6 +11,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 @JvmInline
 value class Cents(val value: Long) : Comparable<Cents> {
+    // Adding and subtracting whole numbers is exact.
     operator fun plus(other: Cents) = Cents(value + other.value)
     operator fun minus(other: Cents) = Cents(value - other.value)
     operator fun unaryMinus() = Cents(-value)
@@ -24,6 +28,7 @@ value class Cents(val value: Long) : Comparable<Cents> {
     override fun toString() = format()
 
     companion object {
+        /** No money. */
         val Zero = Cents(0)
 
         /** The largest amount a person can type, ten million euros. It keeps every later sum far from overflowing. */
@@ -56,6 +61,8 @@ value class Cents(val value: Long) : Comparable<Cents> {
     }
 }
 
+/** Lets the code say `890.euros`. */
 val Int.euros get() = Cents(this * 100L)
 
+/** Adds amounts up to the exact cent. */
 fun Iterable<Cents>.sum() = Cents(sumOf { it.value })

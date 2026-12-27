@@ -1,3 +1,6 @@
+/*
+ * Goals: an amount to have by a certain day, how likely that is, and what would make it likely enough.
+ */
 package com.cucer.bank.engine
 
 import kotlin.math.ceil
@@ -32,6 +35,7 @@ data class Reach(
         ceil(missing.value / floor(days / Spending.DAYS_PER_MONTH).coerceAtLeast(1.0) / 100).toInt().euros
 
     companion object {
+        /** A goal counts as sure enough when nine of ten futures meet it. */
         const val SURE = 0.9
 
         /** The furthest day a goal can have. */

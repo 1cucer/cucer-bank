@@ -1,3 +1,6 @@
+/*
+ * The bank as a whole: its accounts, what is planned on them, and every operation that is allowed on money.
+ */
 package com.cucer.bank.engine
 
 import kotlin.math.abs
@@ -60,7 +63,9 @@ data class Holding(
 
 /** Income on one side of the scale, bills and daily spending on the other. All three are positive amounts. */
 data class MonthlyBalance(val income: Cents, val bills: Cents, val spending: Cents) {
+    /** Everything that goes out in an average month. */
     val out: Cents get() = bills + spending
+    /** What stays at the end of an average month. Negative when more goes out than comes in. */
     val left: Cents get() = income - out
 
     /** How far the scale leans, from -1 (money only goes out) through 0 (even) to 1 (money only comes in). */
@@ -90,8 +95,10 @@ data class Bank(
         require(standing.all { it.from in accounts && it.to in accounts }) { "A standing transfer leaves the bank" }
     }
 
+    /** The customer's own accounts, in the order they were opened. */
     val accounts: List<Account> get() = holdings.map { it.account }
 
+    /** The plan of one account, without its standing transfers. See [expected]. */
     fun holding(account: Account): Holding = holdings.first { it.account == account }
 
     /**
@@ -102,16 +109,20 @@ data class Bank(
         holding.copy(recurring = holding.recurring + standing.mapNotNull { it.seenFrom(account) })
     }
 
+    /** What [account] holds, added up from the ledger. */
     fun balance(account: Account): Cents = ledger.balance(account)
 
+    /** Only money that is there can be paid. An own account is never overdrawn by a payment made in the app. */
     fun canPay(from: Account, amount: Cents) = amount > Cents.Zero && amount <= balance(from)
 
+    /** Pays [amount] today. The money leaves one side and arrives on the other in a single entry. */
     fun pay(from: Account, label: String, to: Account, amount: Cents): Bank {
         require(from in accounts) { "${from.name} is not an account of this bank" }
         require(canPay(from, amount)) { "Cannot pay $amount from ${balance(from)}" }
         return copy(ledger = ledger + Entry(asOf, label, from, to, amount))
     }
 
+    /** Moves [amount] today between two of the customer's own accounts. */
     fun transfer(from: Account, to: Account, amount: Cents): Bank {
         require(to in accounts) { "${to.name} is not an account of this bank" }
         return pay(from, "Own transfer", to, amount)
@@ -128,6 +139,10 @@ data class Bank(
         return correct(account, target - balance(account), label, asOf)
     }
 
+    /**
+     * Books [gap] as money from or to the outside world. A gap of zero changes nothing, because an entry must
+     * move money.
+     */
     private fun correct(account: Account, gap: Cents, label: String, date: LocalDate): Bank = when {
         gap > Cents.Zero -> copy(ledger = ledger + Entry(date, label, World, account, gap))
         gap < Cents.Zero -> copy(ledger = ledger + Entry(date, label, account, World, -gap))
@@ -174,6 +189,11 @@ data class Bank(
         return booked.correct(account, balanceNow - booked.balance(account), MATCHED, start.minus(1, DateTimeUnit.DAY))
     }
 
+    /**
+     * Whether [line] of a statement is the same payment as this entry, which was so far only planned or typed.
+     * Direction, day and amount must fit. The names may differ, since a bank rarely calls a payment what the
+     * person calls it.
+     */
     private fun Entry.isProvedBy(line: StatementLine, account: Account): Boolean {
         val outside = otherSide(account)
         val change = changeOf(account)
@@ -184,6 +204,7 @@ data class Bank(
         return abs(change.value - line.amount.value) <= tolerance
     }
 
+    /** A new account needs a name that no other account has. Capital letters make no difference. */
     fun canOpen(name: String) = name.isNotBlank() && accounts.none { it.name.equals(name.trim(), ignoreCase = true) }
 
     /** Opens an account. One that starts empty has no entry yet, because an entry must move money. */
@@ -199,6 +220,7 @@ data class Bank(
         return copy(holdings = holdings.map { if (it.account == account) change(it) else it })
     }
 
+    /** Promises a payment for a later day. The ledger stays as it is until [settle] reaches that day. */
     fun schedule(from: Account, payment: Scheduled): Bank {
         require(payment.date > asOf) { "A payment for ${payment.date} cannot be scheduled on $asOf" }
         return plan(from) { it.copy(scheduled = (it.scheduled + payment).sortedBy(Scheduled::date)) }
@@ -207,6 +229,7 @@ data class Bank(
     /** Starts moving money every month. From the next time its day comes round, [settle] books it. */
     fun repeat(transfer: Standing): Bank = copy(standing = standing + transfer)
 
+    /** Ends a monthly transfer. What it has already moved stays moved. */
     fun stop(transfer: Standing): Bank = copy(standing = standing - transfer)
 
     /** Drops one scheduled payment. Only one, even when the same payment was scheduled twice. */
@@ -254,6 +277,7 @@ data class Bank(
         /** The other side of a payment when the customer did not name one. */
         val Merchant = Account("Merchant")
 
+        /** The name of a correction that makes the balance agree with the bank's own figure. */
         private const val MATCHED = "Matched to your bank"
 
         /** Banks book a payment some days after it was made, and a bill can slip over a weekend. */

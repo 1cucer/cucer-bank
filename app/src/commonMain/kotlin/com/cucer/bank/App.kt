@@ -1,3 +1,7 @@
+/*
+ * The frame of the app: which tab is open, what stands above and below it, and how the page adapts to the width
+ * of the window. Every platform starts here and shows the same screens.
+ */
 package com.cucer.bank
 
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -51,14 +55,28 @@ import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.todayIn
 
-/** What a person can do with the selected account. The sky above them stays the same on every tab. */
+/**
+ * The six sections of the app, in the order of their buttons. All of them are about the account that is
+ * selected, and the sky stays above them on every tab.
+ */
 enum class Tab { Today, Simulate, Month, Habits, Accounts, Activity }
 
+/** How often an open app looks at the clock: once a minute. */
 private const val CLOCK_CHECK_MILLIS = 60_000L
 
+/**
+ * Today's date where the person is, not in some fixed time zone, because a payment falls due on their own
+ * calendar.
+ */
 private fun today() = Clock.System.todayIn(TimeZoneContext.System.currentTimeZone())
 
-/** The app as each platform starts it, with what that [device] offers and the real clock. */
+/**
+ * The app as each platform starts it, with the real clock and with what that [device] offers: storage, file
+ * windows and a screen lock.
+ *
+ * This is the only place that knows about time passing and about the app leaving the screen. Everything below
+ * it only draws a [BankState].
+ */
 @Composable
 fun App(device: Device) {
     val lock = remember { Lock(device) }
@@ -73,13 +91,19 @@ fun App(device: Device) {
     else CompositionLocalProvider(LocalType provides loadType()) { LockedScreen(lock) }
 }
 
-/** The app around a given [state]. Tests use this to draw any moment, without motion and on any date. */
+/**
+ * The app around a given [state]. Tests use this one to draw any moment on any date.
+ *
+ * [animate] turns off the opening animation of the sky, and [first] chooses the tab to start on. Without
+ * [files] or [lock], the buttons that need them are not shown.
+ */
 @Composable
 fun App(state: BankState, animate: Boolean = true, first: Tab = Tab.Today, files: Files? = null, lock: Lock? = null) {
     // Saved, so that unlocking the app returns to the tab it was locked on.
     var tab by rememberSaveable { mutableStateOf(first) }
     CompositionLocalProvider(LocalType provides loadType()) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Palette.Ground)) {
+            // Two columns need room. Below this width the same content stands in one column, as on a phone.
             val wide = maxWidth >= 900.dp
             val skyHeight = if (wide) (maxHeight * 0.42f).coerceIn(280.dp, 520.dp) else (maxHeight * 0.27f).coerceIn(190.dp, 300.dp)
             Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())) {
@@ -115,7 +139,10 @@ fun App(state: BankState, animate: Boolean = true, first: Tab = Tab.Today, files
     }
 }
 
-/** Content width and side margins, the same for every section. */
+/**
+ * Gives every section the same side margins and the same greatest width, so that lines of text stay readable on
+ * a large monitor.
+ */
 @Composable
 private fun Page(content: @Composable ColumnScope.() -> Unit) {
     Box(Modifier.fillMaxWidth(), Alignment.TopCenter) {
@@ -141,6 +168,11 @@ private fun Columns(wide: Boolean, first: @Composable ColumnScope.() -> Unit, se
     }
 }
 
+/**
+ * What is always visible at the top: whose money this is, the choice of account, its balance, and the amount
+ * that is free to spend. The words "Demo, fictional money" stay in sight for as long as the figures are
+ * invented.
+ */
 @Composable
 private fun Header(state: BankState, wide: Boolean) {
     val type = LocalType.current
@@ -168,6 +200,10 @@ private fun Header(state: BankState, wide: Boolean) {
     }
 }
 
+/**
+ * States under every tab what the simulation is and what it is not. The number of futures and days comes from
+ * the simulation itself, so the sentence cannot drift away from what the app does.
+ */
 @Composable
 private fun Footer(state: BankState) {
     val whose = if (state.showsOwn) "A simulation of the figures you gave it. The app keeps them on this device and sends them nowhere."

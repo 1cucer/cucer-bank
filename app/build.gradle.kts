@@ -1,3 +1,7 @@
+/*
+ * The shared app. One code base becomes an Android library, a desktop app, a framework for iPhone and iPad, and
+ * a web page.
+ */
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
@@ -18,6 +22,8 @@ kotlin {
     jvm()
     listOf(iosArm64(), iosSimulatorArm64()).forEach {
         it.binaries.framework {
+            // The Swift shell imports the shared code under this name. Static means that it becomes part of the
+            // app itself.
             baseName = "CucerBank"
             isStatic = true
         }

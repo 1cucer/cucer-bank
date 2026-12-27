@@ -1,3 +1,6 @@
+/*
+ * The Activity tab: what is planned for the selected account, and what has already happened on it.
+ */
 package com.cucer.bank
 
 import com.cucer.bank.engine.Origin
@@ -13,7 +16,12 @@ import com.cucer.bank.engine.Cents
 import com.cucer.bank.engine.Scheduled
 import kotlinx.datetime.LocalDate
 
+/**
+ * How far ahead regular items are listed. A little over a month, so that every monthly item shows up at least
+ * once.
+ */
 private const val COMING_UP_DAYS = 35
+/** How many entries are shown before the person asks for all of them. */
 private const val RECENT = 8
 
 /** What will happen to the selected account: a month of regular items, and every payment that was scheduled. */
@@ -38,7 +46,10 @@ fun ComingUp(state: BankState) {
     Buttons { Pill("Undo", state::undo, enabled = state.canUndo) }
 }
 
-/** What has happened to the selected account, newest first. */
+/**
+ * What has happened to the selected account, the newest first. An entry that the app only assumed, because the
+ * plan said so, is marked "as planned".
+ */
 @Composable
 fun History(state: BankState, files: Files? = null) {
     var all by remember(state.selected, state.showsOwn) { mutableStateOf(false) }

@@ -1,3 +1,6 @@
+/*
+ * The Today tab: what can be spent, what to watch out for, and the goals.
+ */
 package com.cucer.bank
 
 import androidx.compose.foundation.Canvas
@@ -99,12 +102,14 @@ private fun allowance(state: BankState): String {
     }
 }
 
+/** A remedy as a request to the person, such as "Move €300 from Reserve". */
 private fun words(remedy: Remedy): String = when (remedy) {
     is Remedy.Move -> "Move ${remedy.amount.format(false)} from ${remedy.from.name}"
     is Remedy.SpendLess -> "Spend ${remedy.percent}% less, ${remedy.daily.format(false)} on a usual day"
     is Remedy.Shift -> "Have ${remedy.item.label} collected on the ${monthDay(remedy.dayOfMonth)}"
 }
 
+/** The furthest goal lies a year ahead, because that is as far as goals are simulated. */
 private const val GOAL_MONTHS = 12
 
 /** What the person is saving for on the selected account, and how likely each goal is. */
@@ -132,6 +137,10 @@ fun Goals(state: BankState) {
     }
 }
 
+/**
+ * One goal: its odds as a sentence and as a bar, and what would make it sure enough. Once its day has come, it
+ * says whether it was reached.
+ */
 @Composable
 private fun GoalCard(state: BankState, goal: Goal) {
     val type = LocalType.current
@@ -170,4 +179,5 @@ private fun GoalCard(state: BankState, goal: Goal) {
     }
 }
 
+/** A date with its year, such as "5 January 2027". */
 fun LocalDate.inFull() = "${spoken()} $year"

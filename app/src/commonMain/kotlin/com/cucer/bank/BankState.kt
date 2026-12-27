@@ -1,3 +1,7 @@
+/*
+ * The link between the engine and the screens: it holds the bank that is shown, the payment that is being
+ * tried, undo, and saving.
+ */
 package com.cucer.bank
 
 import androidx.compose.runtime.Stable
@@ -36,7 +40,9 @@ import kotlinx.datetime.LocalDate
  * being tried but not yet made.
  *
  * The rules of money live in the engine. This class connects them to the screen, remembers earlier banks for
- * undo, and saves to the [vault] after every change.
+ * undo, and saves to the [vault] after every change. The screens read its properties and are drawn again when
+ * one of them changes. Figures that take work, such as a simulation, are calculated when first needed and kept
+ * until something they depend on changes.
  */
 @Stable
 class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
@@ -44,15 +50,20 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     var notice by mutableStateOf<String?>(null)
         private set
 
+    /** Where this run begins: with what was saved last time, or with a new demo on the first start. */
     private val start = load() ?: Saved(demo = Demo.bank(clock), selected = Demo.Everyday.name)
+    // Two separate banks. Only one is shown at a time, and nothing the person does in one can reach the other.
     private var demo by mutableStateOf(start.demo)
     private var own by mutableStateOf(start.own)
 
     /** False while the invented demo customer is shown, true for the person's own figures. */
     var showsOwn by mutableStateOf(start.showsOwn)
         private set
+    /** True once the person has opened their own figures at least once. */
     val hasOwn get() = own != null
+    /** The bank that is shown: the person's own if they chose it, otherwise the demo. */
     val bank: Bank get() = own.takeIf { showsOwn } ?: demo
+    /** The day the shown bank has reached. It follows the clock through [turnTo]. */
     val today: LocalDate get() = bank.asOf
 
     /** The account that the header, the sky and every tab are about. */
@@ -63,22 +74,36 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
 
     /** What the account will go through: the plan, and the standing transfers to and from it. */
     val expected: Holding get() = bank.expected(selected)
+    /** What the selected account holds. It is added up from the ledger each time and never stored. */
     val balance: Cents get() = bank.balance(selected)
 
+    /**
+     * One point to return to. A bank never changes once it exists, so remembering an old one is enough for
+     * undo.
+     */
     private data class Step(val bank: Bank, val selected: Account)
+    /** The banks before each change, the latest last. It lasts for this run of the app and is not saved. */
     private var history by mutableStateOf(emptyList<Step>())
+    /** Whether there is a change to take back. */
     val canUndo get() = history.isNotEmpty()
 
     // The decision being tried. None of this is saved: it is a thought, not a fact.
+    /**
+     * The amount that is being tried. The demo opens with a payment already set, so that the first look at
+     * Simulate shows something.
+     */
     var amount by mutableStateOf(if (showsOwn) Cents.Zero else 890.euros)
         private set
+    /** The day it would be paid on, counted from today. */
     var day by mutableIntStateOf(0)
         private set
     /** In how many monthly parts the payment is tried. More than one always starts today. */
     var parts by mutableIntStateOf(1)
         private set
+    /** What the payment is for. It becomes the name in the ledger. */
     var label by mutableStateOf(if (showsOwn) "" else "Camera lens")
         private set
+    /** The change of life that is being tried, or [WhatIf.None]. */
     var whatIf by mutableStateOf(WhatIf.None)
         private set
 
@@ -87,12 +112,15 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         private set
 
     // Two steps, because a payment changes the balance but not the walks, and simulating is the larger part.
+    /** The simulated futures of the real plan, as changes from today's balance. */
     private val realWalks by derivedStateOf { simulate(expected) }
+    /** The same futures with the balance and the scheduled payments put in. */
     private val realOutlook by derivedStateOf { Outlook(realWalks, balance, holding.scheduled) }
 
     /** The futures as the plan stands, without any what-if. */
     val outlookNow: Outlook get() = realOutlook
 
+    /** The futures under the what-if. Without one they are the real futures, and nothing is simulated twice. */
     private val walks by derivedStateOf { if (whatIf.isOn) simulate(whatIf.applyTo(expected)) else realWalks }
 
     /** The plan seen through the what-if, before the payment that is being tried. */
@@ -111,7 +139,12 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         if (trial.size < 2) outlookThen
         else Outlook(walks, balance, holding.scheduled + trial.drop(1).map { Scheduled(outlookThen.date(it.day), "Part", it.amount) })
     }
+    /**
+     * "Free to spend": the largest payment today that keeps the risk within the accepted limit. It follows the
+     * what-if and ignores the payment being tried.
+     */
     val free by derivedStateOf { outlookThen.freeToSpend() }
+    /** The share of futures, 0 to 1, that go below zero if the payment being tried is made. */
     val risk by derivedStateOf { outlook.risk(firstPart, day) }
 
     /** The risk for each number of parts, so that the choice between them can be seen before it is made. */
@@ -124,7 +157,12 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         if (amount == Cents.Zero || parts > 1 || risk <= Outlook.ACCEPTED_RISK) null else outlook.firstGoodDay(amount)
     }
 
+    /** The amount being tried, divided into this many monthly parts. */
     private fun split(parts: Int) = instalments(amount, parts, today)
+    /**
+     * Whether the button works. A payment today needs the money today. A later one only needs an amount, since
+     * the money may still come in.
+     */
     val canCommit by derivedStateOf { if (day == 0) bank.canPay(selected, firstPart) else amount > Cents.Zero }
 
     /** The fullest other account, when it can spare [TopUp]. */
@@ -134,6 +172,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
 
     // What the statements taught. Both are worked out only while a screen shows them.
     val habits: Habits? by derivedStateOf { Habits.learn(selected, bank.ledger) }
+    // How the app would have done in the past, week by week.
     val checks: List<Check> by derivedStateOf { Check.all(selected, bank.ledger) }
 
     /** True when the statements know something that the plan does not say yet. */
@@ -157,6 +196,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
 
     init { turnTo(clock) }
 
+    /** Shows another account. What was being tried belonged to the old one, so it is dropped. */
     fun select(account: Account) {
         if (account == selected || account !in bank.accounts) return
         selected = account
@@ -164,16 +204,25 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         save()
     }
 
+    /** Tries another amount. An amount too small to give every part a cent goes back to a single payment. */
     fun tryAmount(value: Cents, name: String = label) {
         amount = value
         label = name
         if (value.value < parts) parts = 1
         asksToConfirm = false
     }
+    /**
+     * Tries another day, never later than the last one that can be judged fairly. Parts always start today, so
+     * choosing a day means paying at once.
+     */
     fun tryDay(value: Int) { day = value.coerceIn(0, outlook.lastDay); parts = 1; asksToConfirm = false }
+    /** Tries the payment in this many monthly parts, the first of them today. */
     fun tryParts(value: Int) { parts = value; if (value > 1) day = 0; asksToConfirm = false }
+    /** Tries another income, other bills or other spending. The real plan stays as it is. */
     fun tryWhatIf(value: WhatIf) { whatIf = value; asksToConfirm = false }
+    /** Changes what the payment is called. */
     fun name(value: String) { label = value }
+    /** Takes back the first press on a risky payment. */
     fun cancelConfirm() { asksToConfirm = false }
 
     /**
@@ -196,13 +245,24 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         parts = 1
     }
 
+    /** Drops a payment that was scheduled for later. */
     fun cancel(payment: Scheduled) = change(bank.cancel(selected, payment))
 
+    /** Moves [TopUp] from the account named by [helper]. Does nothing when no account can spare it. */
     fun topUp() { helper?.let { move(it, selected, TopUp) } }
 
+    /** Whether [from] holds enough to move [amount] to [to]. */
     fun canMove(from: Account, to: Account, amount: Cents) = from != to && bank.canPay(from, amount)
+    /**
+     * Moves money between two own accounts, today. An impossible move is ignored, because its button is already
+     * disabled.
+     */
     fun move(from: Account, to: Account, amount: Cents) { if (canMove(from, to, amount)) change(bank.transfer(from, to, amount)) }
 
+    /**
+     * Makes the balance equal to what the person sees at their real bank. The difference is booked openly as a
+     * correction.
+     */
     fun setBalance(target: Cents) = change(bank.setBalance(selected, target))
 
     /** Opens an account and shows it, since the next thing a person wants is to fill it in. */
@@ -214,6 +274,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         save()
     }
 
+    /** Changes the daily spending. A whole drag of the slider counts as one step for undo. */
     fun setSpending(spending: Spending) = change(bank.plan(selected) { it.copy(spending = spending) }, together = true)
 
     /** Puts [item] in the place of [old], or adds it when there is no old one. */
@@ -225,9 +286,12 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         )
     })
 
+    /** Removes an income or a bill that comes every month. */
     fun removeRecurring(item: Recurring) = change(bank.plan(selected) { it.copy(recurring = it.recurring - item) })
 
+    /** Adds an amount to reach by a certain day. */
     fun addGoal(goal: Goal) = change(bank.plan(selected) { it.copy(goals = it.goals + goal) })
+    /** Removes a goal. The money stays where it is, because a goal is only a plan. */
     fun removeGoal(goal: Goal) = change(bank.plan(selected) { it.copy(goals = it.goals - goal) })
 
     /** How a goal of the selected account stands, or null once its day has come. */
@@ -240,7 +304,9 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         repeat(Standing((payday ?: today.day) % 28 + 1, "For ${goal.label}", giver, selected, amount))
     }
 
+    /** Starts moving money every month. */
     fun repeat(transfer: Standing) = change(bank.repeat(transfer))
+    /** Stops a monthly transfer. What it moved so far stays moved. */
     fun stop(transfer: Standing) = change(bank.stop(transfer))
 
     /** Does what a warning proposed. Like any change it can be undone. */
@@ -265,6 +331,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         }
     }
 
+    /** The last day the statements of this account cover, or a day long ago when none was imported. */
     private fun lastImport(): LocalDate = habits?.to ?: LocalDate(1970, 1, 1)
 
     /** Books the new lines of [reading]. An account without any plan takes over what they teach at once. */
@@ -277,14 +344,18 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         reading = null
     }
 
+    /** Forgets a statement that was read but not accepted. */
     fun dropStatement() { reading = null }
 
     /** Puts what the statements teach in the place of what the plan assumed. */
     fun learn() { habits?.let { change(bank.plan(selected, it::applyTo)) } }
 
+    /** The history of the selected account as the text of a CSV file. */
     fun statementAsCsv(): String = bank.ledger.toCsv(selected)
+    /** Shows a message about the last file, or removes it when [news] is null. */
     fun tellAboutFile(news: String?) { fileNews = news }
 
+    /** Goes back to the bank before the last change, and to the account that was selected then. */
     fun undo() {
         val step = history.lastOrNull() ?: return
         history = history.dropLast(1)
@@ -302,6 +373,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         show(own = true)
     }
 
+    /** Shows the invented customer. */
     fun showDemo() = show(own = false)
 
     /** Starts the open bank afresh: the demo as it was invented, or the person's own as one empty account. */
@@ -319,6 +391,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         if (before != demo to own) { asksToConfirm = false; save() }
     }
 
+    /** Switches between the two banks. Undo starts afresh, since a step back must not land in the other bank. */
     private fun show(own: Boolean) {
         showsOwn = own
         selected = bank.accounts.first()
@@ -328,6 +401,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         save()
     }
 
+    /** Drops everything that is being tried: payment, what-if, and a statement that was read but not booked. */
     private fun forgetTrial() {
         tryAmount(Cents.Zero, "")
         day = 0
@@ -337,6 +411,10 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         fileNews = null
     }
 
+    /**
+     * The account whose spending slider moved last, for as long as nothing else has happened since. See
+     * [change].
+     */
     private var lastSpendingChange: Account? = null
 
     /** Applies a change and remembers the bank before it. Changes made [together], as by one slider, undo as one. */
@@ -349,8 +427,10 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         save()
     }
 
+    /** Puts [next] in the place of whichever bank is shown. */
     private fun replace(next: Bank) { if (showsOwn) own = next else demo = next }
 
+    /** Simulates a plan from today, with the luck that every simulation shares. */
     private fun simulate(holding: Holding) = Walks.simulate(today, holding.recurring, holding.spending)
 
     /** What was saved last time. Text that cannot be read is set aside and never thrown away. */
@@ -370,6 +450,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         }
     }
 
+    /** Saves both banks. If the device refuses, the app goes on working and says that nothing is being kept. */
     private fun save() {
         try {
             vault.write(Vault.BANK, Saved(demo = demo, own = own, showsOwn = showsOwn, selected = selected.name).toText())
@@ -385,9 +466,15 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     companion object {
         /** In how many monthly parts a payment can be split. */
         val PARTS = 1..4
+        /**
+         * How far ahead the next income is looked for. More than a month, so that a monthly income is always
+         * found.
+         */
         private const val NEXT_INCOME_WITHIN = 35
 
+        /** The amount that one press moves over from another account. */
         val TopUp = 500.euros
+        /** What the person reads when the device refuses to save. */
         const val CANNOT_SAVE = "This device does not let the app save. Your changes last until you close it."
     }
 }

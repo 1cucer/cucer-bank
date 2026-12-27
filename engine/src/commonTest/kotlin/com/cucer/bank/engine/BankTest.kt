@@ -19,6 +19,7 @@ class BankTest {
         .setBalance(everyday, 100.euros)
         .open("Reserve", 50.euros)
 
+    /** A payment and a transfer change who holds the money, but never how much there is in the world. */
     @Test fun moneyOnlyMoves() {
         val after = bank.pay(everyday, "Lunch", shop, Cents(1234)).transfer(reserve, everyday, 20.euros)
         assertEquals(Cents(10766), after.balance(everyday))
@@ -26,6 +27,7 @@ class BankTest {
         assertEquals(Cents.Zero, after.ledger.total())
     }
 
+    /** The whole balance can be paid, one cent more cannot, and neither can nothing. */
     @Test fun cannotPayMoreThanThereIs() {
         assertTrue(bank.canPay(everyday, 100.euros))
         assertFalse(bank.canPay(everyday, Cents(10001)))
@@ -34,12 +36,14 @@ class BankTest {
         assertFailsWith<IllegalArgumentException> { bank.transfer(reserve, everyday, 51.euros) }
     }
 
+    /** A shop is not an own account, so money can be paid to it but not moved or corrected there. */
     @Test fun moneyOnlyLeavesAndEntersKnownAccounts() {
         assertFailsWith<IllegalArgumentException> { bank.transfer(everyday, shop, 1.euros) }
         assertFailsWith<IllegalArgumentException> { bank.transfer(everyday, everyday, 1.euros) }
         assertFailsWith<IllegalArgumentException> { bank.setBalance(shop, 1.euros) }
     }
 
+    /** A correction adds one entry at the end and leaves all earlier ones alone. */
     @Test fun settingABalanceCorrectsOpenlyAndKeepsTheHistory() {
         for (target in listOf(Cents(12345), Cents(7), Cents.Zero)) {
             val after = bank.setBalance(everyday, target)
@@ -51,6 +55,7 @@ class BankTest {
         assertSame(bank, bank.setBalance(everyday, 100.euros))
     }
 
+    /** Two accounts called "Reserve" and "reserve" could not be told apart on the screen. */
     @Test fun accountNamesAreUnique() {
         assertFalse(bank.canOpen("reserve "))
         assertFalse(bank.canOpen("  "))
@@ -59,6 +64,7 @@ class BankTest {
         assertEquals(Cents.Zero, bank.open("Holiday").let { it.balance(it.accounts.last()) })
     }
 
+    /** A promise is not a payment. It waits in order of date, and it cannot be made for today. */
     @Test fun schedulingDoesNotTouchTheLedger() {
         val late = Scheduled(LocalDate(2027, 2, 1), "B", 5.euros)
         val early = Scheduled(LocalDate(2027, 1, 1), "A", 5.euros)
@@ -69,12 +75,14 @@ class BankTest {
         assertFailsWith<IllegalArgumentException> { bank.schedule(everyday, Scheduled(today, "Now", 5.euros)) }
     }
 
+    /** Two equal promises are two payments, so cancelling takes back only one. */
     @Test fun cancellingDropsOneOfTwoEqualPayments() {
         val payment = Scheduled(LocalDate(2027, 2, 1), "Twice", 5.euros)
         val twice = bank.schedule(everyday, payment).schedule(everyday, payment)
         assertEquals(listOf(payment), twice.cancel(everyday, payment).holding(everyday).scheduled)
     }
 
+    /** Five weeks pass at once. Every item is booked on its own date, and what lies later stays a promise. */
     @Test fun settlingBooksWhatFellDueOnItsOwnDay() {
         val planned = bank
             .plan(everyday) { it.copy(recurring = listOf(Recurring(1, "Rent", -(30.euros)), Recurring(31, "Salary", 80.euros))) }
@@ -94,6 +102,7 @@ class BankTest {
         assertEquals(Cents.Zero, after.ledger.total())
     }
 
+    /** It must not matter how often a person opens the app. */
     @Test fun settlingInStepsEqualsSettlingAtOnce() {
         val planned = bank.plan(everyday) { it.copy(recurring = listOf(Recurring(30, "Rent", -(30.euros)))) }
         val end = LocalDate(2027, 5, 3)
@@ -104,11 +113,13 @@ class BankTest {
         assertSame(stepped, stepped.settle(today))
     }
 
+    /** The app shows a balance below zero when that is what the plan leads to. */
     @Test fun aDuePaymentIsBookedEvenWithoutTheMoney() {
         val after = bank.schedule(everyday, Scheduled(LocalDate(2026, 12, 27), "Car", 300.euros)).settle(LocalDate(2026, 12, 27))
         assertEquals(-(200.euros), after.balance(everyday))
     }
 
+    /** Income on one side, bills and spending on the other, and a scale that is even when both are empty. */
     @Test fun theMonthlyBalanceWeighsInAgainstOut() {
         val holding = Holding(everyday, recurring = listOf(
             Recurring(1, "Salary", 3000.euros), Recurring(1, "Rent", -(900.euros)), Recurring(2, "Phone", -(100.euros)),
@@ -120,6 +131,7 @@ class BankTest {
         assertEquals(-1.0, Holding(everyday, Spending(10.euros)).month.lean)
     }
 
+    /** Nothing is lost between closing the app and opening it. */
     @Test fun aSavedBankComesBackTheSame() {
         val full = bank
             .plan(everyday) { it.copy(spending = Spending(43.euros, true), recurring = listOf(Recurring(31, "Rent", -(1.euros)))) }
@@ -127,6 +139,7 @@ class BankTest {
         assertEquals(full, Json.decodeFromString<Bank>(Json.encodeToString(full)))
     }
 
+    /** The rules also hold for a file that was damaged or edited by hand. */
     @Test fun aSavedBankThatBreaksTheRulesIsRefused() {
         val text = Json.encodeToString(bank)
         val broken = text.replace("\"amount\":10000", "\"amount\":-10000")

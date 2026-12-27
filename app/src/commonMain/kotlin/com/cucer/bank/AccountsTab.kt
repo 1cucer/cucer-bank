@@ -1,3 +1,6 @@
+/*
+ * The Accounts tab: every account with its balance, whose figures are shown, transfers, and new accounts.
+ */
 package com.cucer.bank
 
 import com.cucer.bank.engine.Standing
@@ -34,6 +37,7 @@ import com.cucer.bank.engine.Account
 import com.cucer.bank.engine.Cents
 import com.cucer.bank.engine.sum
 
+/** How many accounts stand next to each other. */
 private const val DOORS_PER_ROW = 3
 
 /** All accounts next to each other, the balance of the selected one, and whose money is shown. */

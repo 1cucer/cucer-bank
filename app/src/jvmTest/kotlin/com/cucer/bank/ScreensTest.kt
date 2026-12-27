@@ -34,14 +34,18 @@ import kotlinx.datetime.LocalDate
 class ScreensTest {
     private val state = BankState(LocalDate(2026, 12, 26))
 
+    /** Opens the app on [tab] and carries out [steps] on it. */
     private fun use(tab: Tab, steps: ComposeUiTest.() -> Unit) = runComposeUiTest {
         setContent { App(state, animate = false, first = tab) }
         steps()
     }
 
+    /** Scrolls to the button with this text and clicks it with a mouse. */
     private fun ComposeUiTest.press(text: String) { onNodeWithText(text).performScrollTo().performMouseInput { click() }; waitForIdle() }
+    /** The text field with this label. */
     private fun ComposeUiTest.field(label: String) = onNode(hasContentDescription(label) and hasSetTextAction()).performScrollTo()
 
+    /** Two items in a row, one of each kind, through the same form. */
     @Test fun addingIncomeAndABill() {
         state.showOwn()
         use(Tab.Month) {
@@ -82,6 +86,7 @@ class ScreensTest {
         }
     }
 
+    /** The buttons next to an item act on that item. */
     @Test fun changingAndRemovingAnItem() {
         val rent = state.holding.recurring.single { it.label == "Rent" }
         use(Tab.Month) {
@@ -96,6 +101,7 @@ class ScreensTest {
         }
     }
 
+    /** After an undo the field shows the old balance again, and not what was typed. */
     @Test fun settingABalanceFollowedByUndo() = use(Tab.Accounts) {
         val before = state.balance
         field("Balance of Everyday").performTextReplacement("1.850,50")
@@ -106,12 +112,14 @@ class ScreensTest {
         onNode(hasSetTextAction() and hasContentDescription("Balance of Everyday") and hasText(before.format().drop(1))).assertExists()
     }
 
+    /** The button stays off, and the field says how to write it. */
     @Test fun anUnclearAmountCannotBeUsed() = use(Tab.Accounts) {
         field("Balance of Everyday").performTextReplacement("12.3456")
         onNodeWithText("Set balance").performScrollTo().assertIsNotEnabled()
         onNodeWithText("Write it like 1234.56").assertExists()
     }
 
+    /** A transfer arrives on the other account, and a new account is shown at once. */
     @Test fun movingMoneyAndOpeningAnAccount() = use(Tab.Accounts) {
         field("Amount").performTextInput("200")
         press("Move to Reserve")
@@ -123,6 +131,7 @@ class ScreensTest {
         assertEquals(75.euros, state.balance)
     }
 
+    /** The whole way of a risky payment, and the empty form that follows it. */
     @Test fun payingWithAConfirmation() = use(Tab.Simulate) {
         val before = state.balance
         press("Pay €890 now")
@@ -147,6 +156,7 @@ class ScreensTest {
         onNodeWithText("Corner Market", substring = true).assertExists()
     }
 
+    /** Six months ahead is where the slider starts. */
     @Test fun addingAGoal() = use(Tab.Today) {
         field("What for").performTextInput("Bike")
         field("Have on Everyday").performTextInput("3000")
@@ -156,6 +166,7 @@ class ScreensTest {
         assertTrue(state.holding.goals.isEmpty())
     }
 
+    /** A standing transfer can be started and stopped. */
     @Test fun movingMoneyEveryMonth() = use(Tab.Accounts) {
         press("Every month")
         field("Amount").performTextInput("150")
@@ -166,6 +177,7 @@ class ScreensTest {
         assertTrue(state.bank.standing.isEmpty())
     }
 
+    /** A ready-made question sets its sliders, and one button takes it back. */
     @Test fun askingWhatIfAndGoingBack() = use(Tab.Simulate) {
         press("Income stops")
         assertEquals(-100, state.whatIf.income)
@@ -173,6 +185,7 @@ class ScreensTest {
         assertTrue(!state.whatIf.isOn)
     }
 
+    /** A promise can be taken back from the list of what is coming up. */
     @Test fun cancellingAScheduledPayment() {
         state.tryDay(state.betterDay!!)
         state.commit()

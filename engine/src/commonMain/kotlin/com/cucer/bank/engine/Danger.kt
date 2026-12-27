@@ -1,9 +1,13 @@
+/*
+ * Early warnings: when an account is likely to run dry, and what would help against it.
+ */
 package com.cucer.bank.engine
 
 import kotlin.math.roundToLong
 
 /** Something the customer can do about a [Danger], with the [risk] that would be left after doing it. */
 sealed interface Remedy {
+    /** The share of futures, 0 to 1, that would still go below zero. */
     val risk: Double
 
     /** Move [amount] over from another own account. */
@@ -26,12 +30,17 @@ data class Danger(
     val remedies: List<Remedy>,
 ) {
     companion object {
+        /** Nobody is asked to spend less than two fifths of what they spend now. */
         private const val LARGEST_CUT = 60
+        /** Cuts are proposed in steps of five percent. */
         private const val CUT_STEP = 5
+        /** Only the largest bills are tried on another day, since moving a small one changes little. */
         private const val BILLS_TRIED = 3
 
         /** Looks ahead for [account]. Null when its risk is within [Outlook.ACCEPTED_RISK]. */
         fun of(bank: Bank, account: Account, luck: Luck = Luck.Standard): Danger? {
+            // The futures of an account under some plan. Every remedy is tried on the same luck, so the results
+            // can be compared.
             fun outlook(of: Account, holding: Holding = bank.expected(of)) =
                 Outlook(Walks.simulate(bank.asOf, holding.recurring, holding.spending, luck), bank.balance(of), holding.scheduled)
 

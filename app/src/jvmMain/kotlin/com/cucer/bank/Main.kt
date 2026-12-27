@@ -1,3 +1,6 @@
+/*
+ * The way into the app on Mac, Windows and Linux.
+ */
 package com.cucer.bank
 
 import androidx.compose.runtime.remember
@@ -10,6 +13,10 @@ import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
 
+/**
+ * Opens one window. The app ends when it is closed. There is no screen lock here, so its setting does not
+ * appear.
+ */
 fun main() = application {
     Window(
         onCloseRequest = ::exitApplication,
@@ -27,6 +34,7 @@ private class DialogDocuments(private val window: Frame) : Documents {
         return true
     }
 
+    /** Shows the window and returns the chosen file, or null when it was closed without one. */
     private fun ask(title: String, mode: Int, name: String?): File? {
         val dialog = FileDialog(window, title, mode).apply { file = name; isVisible = true }
         return dialog.files.firstOrNull()

@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Lets the app ask for a face or a fingerprint. It asks for nothing else: without the internet permission it could not send a figure anywhere. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
+    <!-- No backup: the figures are not copied to the cloud, and so they do not move to a new phone either. -->
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.CucerBank">
+        <!-- The app handles a rotation or a change of size itself, so that nothing typed is lost. -->
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode"

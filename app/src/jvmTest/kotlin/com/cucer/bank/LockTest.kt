@@ -16,14 +16,18 @@ class LockTest {
         override val label = "Test ID"
         override suspend fun ask(): ScreenLock.Answer { asked++; return answer }
     }
+    /** The app opened again with the same storage. */
     private fun started() = Lock(Device(vault, lock = reader))
+    /** A lock that its owner has turned on. */
     private fun turnedOn() = runBlocking { started().apply { turn(true) } }
 
+    /** A new user meets no lock and no question. */
     @Test fun nothingIsLockedUntilThePersonAsksForIt() {
         assertTrue(started().isOpen)
         assertEquals(0, asked)
     }
 
+    /** Neither restarting nor a wrong face opens it. The right one does, until the app is left. */
     @Test fun aLockedAppStaysLockedAfterARestart() = runBlocking {
         turnedOn()
         val lock = started()
@@ -38,6 +42,7 @@ class LockTest {
         assertFalse(lock.isOpen, "leaving the app locks it again")
     }
 
+    /** Somebody who says no is not asked again and again. */
     @Test fun theAppAsksByItselfOnlyOnceEachTimeItWasLeft() = runBlocking {
         turnedOn()
         answer = ScreenLock.Answer.No
@@ -51,6 +56,7 @@ class LockTest {
         assertFalse(lock.isOpen)
     }
 
+    /** Turning it off takes the owner, just like opening it. */
     @Test fun aStrangerCannotChangeTheLock() = runBlocking {
         val lock = turnedOn()
         answer = ScreenLock.Answer.No
@@ -59,6 +65,7 @@ class LockTest {
         assertFalse(started().isOpen)
     }
 
+    /** If the phone itself lost its lock, the figures must stay reachable. */
     @Test fun nobodyIsLockedOutWhenTheDeviceHasNoLockLeft() = runBlocking {
         turnedOn()
         answer = ScreenLock.Answer.Unavailable
@@ -69,6 +76,7 @@ class LockTest {
         assertFalse(other.isOn, "a lock that cannot ask must not be turned on")
     }
 
+    /** A saved "on" from elsewhere has no effect where nothing can ask. */
     @Test fun aDeviceWithoutAReaderHasNoLock() {
         val lock = Lock(Device(vault.apply { write("lock", "on") }))
         assertNull(lock.label)

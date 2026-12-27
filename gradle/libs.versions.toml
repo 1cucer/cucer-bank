@@ -1,3 +1,4 @@
+# Every outside library and tool with its version, in one place for all parts of the project.
 [versions]
 kotlin = "2.4.21"
 compose = "1.13.0"

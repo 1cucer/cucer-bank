@@ -22,6 +22,7 @@ data class PriceChange(val label: String, val before: Cents, val now: Cents, val
  * the money goes. Only imported entries count, because everything else is a plan or a guess.
  */
 class Habits private constructor(
+    // The first and the last day that the statements cover.
     val from: LocalDate,
     val to: LocalDate,
     /** Income and bills that came every month. */
@@ -30,8 +31,10 @@ class Habits private constructor(
     val spending: Spending?,
     /** Where the money went, the largest first. */
     val payees: List<Payee>,
+    // Bills that cost something else than the time before.
     val priceChanges: List<PriceChange>,
 ) {
+    /** How many days that is, both ends included. */
     val days: Int get() = from.daysUntil(to) + 1
 
     /** The plan of [holding] with everything that was learned put in the place of what was guessed. */
@@ -118,6 +121,7 @@ class Habits private constructor(
  * and followed for as many days as [actual] has.
  */
 class Check(val start: LocalDate, val bands: List<Band>, val actual: List<Cents>) {
+    /** The day on which the forecast is graded. */
     val end: LocalDate get() = start.plus(actual.lastIndex, DateTimeUnit.DAY)
 
     /** Did the balance on the last day end up between the low and the high line? It should in 9 of 10 checks. */

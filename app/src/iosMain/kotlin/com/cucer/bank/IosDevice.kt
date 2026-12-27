@@ -1,3 +1,6 @@
+/*
+ * What an iPhone or iPad gives the app: Face ID or Touch ID, and the Files window.
+ */
 package com.cucer.bank
 
 import kotlin.coroutines.resume
@@ -70,6 +73,7 @@ internal class PickedDocuments(private val screen: () -> UIViewController) : Doc
         return show(UIDocumentPickerViewController(forExportingURLs = listOf(file), asCopy = true)) != null
     }
 
+    /** Opens the window and waits until the person chose a file or closed it, which gives null. */
     private suspend fun show(picker: UIDocumentPickerViewController): NSURL? = suspendCancellableCoroutine { result ->
         val waiting = Delegate { url -> delegate = null; if (result.isActive) result.resume(url) }
         delegate = waiting
@@ -77,12 +81,14 @@ internal class PickedDocuments(private val screen: () -> UIViewController) : Doc
         screen().presentViewController(picker, animated = true, completion = null)
     }
 
+    /** Receives the answer of the Files window and passes on the chosen file, or null. */
     private class Delegate(private val done: (NSURL?) -> Unit) : NSObject(), UIDocumentPickerDelegateProtocol {
         override fun documentPicker(controller: UIDocumentPickerViewController, didPickDocumentsAtURLs: List<*>) = done(didPickDocumentsAtURLs.firstOrNull() as? NSURL)
         override fun documentPickerWasCancelled(controller: UIDocumentPickerViewController) = done(null)
     }
 }
 
+/** Copies the content of a file from Apple's form into the one that the shared code reads. */
 @OptIn(ExperimentalForeignApi::class)
 private fun NSData.toByteArray(): ByteArray = ByteArray(length.toInt()).also { bytes ->
     if (bytes.isNotEmpty()) bytes.usePinned { memcpy(it.addressOf(0), this.bytes, length) }

@@ -10,8 +10,14 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDate
 
-/** Draws the real screens without a window and leaves the pictures in build/screenshots. */
+/**
+ * Draws the real screens without a window and leaves the pictures in build/screenshots.
+ *
+ * It checks nothing by itself except that every screen can be drawn. The pictures are for people to look at.
+ * They show invented figures only.
+ */
 class ScreenshotTest {
+    /** Draws the app at this size in pixels, after [setup] has brought it to the moment that is wanted. */
     private fun shoot(name: String, width: Int, height: Int, density: Float, tab: Tab = Tab.Simulate, setup: BankState.() -> Unit = {}) {
         val state = BankState(LocalDate(2026, 12, 26)).apply(setup)
         println("$name: ${verdict(state.outlook, state.amount, state.day, state.risk, state.betterDay)}")
@@ -28,6 +34,7 @@ class ScreenshotTest {
         }
     }
 
+    /** Brings in the invented statement and takes over what it teaches. */
     private fun BankState.learnFromTheDemo() { read(Demo.statement(today).encodeToByteArray()); acceptStatement(balance); learn() }
 
     @Test fun today() = shoot("today", 2560, 2200, 2f, Tab.Today) { commit(); commit(); addGoal(Goal("Summer in Portugal", 3000.euros, LocalDate(2027, 6, 26))) }

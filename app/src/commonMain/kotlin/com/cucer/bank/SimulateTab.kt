@@ -1,3 +1,7 @@
+/*
+ * The Simulate tab: trying a payment before making it, and trying a different income, other bills or other
+ * spending.
+ */
 package com.cucer.bank
 
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +26,9 @@ import com.cucer.bank.engine.Outlook
 import com.cucer.bank.engine.WhatIf
 import com.cucer.bank.engine.euros
 
+/** One step of the payment slider. */
 private val AmountStep = 10.euros
+/** The slider ends at 2,500 euros. A larger amount can be typed. */
 private const val AMOUNT_STEPS = 250
 
 /** Try a payment: how much, on which day, and what it does to the futures. Then make it, or do not. */
@@ -107,7 +113,9 @@ private val questions = listOf(
     "Bills go up 15%" to WhatIf(bills = 15),
     "I spend 25% less" to WhatIf(spending = -25),
 )
+/** One step of a what-if slider, in percent. */
 private const val PERCENT_STEP = 5
+/** The lowest what-if: nothing is left of it. */
 private const val LOWEST_PERCENT = -100
 private const val PERCENT_STEPS = 40 // From -100% to +100%.
 
@@ -125,6 +133,7 @@ fun WhatIfPanel(state: BankState) {
     }
     Choices(questions, questions.find { it.second == whatIf }, { it.first }, { state.tryWhatIf(it.second) })
     @Composable
+    // One slider of the what-if. It changes its own share and leaves the other two alone.
     fun percent(label: String, value: Int, set: (Int) -> WhatIf) {
         Setting(label) { BasicText(change(value), style = type.body(18.sp)) }
         StepSlider((value - LOWEST_PERCENT) / PERCENT_STEP, PERCENT_STEPS, label, change(value), {
@@ -136,6 +145,7 @@ fun WhatIfPanel(state: BankState) {
     percent("Daily spending", whatIf.spending) { whatIf.copy(spending = it) }
 
     @Composable
+    // One line of the comparison: what is measured, the plan as it is, and the plan under the what-if.
     fun row(label: String, first: String, second: String, weight: FontWeight = FontWeight.Normal) =
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(12.dp)) {
             BasicText(label, Modifier.weight(1.5f), type.body(15.sp, Palette.Muted))

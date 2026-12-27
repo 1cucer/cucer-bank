@@ -1,3 +1,6 @@
+/*
+ * Opening a bank statement and saving an export, with the errors that a file can cause turned into plain words.
+ */
 package com.cucer.bank
 
 import androidx.compose.runtime.Stable
@@ -12,6 +15,10 @@ import kotlinx.coroutines.launch
  */
 @Stable
 class Files(private val scope: CoroutineScope, private val documents: Documents) {
+    /**
+     * Lets the person choose a statement and hands it to [state], which shows what is in it before anything is
+     * booked.
+     */
     fun import(state: BankState) {
         scope.launch {
             try {
@@ -22,6 +29,7 @@ class Files(private val scope: CoroutineScope, private val documents: Documents)
         }
     }
 
+    /** Saves the history of the selected account as a CSV file, named after the account and the date. */
     fun export(state: BankState) {
         val name = "cucer-bank-${state.selected.name.lowercase().filter { it.isLetterOrDigit() }.ifEmpty { "account" }}-${state.today}.csv"
         val text = state.statementAsCsv()

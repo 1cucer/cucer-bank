@@ -1,3 +1,8 @@
+/*
+ * The controls of the app: button, slider and text field. They are drawn here and not taken from a ready-made
+ * kit, so that they look the same on every platform. Each of them works by touch, mouse and keyboard, and tells
+ * a screen reader what it is.
+ */
 package com.cucer.bank
 
 import androidx.compose.foundation.Canvas
@@ -61,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import com.cucer.bank.engine.Cents
 import kotlin.math.roundToInt
 
+/** An ordinary button. [primary] marks the main action of a group in red. */
 @Composable
 fun Pill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false, enabled: Boolean = true) =
     Chip(text, onClick, modifier, if (primary) Look.Primary else Look.Plain, enabled)
@@ -68,7 +74,12 @@ fun Pill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, prima
 /** How a button is coloured. [OnRed] sits on the red sky, where the plain door colour would look like a hole. */
 enum class Look { Plain, Primary, OnRed }
 
-/** The one button of the app. With [selected] set it becomes one choice of several, and says so to a screen reader. */
+/**
+ * The one button of the app, from which all others are made.
+ *
+ * With [selected] set it becomes one choice of several, and says so to a screen reader. [margin] is the room
+ * left and right of the text. The height is at least 48 dp, which a finger can hit safely.
+ */
 @Composable
 fun Chip(
     text: String,
@@ -84,6 +95,7 @@ fun Chip(
     val hovered by source.collectIsHoveredAsState()
     val focused by source.collectIsFocusedAsState()
     val keyboard = LocalSoftwareKeyboardController.current
+    // Pressed and hovered look alike: both say that something will happen here.
     val active = (pressed || hovered) && enabled
     val shape = RoundedCornerShape(24.dp)
     Box(
@@ -112,13 +124,22 @@ fun Chip(
     }
 }
 
-/** A slider over whole steps, for touch, mouse, arrow keys and screen readers. */
+/**
+ * A slider over the whole steps from 0 to [last], for touch, mouse, arrow keys and screen readers.
+ *
+ * [label] says what it changes and [spoken] says the current value in words, both for people who cannot see it.
+ * [onChange] is called with the new step while the finger is still moving, so the answer follows it at once.
+ */
 @Composable
 fun StepSlider(value: Int, last: Int, label: String, spoken: String, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
+    // The gestures below are set up once and live on. These two let them always see the latest value and the
+    // latest action.
     val now by rememberUpdatedState(value)
     val change by rememberUpdatedState { step: Int -> onChange(step.coerceIn(0, last)) }
+    // The step that lies under the finger. The knob stops one radius before each end, so the usable width is a
+    // little less than the whole.
     fun at(x: Float, width: Int, radius: Float) = ((x - radius) / (width - 2 * radius) * last).roundToInt()
 
     Canvas(
@@ -157,7 +178,12 @@ fun StepSlider(value: Int, last: Int, label: String, spoken: String, onChange: (
     }
 }
 
-/** A line of text to fill in, with its [label] above it and an optional [hint] while it is empty. */
+/**
+ * A line of text to fill in, with its [label] above it and an optional [hint] while it is empty.
+ *
+ * [wrong] marks the content as unclear and shows how to write an amount. [onDone] runs when the person presses
+ * the done key of the keyboard.
+ */
 @Composable
 fun Field(
     label: String,
@@ -200,6 +226,7 @@ fun Field(
     }
 }
 
+/** Longer text is cut off here. It is more than any amount or name needs. */
 private const val MAX_TYPED = 40
 
 /**
@@ -208,6 +235,8 @@ private const val MAX_TYPED = 40
  */
 @Composable
 fun MoneyField(label: String, amount: Cents?, onAmount: (Cents?) -> Unit, modifier: Modifier = Modifier, onDone: () -> Unit = {}) {
+    // The amount the way it stands in the field: without the euro sign, and with cents only when there are
+    // some.
     fun Cents?.typed() = if (this == null || this == Cents.Zero) "" else format(decimals = value % 100 != 0L).drop(1)
     var text by remember { mutableStateOf(amount.typed()) }
     val parsed = Cents.parse(text)

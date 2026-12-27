@@ -1,3 +1,6 @@
+/*
+ * The lock in front of the figures: when it closes, who may open it, and the screen that is shown meanwhile.
+ */
 package com.cucer.bank
 
 import androidx.compose.foundation.background
@@ -23,18 +26,26 @@ import kotlinx.coroutines.launch
 /**
  * Decides whether the figures may be shown.
  *
- * It keeps curious eyes out of an app on an unlocked phone. It does not encrypt anything: on phones the
- * saved figures are protected by the system, which keeps each app's storage closed to the others.
+ * It keeps curious eyes out of an app on an unlocked phone. It does not encrypt anything. What is saved is
+ * protected only by the device, which keeps each app's storage closed to the others.
  */
 @Stable
 class Lock(private val device: Device) {
+    /** What the device calls its lock, such as "Face ID". Null when it has none that the app can use. */
     val label: String? get() = device.lock?.label
 
+    /** Whether the person wants the app locked. It is saved, so that a restart does not open the app. */
     var isOn by mutableStateOf(device.lock != null && read())
         private set
+    /** Whether the figures may be shown right now. */
     var isOpen by mutableStateOf(!isOn)
         private set
+    /**
+     * True while the system asks for the owner. That question can push the app into the background, which must
+     * not count as leaving it.
+     */
     private var asking = false
+    /** True once the app has asked by itself since it was last closed. */
     private var greeted = false
 
     /** Asks the owner to show who they are. A second request while the first is open changes nothing. */
@@ -84,10 +95,16 @@ class Lock(private val device: Device) {
         }
     }
 
+    /**
+     * Whether the lock was on last time. A device that cannot say so counts as off, because it could not have
+     * saved the setting.
+     */
     private fun read(): Boolean = try { device.vault.read(NAME) == ON } catch (_: Exception) { false }
 
     private companion object {
+        /** The name under which the setting is kept. */
         const val NAME = "lock"
+        /** The text that means "locked". Any other text means that it is not. */
         const val ON = "on"
     }
 }
