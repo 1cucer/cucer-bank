@@ -12,21 +12,28 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.Key
@@ -35,23 +42,48 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.cucer.bank.engine.Cents
 import kotlin.math.roundToInt
 
 @Composable
-fun Pill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false, enabled: Boolean = true) {
+fun Pill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false, enabled: Boolean = true) =
+    Chip(text, onClick, modifier, if (primary) Look.Primary else Look.Plain, enabled)
+
+/** How a button is coloured. [OnRed] sits on the red sky, where the plain door colour would look like a hole. */
+enum class Look { Plain, Primary, OnRed }
+
+/** The one button of the app. With [selected] set it becomes one choice of several, and says so to a screen reader. */
+@Composable
+fun Chip(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    look: Look = Look.Plain,
+    enabled: Boolean = true,
+    selected: Boolean? = null,
+    margin: Dp = 20.dp,
+) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val hovered by source.collectIsHoveredAsState()
     val focused by source.collectIsFocusedAsState()
+    val keyboard = LocalSoftwareKeyboardController.current
     val active = (pressed || hovered) && enabled
     val shape = RoundedCornerShape(24.dp)
     Box(
@@ -59,18 +91,24 @@ fun Pill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, prima
             .alpha(if (enabled) 1f else 0.45f)
             .background(
                 when {
-                    primary -> if (active) Palette.RedPressed else Palette.Red
+                    look == Look.OnRed -> if (selected == true) Palette.Ground else if (active) Palette.Door else Palette.RedPressed
+                    look == Look.Primary || selected == true -> if (active) Palette.RedPressed else Palette.Red
                     else -> if (active) Palette.DoorPressed else Palette.Door
                 },
                 shape,
             )
             .border(2.dp, if (focused) Palette.Cream else Color.Transparent, shape)
-            .clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(source, indication = null, enabled = enabled, role = if (selected == null) Role.Button else Role.RadioButton) {
+                // A phone's number pad has no key to close it, and it would cover the answer to the press.
+                keyboard?.hide()
+                onClick()
+            }
+            .semantics { if (selected != null) this.selected = selected }
             .heightIn(min = 48.dp)
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = margin, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(text, style = LocalType.current.body(weight = if (primary) FontWeight.SemiBold else FontWeight.Normal))
+        BasicText(text, maxLines = 1, style = LocalType.current.body(weight = if (look == Look.Primary || selected == true) FontWeight.SemiBold else FontWeight.Normal))
     }
 }
 
@@ -117,4 +155,66 @@ fun StepSlider(value: Int, last: Int, label: String, spoken: String, onChange: (
         drawCircle(Palette.Cream, radius, Offset(x, y))
         if (focused) drawCircle(Palette.Cream, radius + 4.dp.toPx(), Offset(x, y), style = Stroke(2.dp.toPx()))
     }
+}
+
+/** A line of text to fill in, with its [label] above it and an optional [hint] while it is empty. */
+@Composable
+fun Field(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    hint: String = "",
+    keyboard: KeyboardType = KeyboardType.Text,
+    wrong: Boolean = false,
+    onDone: () -> Unit = {},
+) {
+    val type = LocalType.current
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(14.dp)
+    Column(modifier) {
+        BasicText(label, Modifier.padding(bottom = 6.dp), type.body(14.sp, Palette.Muted))
+        BasicTextField(
+            value, { onChange(it.take(MAX_TYPED)) },
+            Modifier.fillMaxWidth().semantics { contentDescription = label },
+            textStyle = type.body(18.sp),
+            singleLine = true,
+            interactionSource = source,
+            cursorBrush = SolidColor(Palette.Cream),
+            keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, keyboardType = keyboard, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions { onDone(); defaultKeyboardAction(ImeAction.Done) },
+            decorationBox = { text ->
+                val edge = if (wrong) Palette.Wrong else if (focused) Palette.Cream else Palette.Track
+                Box(
+                    Modifier.fillMaxWidth().background(Palette.Door, shape).border(if (focused || wrong) 2.dp else 1.dp, edge, shape)
+                        .heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+                    Alignment.CenterStart,
+                ) {
+                    if (value.isEmpty()) BasicText(hint, style = type.body(18.sp, Palette.Muted))
+                    text()
+                }
+            },
+        )
+        if (wrong) BasicText("Write it like 1234.56", Modifier.padding(top = 4.dp), type.body(14.sp))
+    }
+}
+
+private const val MAX_TYPED = 40
+
+/**
+ * A [Field] for money. [onAmount] gets null while the text is not a clear amount, so that a half-typed
+ * figure can never be acted on. When [amount] changes from outside, as by a slider, the text follows it.
+ */
+@Composable
+fun MoneyField(label: String, amount: Cents?, onAmount: (Cents?) -> Unit, modifier: Modifier = Modifier, onDone: () -> Unit = {}) {
+    fun Cents?.typed() = if (this == null || this == Cents.Zero) "" else format(decimals = value % 100 != 0L).drop(1)
+    var text by remember { mutableStateOf(amount.typed()) }
+    val parsed = Cents.parse(text)
+    // An empty field and a zero mean the same here, so neither is overwritten while the person types.
+    if (amount != null && amount != (parsed ?: Cents.Zero)) text = amount.typed()
+    Field(
+        label, text, { text = it; onAmount(if (it.isBlank()) Cents.Zero else Cents.parse(it)) }, modifier,
+        hint = "€0", keyboard = KeyboardType.Decimal, wrong = text.isNotBlank() && parsed == null, onDone = onDone,
+    )
 }

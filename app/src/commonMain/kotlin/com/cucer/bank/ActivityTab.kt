@@ -1,0 +1,63 @@
+package com.cucer.bank
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.cucer.bank.engine.Cents
+import com.cucer.bank.engine.Scheduled
+import kotlinx.datetime.LocalDate
+
+private const val COMING_UP_DAYS = 35
+private const val RECENT = 8
+
+/** What will happen to the selected account: a month of regular items, and every payment that was scheduled. */
+@Composable
+fun ComingUp(state: BankState) {
+    data class Item(val date: LocalDate, val label: String, val amount: Cents, val promise: Scheduled? = null)
+    val outlook = state.outlookNow
+    val monthly = (1..COMING_UP_DAYS).flatMap { day ->
+        val date = outlook.date(day)
+        state.holding.recurring.filter { it.fallsOn(date) }.map { Item(date, it.label, it.amount) }
+    }
+    val once = state.holding.scheduled.map { Item(it.date, it.label, -it.amount, it) }
+    Title("Coming up")
+    if (monthly.isEmpty() && once.isEmpty()) Small("Nothing is planned on ${state.selected.name}.", Modifier.padding(top = 10.dp))
+    for (item in (monthly + once).sortedBy { it.date }) {
+        Line(
+            item.label, "${item.date.spoken()}, ${if (item.promise == null) "every month" else "scheduled by you"}",
+            (if (item.amount > Cents.Zero) "+" else "") + item.amount.format(),
+            item.promise?.let { promise -> { Pill("Cancel payment", { state.cancel(promise) }) } },
+        )
+    }
+    Buttons { Pill("Undo", state::undo, enabled = state.canUndo) }
+}
+
+/** What has happened to the selected account, newest first. */
+@Composable
+fun History(state: BankState) {
+    var all by remember(state.selected, state.showsOwn) { mutableStateOf(false) }
+    val ledger = state.bank.ledger
+    val account = state.selected
+    // Entries from missed days can be booked after newer ones, so the dates decide and not the order of arrival.
+    val entries = ledger.entries.filter { it.from == account || it.to == account }.reversed().sortedByDescending { it.date }
+    Title("Ledger")
+    if (entries.isEmpty()) Small("Nothing has happened on ${account.name} yet.", Modifier.padding(top = 10.dp))
+    for (entry in if (all) entries else entries.take(RECENT)) {
+        val date = if (entry.date == state.today) "Today" else entry.date.spoken()
+        val comesIn = entry.to == account
+        Line(
+            entry.label, "$date, ${if (comesIn) "from ${entry.from.name}" else "to ${entry.to.name}"}",
+            if (comesIn) "+" + entry.amount.format() else (-entry.amount).format(),
+        )
+    }
+    if (entries.size > RECENT) Buttons { Pill(if (all) "Show fewer" else "Show all ${entries.size}", { all = !all }) }
+    Small(
+        "${ledger.entries.size} entries in the whole bank, and the sum of all balances is ${ledger.total()}. Money only ever moves; it never appears.",
+        Modifier.padding(top = 14.dp),
+    )
+}

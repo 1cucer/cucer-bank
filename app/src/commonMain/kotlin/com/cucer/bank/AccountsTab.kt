@@ -1,0 +1,137 @@
+package com.cucer.bank
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.cucer.bank.engine.Account
+import com.cucer.bank.engine.Cents
+import com.cucer.bank.engine.sum
+
+private const val DOORS_PER_ROW = 3
+
+/** All accounts next to each other, the balance of the selected one, and whose money is shown. */
+@Composable
+fun Accounts(state: BankState) {
+    val balances = state.bank.accounts.associateWith(state.bank::balance)
+    val most = balances.values.max()
+    Title("Accounts")
+    Small("Together ${balances.values.sum().format()}. Choose one to simulate it.", Modifier.padding(top = 6.dp))
+    for (row in balances.entries.chunked(DOORS_PER_ROW)) {
+        Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(14.dp)) {
+            for ((account, balance) in row) {
+                Doorway(account, balance, most, account == state.selected, { state.select(account) }, Modifier.weight(1f).height(190.dp))
+            }
+            repeat(DOORS_PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+    // The balance is part of the key, so that the field follows it after an undo or a transfer.
+    key(state.selected, state.showsOwn, state.balance) {
+        var target by remember { mutableStateOf<Cents?>(state.balance) }
+        fun set() { target?.let(state::setBalance) }
+        MoneyField("Balance of ${state.selected.name}", target, { target = it }, Modifier.padding(top = 22.dp), onDone = { set() })
+        Buttons {
+            Pill("Set balance", { set() }, primary = true, enabled = target != null && target != state.balance)
+            Pill("Undo", state::undo, enabled = state.canUndo)
+        }
+        Small("The difference is added to the ledger as a correction. Nothing in the history is changed.", Modifier.padding(top = 10.dp))
+    }
+    WhoseMoney(state)
+}
+
+/** An account as an arched door, filled in red as high as its share of the fullest one. */
+@Composable
+private fun Doorway(account: Account, balance: Cents, most: Cents, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val type = LocalType.current
+    val shape = RoundedCornerShape(topStart = 400.dp, topEnd = 400.dp)
+    val share = if (most > Cents.Zero) balance.value.toFloat() / most.value * 0.82f else 0f
+    // Never lower than the words, which need one plain colour behind them.
+    val level by animateFloatAsState(if (balance > Cents.Zero) share.coerceAtLeast(0.36f) else 0f, tween(600))
+    Box(
+        modifier.clip(shape).background(Palette.Door)
+            .selectable(selected, role = Role.RadioButton, onClick = onClick)
+            .border(if (selected) 3.dp else 0.dp, if (selected) Palette.Cream else Palette.Door, shape),
+        Alignment.BottomCenter,
+    ) {
+        Box(Modifier.padding(if (selected) 3.dp else 0.dp).fillMaxWidth().fillMaxHeight(level).background(Palette.Red))
+        Column(Modifier.padding(start = 6.dp, end = 6.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            BasicText(account.name, style = type.body(), maxLines = 1)
+            BasicText(type.money(balance), style = type.title(22.sp), maxLines = 1)
+        }
+    }
+}
+
+/** Switches between the invented customer and the person's own figures. Each keeps its own accounts. */
+@Composable
+private fun WhoseMoney(state: BankState) {
+    var sure by remember(state.showsOwn) { mutableStateOf(false) }
+    Title("Whose money", Modifier.padding(top = 36.dp))
+    Choices(listOf(false, true), state.showsOwn, { if (it) "My own figures" else "The demo" }, { if (it) state.showOwn() else state.showDemo() })
+    Small(
+        if (state.showsOwn) "You type every figure yourself. Nothing here is connected to a real bank account."
+        else "The demo is an invented customer. Choose “My own figures” to start with an empty account of your own.",
+        Modifier.padding(top = 10.dp),
+    )
+    Buttons {
+        if (!sure) Pill(if (state.showsOwn) "Erase my figures" else "Restart the demo", { sure = true })
+        else {
+            Pill(if (state.showsOwn) "Erase them for good" else "Restart it", { state.startOver(); sure = false }, primary = true)
+            Pill("Keep everything", { sure = false })
+        }
+    }
+}
+
+/** Moves money between two own accounts, and opens new ones. */
+@Composable
+fun MoveAndOpen(state: BankState) {
+    val others = state.bank.accounts.filter { it != state.selected }
+    if (others.isNotEmpty()) key(state.selected, state.showsOwn) {
+        var to by remember { mutableStateOf(others.first()) }
+        var amount by remember { mutableStateOf<Cents?>(Cents.Zero) }
+        val ready = amount?.let { state.canMove(state.selected, to, it) } == true
+        fun move() { amount?.let { if (state.canMove(state.selected, to, it)) { state.move(state.selected, to, it); amount = Cents.Zero } } }
+        Title("Move money")
+        Small("From ${state.selected.name} to", Modifier.padding(top = 6.dp))
+        Choices(others, to, Account::name, { to = it })
+        MoneyField("Amount", amount, { amount = it }, Modifier.padding(top = 14.dp), onDone = { move() })
+        val short = (amount ?: Cents.Zero) > state.balance
+        Buttons { Pill(if (short) "Not enough on ${state.selected.name}" else "Move to ${to.name}", { move() }, primary = true, enabled = ready) }
+    }
+    key(state.bank.accounts.size, state.showsOwn) {
+        var name by remember { mutableStateOf("") }
+        var opening by remember { mutableStateOf<Cents?>(Cents.Zero) }
+        val taken = name.isNotBlank() && !state.bank.canOpen(name)
+        val ready = state.bank.canOpen(name) && opening != null
+        fun open() { opening?.let { state.open(name, it) } }
+        Title("New account", Modifier.padding(top = if (others.isEmpty()) 0.dp else 36.dp))
+        Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(12.dp)) {
+            Field("Name", name, { name = it.take(18) }, Modifier.weight(1f), hint = "For example Savings", onDone = { open() })
+            MoneyField("Balance", opening, { opening = it }, Modifier.weight(1f), onDone = { open() })
+        }
+        Buttons { Pill(if (taken) "That name is taken" else "Open account", { open() }, primary = true, enabled = ready) }
+    }
+}

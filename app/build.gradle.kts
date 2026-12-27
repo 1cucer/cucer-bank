@@ -2,6 +2,7 @@ import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
+    alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.androidLibrary)
     alias(libs.plugins.compose)
     alias(libs.plugins.composeCompiler)
@@ -36,7 +37,10 @@ kotlin {
             implementation(libs.compose.resources)
         }
         jvmMain.dependencies { implementation(compose.desktop.currentOs) }
-        jvmTest.dependencies { implementation(kotlin("test")) }
+        jvmTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.compose.ui.test)
+        }
     }
 }
 

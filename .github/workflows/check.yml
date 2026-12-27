@@ -3,6 +3,7 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  # Rules of the engine, behaviour of the app, and the builds that run on Linux.
   test:
     runs-on: ubuntu-latest
     steps:
@@ -10,4 +11,13 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :engine:jvmTest :app:jvmTest :app:wasmJsBrowserDistribution
+      - run: ./gradlew :engine:jvmTest :app:jvmTest :app:wasmJsBrowserDistribution :androidApp:assembleDebug
+  # The iOS code compiles only on a Mac.
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew :engine:iosSimulatorArm64Test :app:linkDebugFrameworkIosSimulatorArm64

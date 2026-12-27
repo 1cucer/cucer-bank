@@ -1,5 +1,6 @@
 package com.cucer.bank
 
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -10,6 +11,6 @@ fun main() = application {
     Window(
         onCloseRequest = ::exitApplication,
         title = "Cucer Bank",
-        state = rememberWindowState(size = DpSize(960.dp, 820.dp)),
-    ) { App() }
+        state = rememberWindowState(size = DpSize(1180.dp, 900.dp)),
+    ) { App(remember { FileVault() }) }
 }

@@ -4,74 +4,128 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.ln
-import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 import kotlin.math.sqrt
 import kotlin.random.Random
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
+import kotlinx.serialization.Serializable
 
-/** How a person spends between the fixed payments. The defaults are invented for the demo, not fitted to anyone. */
-data class Spending(
-    /** Typical spend on a day, in cents. */
-    val daily: Int = 4300,
-    val weekday: Double = 0.8,
-    val weekend: Double = 1.55,
-    /** How uneven the days are (log-normal sigma). */
-    val dailySpread: Double = 0.6,
-    /** How unsure we are about the person's level: drawn once per future, so its effect grows with time. */
-    val levelSpread: Double = 0.07,
-    /** Chance per day of a surprise, such as a repair, and its cost in cents. */
-    val surpriseChance: Double = 0.009,
-    val surpriseCost: IntRange = 15_000..50_000,
-)
+/**
+ * How money leaves an account between the fixed monthly payments.
+ *
+ * [daily] is the usual spend on a day. [surprises] adds the rare large cost, such as a repair; it belongs
+ * on the account a person lives from and not on a savings account.
+ */
+@Serializable
+data class Spending(val daily: Cents = Cents.Zero, val surprises: Boolean = false) {
+    init {
+        require(daily >= Cents.Zero) { "Spending cannot be negative, got $daily" }
+    }
+
+    /** What the simulation takes out in an average month, surprises included. */
+    val perMonth: Cents get() {
+        val everyday = daily.value * (5 * WEEKDAY + 2 * WEEKEND) / 7
+        val surprise = if (surprises) Luck.SURPRISE_CHANCE * (Luck.SURPRISE_COST.first + Luck.SURPRISE_COST.last) / 2 else 0.0
+        return Cents(((everyday + surprise) * DAYS_PER_MONTH).roundToLong())
+    }
+
+    companion object {
+        /** A weekday costs a little less than the usual day, and a weekend day a good deal more. */
+        const val WEEKDAY = 0.8
+        const val WEEKEND = 1.55
+        const val DAYS_PER_MONTH = 365.25 / 12
+    }
+}
+
+/**
+ * The part of the future nobody controls, drawn once and then reused: how expensive each person's life
+ * turns out to be, how uneven the days are, and when a surprise strikes.
+ *
+ * It knows nothing about salaries, rents or balances. That has two benefits. Any two plans are compared
+ * under exactly the same luck, so the difference between them is the plan. And changing a plan needs no
+ * new random numbers, which makes a full simulation fast enough to follow a slider.
+ *
+ * The constants are invented for the demo and not fitted to anyone's real spending.
+ */
+class Luck private constructor(
+    val days: Int,
+    val count: Int,
+    /** For every future and day, the factor that multiplies the usual spend. */
+    internal val pace: DoubleArray,
+    /** For every future and day, the cost of a surprise in cents; almost always zero. */
+    internal val surprise: IntArray,
+) {
+    companion object {
+        /** How uneven the days are (log-normal sigma). */
+        private const val DAILY_SPREAD = 0.6
+
+        /** How unsure we are about a person's level: drawn once per future, so its effect grows with time. */
+        private const val LEVEL_SPREAD = 0.07
+
+        /** The chance of a surprise on any day, and the range of its cost in cents. */
+        internal const val SURPRISE_CHANCE = 0.009
+        internal val SURPRISE_COST = 15_000..50_000
+
+        /** The luck used by the app. The fixed seed makes every device show the same picture for the same plan. */
+        val Standard: Luck by lazy { draw() }
+
+        fun draw(days: Int = 150, count: Int = 2000, seed: Int = 1): Luck {
+            val random = Random(seed)
+            val pace = DoubleArray(count * (days + 1))
+            val surprise = IntArray(count * (days + 1))
+            // A log-normal's mean is exp(sigma²/2); taking it out keeps the usual spend the average one.
+            val centre = DAILY_SPREAD * DAILY_SPREAD / 2
+            for (future in 0 until count) {
+                val level = exp(LEVEL_SPREAD * random.gaussian())
+                for (day in 1..days) {
+                    val at = future * (days + 1) + day
+                    pace[at] = level * exp(DAILY_SPREAD * random.gaussian() - centre)
+                    if (random.nextDouble() < SURPRISE_CHANCE) {
+                        surprise[at] = random.nextInt(SURPRISE_COST.first, SURPRISE_COST.last + 1)
+                    }
+                }
+            }
+            return Luck(days, count, pace, surprise)
+        }
+    }
+}
 
 /**
  * [count] simulated ways the next [days] days can go, as changes from today's balance.
  *
- * They do not depend on the balance or on planned payments. Two decisions are therefore always compared
- * against the same futures, and the difference between them is the decision, not luck.
+ * They do not depend on the balance or on planned one-off payments, so trying a payment never needs a new
+ * simulation; see [Outlook].
  */
-class Walks private constructor(val today: LocalDate, val days: Int, val count: Int, private val change: IntArray) {
+class Walks private constructor(val today: LocalDate, val days: Int, val count: Int, private val change: LongArray) {
     /** Change in cents between today and [day], in one [future]. */
-    operator fun get(future: Int, day: Int): Int = change[future * (days + 1) + day]
+    operator fun get(future: Int, day: Int): Long = change[future * (days + 1) + day]
 
     companion object {
-        fun simulate(
-            today: LocalDate,
-            recurring: List<Recurring>,
-            spending: Spending = Spending(),
-            days: Int = 150,
-            count: Int = 2000,
-            seed: Int = 1,
-        ): Walks {
-            val random = Random(seed)
-            val fixed = IntArray(days + 1)
-            val pace = DoubleArray(days + 1)
+        fun simulate(today: LocalDate, recurring: List<Recurring>, spending: Spending, luck: Luck = Luck.Standard): Walks {
+            val days = luck.days
+            // What is the same in every future is worked out once per day, outside the large loop.
+            val fixed = LongArray(days + 1)
+            val usual = DoubleArray(days + 1)
             for (day in 1..days) {
                 val date = today.plus(day, DateTimeUnit.DAY)
-                fixed[day] = recurring.filter { it.fallsOn(date) }.sumOf { it.amount.value }.toInt()
+                fixed[day] = recurring.filter { it.fallsOn(date) }.sumOf { it.amount.value }
                 val weekend = date.dayOfWeek == DayOfWeek.SATURDAY || date.dayOfWeek == DayOfWeek.SUNDAY
-                pace[day] = spending.daily * if (weekend) spending.weekend else spending.weekday
+                usual[day] = spending.daily.value * if (weekend) Spending.WEEKEND else Spending.WEEKDAY
             }
-            // A log-normal's mean is exp(sigma²/2); taking it out keeps `daily` the average.
-            val centre = spending.dailySpread * spending.dailySpread / 2
-
-            val change = IntArray(count * (days + 1))
-            for (future in 0 until count) {
-                val level = exp(spending.levelSpread * random.gaussian())
-                var sum = 0
+            val change = LongArray(luck.count * (days + 1))
+            for (future in 0 until luck.count) {
+                var sum = 0L
                 for (day in 1..days) {
-                    val spent = pace[day] * level * exp(spending.dailySpread * random.gaussian() - centre)
-                    sum += fixed[day] - spent.roundToInt()
-                    if (random.nextDouble() < spending.surpriseChance) {
-                        sum -= random.nextInt(spending.surpriseCost.first, spending.surpriseCost.last + 1)
-                    }
-                    change[future * (days + 1) + day] = sum
+                    val at = future * (days + 1) + day
+                    sum += fixed[day] - (usual[day] * luck.pace[at]).roundToLong()
+                    if (spending.surprises) sum -= luck.surprise[at]
+                    change[at] = sum
                 }
             }
-            return Walks(today, days, count, change)
+            return Walks(today, days, luck.count, change)
         }
     }
 }

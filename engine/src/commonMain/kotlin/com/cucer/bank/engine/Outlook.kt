@@ -28,43 +28,43 @@ class Outlook(private val walks: Walks, balance: Cents, scheduled: List<Schedule
     val lastDay: Int = days - PAY_CYCLE
 
     private val width = days + 1
-    private val balances = IntArray(count * width)
-    private val lowBefore = IntArray(count * width)
-    private val lowFrom = IntArray(count * width)
+    private val balances = LongArray(count * width)
+    private val lowBefore = LongArray(count * width)
+    private val lowFrom = LongArray(count * width)
     private val bands: List<Band>
 
     init {
         require(lastDay > 0) { "Simulate more than $PAY_CYCLE days" }
-        val base = IntArray(width) { balance.value.toInt() }
+        val base = LongArray(width) { balance.value }
         for (payment in scheduled) {
-            for (day in today.daysUntil(payment.date).coerceAtLeast(0)..days) base[day] -= payment.amount.value.toInt()
+            for (day in today.daysUntil(payment.date).coerceAtLeast(0)..days) base[day] -= payment.amount.value
         }
         for (future in 0 until count) {
             val row = future * width
-            var low = Int.MAX_VALUE
+            var low = Long.MAX_VALUE
             for (day in 0..days) {
                 lowBefore[row + day] = low
                 balances[row + day] = base[day] + walks[future, day]
                 low = minOf(low, balances[row + day])
             }
-            low = Int.MAX_VALUE
+            low = Long.MAX_VALUE
             for (day in days downTo 0) {
                 low = minOf(low, balances[row + day])
                 lowFrom[row + day] = low
             }
         }
-        val column = IntArray(count)
+        val column = LongArray(count)
         bands = List(width) { day ->
             for (future in 0 until count) column[future] = balances[future * width + day]
             column.sort()
-            fun at(share: Double) = Cents(column[(share * (count - 1)).toInt()].toLong())
+            fun at(share: Double) = Cents(column[(share * (count - 1)).toInt()])
             Band(at(0.05), at(0.5), at(0.95))
         }
     }
 
     fun date(day: Int): LocalDate = today.plus(day, DateTimeUnit.DAY)
 
-    fun balance(future: Int, day: Int): Cents = Cents(balances[future * width + day].toLong())
+    fun balance(future: Int, day: Int): Cents = Cents(balances[future * width + day])
 
     fun band(day: Int): Band = bands[day]
 
@@ -80,8 +80,8 @@ class Outlook(private val walks: Walks, balance: Cents, scheduled: List<Schedule
 
     /** The largest payment today that leaves the risk at or under [ACCEPTED_RISK]. */
     fun freeToSpend(): Cents {
-        val lows = IntArray(count) { lowFrom[it * width] }.apply { sort() }
-        return Cents(lows[(ACCEPTED_RISK * count).toInt()].toLong().coerceAtLeast(0))
+        val lows = LongArray(count) { lowFrom[it * width] }.apply { sort() }
+        return Cents(lows[(ACCEPTED_RISK * count).toInt()].coerceAtLeast(0))
     }
 
     /** The first day on which [amount] can be paid within [ACCEPTED_RISK], or null if there is none in sight. */

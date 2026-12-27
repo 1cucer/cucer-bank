@@ -1,0 +1,139 @@
+package com.cucer.bank
+
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.runComposeUiTest
+import com.cucer.bank.engine.Cents
+import com.cucer.bank.engine.Recurring
+import com.cucer.bank.engine.euros
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.datetime.LocalDate
+
+/**
+ * The app used the way a person uses it: typing into the fields and pressing the buttons on the real
+ * screens. The other tests call the state directly and cannot see a button that does nothing.
+ */
+@OptIn(ExperimentalTestApi::class)
+class ScreensTest {
+    private val state = BankState(LocalDate(2026, 12, 26))
+
+    private fun use(tab: Tab, steps: ComposeUiTest.() -> Unit) = runComposeUiTest {
+        setContent { App(state, animate = false, first = tab) }
+        steps()
+    }
+
+    private fun ComposeUiTest.press(text: String) { onNodeWithText(text).performScrollTo().performMouseInput { click() }; waitForIdle() }
+    private fun ComposeUiTest.field(label: String) = onNode(hasContentDescription(label) and hasSetTextAction()).performScrollTo()
+
+    @Test fun addingIncomeAndABill() {
+        state.showOwn()
+        use(Tab.Balance) {
+            onNodeWithText("Add").performScrollTo().assertIsNotEnabled()
+            press("Comes in", last = true)
+            field("Name").performTextInput("Wage")
+            field("Amount").performTextInput("2.000")
+            field("Day, 1 to 31").performTextReplacement("15")
+            press("Add")
+            assertEquals(listOf(Recurring(15, "Wage", 2000.euros)), state.holding.recurring)
+
+            // The form is empty again and ready for the next one.
+            onNodeWithText("Add").performScrollTo().assertIsNotEnabled()
+            press("Goes out", last = true)
+            field("Name").performTextInput("Flat")
+            field("Amount").performTextInput("750,50")
+            press("Add")
+            assertEquals(Recurring(15, "Flat", -Cents(75050)), state.holding.recurring.last())
+        }
+    }
+
+    @Test fun changingAndRemovingAnItem() {
+        val rent = state.holding.recurring.single { it.label == "Rent" }
+        use(Tab.Balance) {
+            // The list is sorted by day, and the rent on the 1st comes first.
+            onAllNodesWithText("Change")[0].performScrollTo().performMouseInput { click() }
+            field("Amount").performTextReplacement("1200")
+            press("Save")
+            assertEquals(rent.copy(amount = -(1200.euros)), state.holding.recurring.single { it.label == "Rent" })
+            onAllNodesWithText("Remove")[0].performScrollTo().performMouseInput { click() }
+            waitForIdle()
+            assertTrue(state.holding.recurring.none { it.label == "Rent" })
+        }
+    }
+
+    @Test fun settingABalanceFollowedByUndo() = use(Tab.Accounts) {
+        val before = state.balance
+        field("Balance of Everyday").performTextReplacement("1.850,50")
+        press("Set balance")
+        assertEquals(Cents(185050), state.balance)
+        press("Undo")
+        assertEquals(before, state.balance)
+        onNode(hasSetTextAction() and hasContentDescription("Balance of Everyday") and hasText(before.format().drop(1))).assertExists()
+    }
+
+    @Test fun anUnclearAmountCannotBeUsed() = use(Tab.Accounts) {
+        field("Balance of Everyday").performTextReplacement("12.3456")
+        onNodeWithText("Set balance").performScrollTo().assertIsNotEnabled()
+        onNodeWithText("Write it like 1234.56").assertExists()
+    }
+
+    @Test fun movingMoneyAndOpeningAnAccount() = use(Tab.Accounts) {
+        field("Amount").performTextInput("200")
+        press("Move to Reserve")
+        assertEquals(6200.euros, state.bank.balance(Demo.Reserve))
+        field("Name").performTextInput("Holiday")
+        field("Balance").performTextInput("75")
+        press("Open account")
+        assertEquals("Holiday", state.selected.name)
+        assertEquals(75.euros, state.balance)
+    }
+
+    @Test fun payingWithAConfirmation() = use(Tab.Simulate) {
+        val before = state.balance
+        press("Pay €890 now")
+        assertEquals(before, state.balance)
+        press("Pay €890 anyway")
+        assertEquals(before - 890.euros, state.balance)
+        assertEquals("Camera lens", state.bank.ledger.entries.last().label)
+        onNodeWithText("Set an amount").performScrollTo().assertIsNotEnabled()
+        field("Exact amount").performTextInput("12,30")
+        onNodeWithText("Pay €12.30 now").performScrollTo().assertIsEnabled()
+    }
+
+    @Test fun askingWhatIfAndGoingBack() = use(Tab.Simulate) {
+        press("Income stops")
+        assertEquals(-100, state.whatIf.income)
+        press("Back to now")
+        assertTrue(!state.whatIf.isOn)
+    }
+
+    @Test fun cancellingAScheduledPayment() {
+        state.tryDay(state.betterDay!!)
+        state.commit()
+        assertEquals(1, state.holding.scheduled.size)
+        use(Tab.Activity) {
+            press("Cancel payment")
+            assertTrue(state.holding.scheduled.isEmpty())
+        }
+    }
+
+    /** "Comes in" and "Goes out" name both a figure under the scale and a button in the form; the button is the [last]. */
+    private fun ComposeUiTest.press(text: String, last: Boolean) {
+        val nodes = onAllNodesWithText(text)
+        nodes[if (last) nodes.fetchSemanticsNodes().lastIndex else 0].performScrollTo().performMouseInput { click() }
+        waitForIdle()
+    }
+}

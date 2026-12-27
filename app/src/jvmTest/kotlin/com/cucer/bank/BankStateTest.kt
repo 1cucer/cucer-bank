@@ -2,39 +2,194 @@ package com.cucer.bank
 
 import com.cucer.bank.engine.Cents
 import com.cucer.bank.engine.Outlook
+import com.cucer.bank.engine.Recurring
+import com.cucer.bank.engine.Spending
+import com.cucer.bank.engine.WhatIf
+import com.cucer.bank.engine.euros
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 
+/** What a person can do in the app, without drawing it. */
 class BankStateTest {
-    private val state = BankState(LocalDate(2026, 12, 26))
+    private val today = LocalDate(2026, 12, 26)
+    private val vault = Vault.InMemory()
+    private val state = BankState(today, vault)
+
+    /** The app closed and opened again on [date], with the same storage. */
+    private fun reopened(date: LocalDate = today) = BankState(date, vault)
+
+    /** Presses the button as often as a payment of this risk needs. */
+    private fun BankState.commitForSure() { commit(); if (asksToConfirm) commit() }
 
     @Test fun payingChangesNothingAboutTheFuturesItWasTriedOn() {
         val risk = state.risk
-        state.commit()
+        state.commitForSure()
         assertEquals(Cents.Zero, state.amount)
         assertEquals(risk, state.risk)
     }
 
-    @Test fun undoBringsEverythingBack() {
+    @Test fun aRiskyPaymentNeedsASecondPress() {
         val before = state.bank
         state.commit()
+        assertTrue(state.asksToConfirm)
+        assertEquals(before, state.bank)
+        state.tryDay(3)
+        assertFalse(state.asksToConfirm, "a changed payment is a new question")
+        state.tryDay(0)
+        state.commit()
+        state.commit()
+        assertEquals(before.balance(state.selected) - 890.euros, state.balance)
+    }
+
+    @Test fun aSafePaymentNeedsOnlyOne() {
+        val before = state.balance
+        state.tryAmount(100.euros, "Shoes")
+        state.commit()
+        assertEquals(before - 100.euros, state.balance)
+        assertEquals("Shoes", state.bank.ledger.entries.last().label)
+    }
+
+    @Test fun undoBringsEverythingBack() {
+        val before = state.bank
+        state.commitForSure()
         state.topUp()
-        state.undo()
+        state.setBalance(5.euros)
+        state.open("Holiday", 10.euros)
+        repeat(4) { state.undo() }
+        assertEquals(before, state.bank)
+        assertEquals(Demo.Everyday, state.selected)
+        assertFalse(state.canUndo)
+    }
+
+    @Test fun oneDragOfTheSpendingSliderIsOneUndo() {
+        val before = state.bank
+        for (euros in 40..60) state.setSpending(Spending(euros.euros, true))
         state.undo()
         assertEquals(before, state.bank)
-        assertTrue(!state.canUndo)
+        assertFalse(state.canUndo)
+    }
+
+    @Test fun undoDoesNotTurnBackTheCalendar() {
+        state.commitForSure()
+        state.turnTo(LocalDate(2027, 1, 2))
+        state.undo()
+        assertEquals(LocalDate(2027, 1, 2), state.today)
+        assertEquals("Rent", state.bank.ledger.entries.last().label)
     }
 
     @Test fun waitingForTheBetterDayMakesItFine() {
         assertTrue(state.risk > Outlook.ACCEPTED_RISK)
         state.tryDay(assertNotNull(state.betterDay))
         assertTrue(state.risk <= Outlook.ACCEPTED_RISK)
-        assertEquals(null, state.betterDay)
+        assertNull(state.betterDay)
+    }
+
+    @Test fun everyAccountHasItsOwnFutures() {
+        state.select(Demo.Reserve)
+        assertEquals(6000.euros, state.balance)
+        assertEquals(6000.euros, state.free, "nothing regular leaves Reserve")
+        assertEquals(Cents.Zero, state.amount)
+        state.putRecurring(null, Recurring(1, "Savings plan", 200.euros))
+        assertEquals(6000.euros + (200 * 5).euros, state.outlook.balance(0, 150))
+        state.select(Demo.Everyday)
+        assertEquals(Cents(26437), state.free, "a change on Reserve must not touch Everyday")
+    }
+
+    @Test fun aWhatIfIsNeverSavedOrAppliedToThePlan() {
+        val before = state.bank
+        val now = state.risk
+        state.tryWhatIf(WhatIf(income = -100))
+        assertTrue(state.risk > now)
+        assertEquals(now, state.outlookNow.risk(state.amount, state.day))
+        assertEquals(before, state.bank)
+        assertFalse(reopened().whatIf.isOn)
+    }
+
+    @Test fun changingAnItemKeepsItsPlaceAndTheOthers() {
+        val items = state.holding.recurring
+        val raise = Recurring(15, "Salary", 3900.euros)
+        state.putRecurring(items.first(), raise)
+        assertEquals(listOf(raise) + items.drop(1), state.holding.recurring)
+        state.removeRecurring(raise)
+        assertEquals(items.drop(1), state.holding.recurring)
+    }
+
+    @Test fun everythingIsStillThereAfterClosingTheApp() {
+        state.commitForSure()
+        state.open("Holiday", 75.euros)
+        val again = reopened()
+        assertEquals(state.bank, again.bank)
+        assertEquals("Holiday", again.selected.name)
+        assertNull(again.notice)
+    }
+
+    @Test fun aScheduledPaymentIsMadeWhileTheAppIsClosed() {
+        val balance = state.balance
+        state.tryDay(2)
+        state.tryAmount(100.euros, "Gift")
+        state.commitForSure()
+        val later = reopened(LocalDate(2026, 12, 28))
+        assertEquals(balance - 100.euros, later.balance)
+        assertTrue(later.holding.scheduled.isEmpty())
+    }
+
+    @Test fun ownFiguresAndTheDemoNeverTouchEachOther() {
+        val demo = state.bank
+        state.showOwn()
+        assertEquals(Cents.Zero, state.balance)
+        assertEquals(0.0, state.risk, "an empty account is at zero, not below it")
+        state.setBalance(1234.euros)
+        state.showDemo()
+        assertEquals(demo, state.bank)
+        state.startOver()
+        state.showOwn()
+        assertEquals(1234.euros, state.balance)
+        assertEquals(1234.euros, reopened().balance)
+        state.startOver()
+        assertEquals(Cents.Zero, state.balance)
+    }
+
+    @Test fun damagedFiguresAreSetAsideAndNotLost() {
+        for (damaged in listOf("not json", "{}", """{"version":99}""")) {
+            vault.write(Vault.BANK, damaged)
+            val fresh = reopened()
+            assertNotNull(fresh.notice)
+            assertEquals(Demo.Everyday, fresh.selected)
+            assertEquals(damaged, vault.read(Vault.UNREADABLE))
+        }
+    }
+
+    @Test fun aDeviceThatRefusesToSaveIsReported() {
+        val refusing = object : Vault {
+            override fun read(name: String): String? = error("no")
+            override fun write(name: String, text: String) = error("no")
+        }
+        val other = BankState(today, refusing)
+        other.commitForSure()
+        assertEquals(BankState.CANNOT_SAVE, other.notice)
+        assertTrue(other.canUndo, "the app still works")
+    }
+
+    @Test fun filesKeepTheTextAndReplaceIt() {
+        val folder = Files.createTempDirectory("vault").toFile()
+        try {
+            val files = FileVault(folder.resolve("new"))
+            assertNull(files.read("bank"))
+            files.write("bank", "one €")
+            files.write("bank", "two €")
+            assertEquals("two €", files.read("bank"))
+            assertEquals(listOf("bank.json"), folder.resolve("new").list()!!.toList())
+        } finally {
+            folder.deleteRecursively()
+        }
     }
 
     @Test fun theDemoTellsTheSameStoryOnAnyDate() {
@@ -51,5 +206,10 @@ class BankStateTest {
         assertEquals("fewer than 1", outOf100(0.0005))
         assertEquals("more than 99", outOf100(0.9995))
         assertEquals("43", outOf100(0.43))
+    }
+
+    @Test fun daysAreSpokenAsPeopleSayThem() {
+        val spoken = listOf(1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 30, 31).map { monthDay(it).substringBefore(' ') }
+        assertEquals(listOf("1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "30th", "31st"), spoken)
     }
 }

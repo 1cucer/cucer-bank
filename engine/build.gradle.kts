@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
+    alias(libs.plugins.kotlinSerialization)
 }
 
 kotlin {
@@ -10,7 +11,10 @@ kotlin {
     wasmJs { browser() }
 
     sourceSets {
-        commonMain.dependencies { api(libs.kotlinx.datetime) }
+        commonMain.dependencies {
+            api(libs.kotlinx.datetime)
+            api(libs.kotlinx.serialization.json)
+        }
         commonTest.dependencies { implementation(kotlin("test")) }
     }
 }

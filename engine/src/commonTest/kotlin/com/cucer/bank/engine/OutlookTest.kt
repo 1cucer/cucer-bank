@@ -2,6 +2,7 @@ package com.cucer.bank.engine
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -15,7 +16,9 @@ class OutlookTest {
         Recurring(1, "Rent", -(1150.euros)),
         Recurring(5, "Loan", -(240.euros)),
     )
-    private val walks = Walks.simulate(today, recurring, count = 400)
+    private val spending = Spending(43.euros, surprises = true)
+    private val luck = Luck.draw(count = 400)
+    private val walks = Walks.simulate(today, recurring, spending, luck)
     private val balance = 3000.euros
     private val outlook = Outlook(walks, balance)
 
@@ -63,17 +66,50 @@ class OutlookTest {
     }
 
     @Test fun sameSeedSameFutures() {
-        val again = Walks.simulate(today, recurring, count = 400)
-        val other = Walks.simulate(today, recurring, count = 400, seed = 2)
+        val again = Walks.simulate(today, recurring, spending, Luck.draw(count = 400))
+        val other = Walks.simulate(today, recurring, spending, Luck.draw(count = 400, seed = 2))
         assertTrue((0 until 400).all { again[it, 150] == walks[it, 150] })
         assertFalse((0 until 400).all { other[it, 150] == walks[it, 150] })
     }
 
-    @Test fun averageSpendingMatchesTheModel() {
-        val calm = Spending(weekday = 1.0, weekend = 1.0, surpriseChance = 0.0, levelSpread = 0.0)
-        val plain = Walks.simulate(today, emptyList(), calm, count = 2000)
-        val perDay = (0 until 2000).sumOf { -plain[it, 150].toDouble() } / 2000 / 150
-        assertEquals(calm.daily.toDouble(), perDay, calm.daily * 0.01)
+    @Test fun theMonthlyFigureMatchesTheSimulation() {
+        // Whole weeks, so that the share of weekend days is exact.
+        val days = 147
+        for (each in listOf(Spending(43.euros), Spending(surprises = true), spending)) {
+            val futures = Walks.simulate(today, emptyList(), each)
+            val perDay = (0 until futures.count).sumOf { -futures[it, days].toDouble() } / futures.count / days
+            val perMonth = perDay * Spending.DAYS_PER_MONTH
+            assertEquals(each.perMonth.value.toDouble(), perMonth, each.perMonth.value * 0.02, "$each")
+        }
+    }
+
+    @Test fun anAccountNobodySpendsFromHasOneFuture() {
+        val still = Walks.simulate(today, recurring, Spending(), luck)
+        assertTrue((0 until 400).all { still[it, 150] == still[0, 150] })
+    }
+
+    @Test fun aWhatIfChangesOnlyItsOwnPart() {
+        val holding = Holding(Account("Everyday", own = true), spending, recurring)
+        assertEquals(holding, WhatIf.None.applyTo(holding))
+        val changed = WhatIf(income = -100, bills = 10, spending = -50).applyTo(holding)
+        assertEquals(listOf(Recurring(1, "Rent", -(1265.euros)), Recurring(5, "Loan", -(264.euros))), changed.recurring)
+        assertEquals(Spending(Cents(2150), surprises = true), changed.spending)
+        assertFailsWith<IllegalArgumentException> { WhatIf(bills = -101) }
+    }
+
+    @Test fun aHarderLifeIsNeverSafer() {
+        val holding = Holding(Account("Everyday", own = true), spending, recurring)
+        fun risk(whatIf: WhatIf) = whatIf.applyTo(holding).let { Outlook(Walks.simulate(today, it.recurring, it.spending, luck), balance).risk() }
+        for (change in listOf<(Int) -> WhatIf>({ WhatIf(income = -it) }, { WhatIf(bills = it) }, { WhatIf(spending = it) })) {
+            val risks = (0..100 step 10).map { risk(change(it)) }
+            assertEquals(risks.sorted(), risks)
+        }
+    }
+
+    @Test fun largeAmountsDoNotOverflow() {
+        val huge = Outlook(Walks.simulate(today, listOf(Recurring(1, "Income", Cents.Largest)), Spending(), luck), Cents.Largest)
+        assertEquals(0.0, huge.risk())
+        assertEquals(Cents(Cents.Largest.value * 6), huge.balance(0, 150))
     }
 
     @Test fun monthlyPaymentsReachShortMonths() {

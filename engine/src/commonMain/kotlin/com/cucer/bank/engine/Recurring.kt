@@ -4,11 +4,14 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import kotlinx.serialization.Serializable
 
 /** Money that comes (positive) or goes (negative) every month. Day 31 means the last day of a shorter month. */
+@Serializable
 data class Recurring(val dayOfMonth: Int, val label: String, val amount: Cents) {
     init {
         require(dayOfMonth in 1..31) { "No month has a day $dayOfMonth" }
+        require(amount != Cents.Zero) { "A monthly item moves some money" }
     }
 
     fun fallsOn(date: LocalDate): Boolean = date.day == minOf(dayOfMonth, date.lastDayOfMonth())

@@ -1,0 +1,64 @@
+package com.cucer.bank
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+// The small pieces every tab is built from, so that all four look and read alike.
+
+@Composable
+fun Title(text: String, modifier: Modifier = Modifier) =
+    BasicText(text, modifier.semantics { heading() }, LocalType.current.title(30.sp))
+
+@Composable
+fun Small(text: String, modifier: Modifier = Modifier) = BasicText(text, modifier, LocalType.current.body(14.sp, Palette.Muted))
+
+/** A label on the left and its current value on the right, above a slider. */
+@Composable
+fun Setting(label: String, value: @Composable () -> Unit) =
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        BasicText(label, style = LocalType.current.body())
+        value()
+    }
+
+@Composable
+fun Buttons(content: @Composable () -> Unit) =
+    FlowRow(Modifier.padding(top = 14.dp), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(10.dp)) { content() }
+
+/** A row of buttons of which exactly one is chosen. */
+@Composable
+fun <T> Choices(options: List<T>, chosen: T?, name: (T) -> String, onChoose: (T) -> Unit) =
+    FlowRow(
+        Modifier.padding(top = 10.dp).selectableGroup(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp),
+    ) { for (option in options) Chip(name(option), { onChoose(option) }, selected = option == chosen) }
+
+/** One row of a list: what it is, a quieter note under it, the amount, and what can be done with it. */
+@Composable
+fun Line(label: String, note: String, amount: String, actions: (@Composable () -> Unit)? = null) {
+    Column(Modifier.padding(top = 11.dp)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Rule))
+        Row(Modifier.fillMaxWidth().padding(top = 11.dp), Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.weight(1f)) {
+                BasicText(label, style = LocalType.current.body())
+                Small(note)
+            }
+            BasicText(amount, style = LocalType.current.body())
+        }
+        if (actions != null) Buttons(actions)
+    }
+}

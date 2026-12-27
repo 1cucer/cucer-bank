@@ -15,6 +15,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -27,8 +28,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -36,13 +39,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cucer.bank.engine.Cents
 import com.cucer.bank.engine.Outlook
+import com.cucer.bank.engine.euros
 import kotlin.math.roundToInt
 
 /** How many of the simulated futures are drawn. The numbers always use all of them. */
 private const val SHOWN = 200
 private const val LEFT = 0.05f
-private const val RIGHT = 0.98f
-private const val HORIZON = 0.8f
+
+/** Room kept free on the right for the amounts, so that they never cover a line. */
+private val Gutter = 62.dp
+
+/** Where the horizon lies, as a share of the height, when hardly any future goes below zero. */
+private const val LOWEST_HORIZON = 0.8f
+private const val HIGHEST_HORIZON = 0.3f
+
+/** The scale never shows less than this, so that an empty account does not turn cents into mountains. */
+private val SmallestTop = 500.euros
 
 /**
  * The futures of the account. Red sky is money, the dark ground is debt, the horizon is zero.
@@ -56,7 +68,8 @@ fun Sky(state: BankState, animate: Boolean, modifier: Modifier = Modifier) {
     val type = LocalType.current
     val measurer = rememberTextMeasurer(cacheSize = 32)
     val outlook = state.outlook
-    val top = remember { (0..outlook.days).maxOf { outlook.band(it).high } }
+    // Kept while the account stays the same, so that a payment visibly lowers the lines and not the scale.
+    val top = remember(state.selected, state.showsOwn) { (0..outlook.days).maxOf { outlook.band(it).high } }
 
     val shift = remember { Animatable(state.amount.value.toFloat()) }
     val sun = remember { Animatable(state.day.toFloat()) }
@@ -67,19 +80,25 @@ fun Sky(state: BankState, animate: Boolean, modifier: Modifier = Modifier) {
     LaunchedEffect(state.amount) { shift.animateTo(state.amount.value.toFloat(), spring(stiffness = 500f)) }
     LaunchedEffect(state.day) { sun.animateTo(state.day.toFloat(), spring(stiffness = 900f)) }
 
+    val gutter = with(LocalDensity.current) { Gutter.toPx() }
     val drag by rememberUpdatedState { x: Float, width: Float ->
-        state.tryDay(((x / width - LEFT) / (RIGHT - LEFT) * outlook.days).roundToInt())
+        val left = width * LEFT
+        state.tryDay(((x - left) / (width - gutter - left) * outlook.days).roundToInt())
     }
     Canvas(
         modifier
             .clipToBounds()
-            .semantics { contentDescription = "Simulated futures of the Everyday balance. The horizon is zero." }
+            .semantics { contentDescription = "Simulated futures of the ${state.selected.name} balance. The horizon is zero." }
             .pointerInput(Unit) { detectTapGestures { drag(it.x, size.width.toFloat()) } }
             .pointerInput(Unit) {
                 detectHorizontalDragGestures { change, _ -> change.consume(); drag(change.position.x, size.width.toFloat()) }
             }
             .drawWithCache {
-                val scale = Scale(size, outlook.days, maxOf(top, (0..outlook.days).maxOf { outlook.band(it).high }))
+                val scale = Scale(
+                    size, gutter, outlook.days,
+                    top = maxOf(SmallestTop, top, (0..outlook.days).maxOf { outlook.band(it).high }),
+                    bottom = (0..outlook.days).minOf { outlook.band(it).low },
+                )
                 val futures = List(minOf(SHOWN, outlook.count)) { future -> scale.path { outlook.balance(future, it) } }
                 val middle = scale.path { outlook.band(it).middle }
                 val hair = Stroke(Stroke.HairlineWidth)
@@ -121,20 +140,30 @@ fun Sky(state: BankState, animate: Boolean, modifier: Modifier = Modifier) {
                         Brush.verticalGradient(listOf(Color.Transparent, Palette.Ground), size.height - 36.dp.toPx(), size.height),
                         Offset(0f, size.height - 36.dp.toPx()),
                     )
+                    amounts(scale, measurer, type)
                     months(outlook, scale, measurer, type)
                     val y = scale.y(outlook.band(day).middle) + fall
                     val rise = (1 - dawn.value) * (size.height - y)
-                    sun(Offset(scale.x(sun.value), minOf(y, size.height - 26.dp.toPx()) + rise))
+                    sun(Offset(scale.x(sun.value), y.coerceIn(28.dp.toPx(), size.height - 28.dp.toPx()) + rise))
                 }
             },
     ) {}
 }
 
-private class Scale(size: Size, days: Int, top: Cents) {
-    val zero = size.height * HORIZON
-    val perCent = size.height * 0.74f / top.value
+/**
+ * Turns days and money into places on the canvas. The horizon rises when the likely futures go deep below
+ * zero, so that debt gets room on the screen and is not cut off at the edge.
+ */
+private class Scale(size: Size, gutter: Float, days: Int, val top: Cents, bottom: Cents) {
+    private val depth = maxOf(-bottom.value, 0L).toFloat()
+    private val share = (top.value / (top.value + depth)).coerceIn(HIGHEST_HORIZON, LOWEST_HORIZON)
+    val zero = size.height * share
+    val perCent = minOf(
+        size.height * (share - 0.06f) / top.value,
+        if (depth > 0) size.height * (0.96f - share) / depth else Float.MAX_VALUE,
+    )
     private val left = size.width * LEFT
-    private val perDay = size.width * (RIGHT - LEFT) / days
+    private val perDay = (size.width - gutter - left) / days
     private val days = days
 
     fun x(day: Int) = x(day.toFloat())
@@ -146,20 +175,47 @@ private class Scale(size: Size, days: Int, top: Cents) {
     }
 }
 
+/** A label with its background behind it, so that no line of the chart ever runs through the letters. */
+private fun DrawScope.tag(text: TextLayoutResult, at: Offset, behind: Color) {
+    val room = Offset(4.dp.toPx(), 1.dp.toPx())
+    drawRoundRect(
+        behind, at - room, Size(text.size.width + 2 * room.x, text.size.height + 2 * room.y), CornerRadius(4.dp.toPx()),
+    )
+    drawText(text, topLeft = at)
+}
+
+/** Round amounts along the right side, above zero and below it. The step is the first of 1, 2, 5, 10, 20... that leaves room. */
+private fun DrawScope.amounts(scale: Scale, measurer: TextMeasurer, type: Type) {
+    val style = type.body(13.sp)
+    val room = 44.dp.toPx()
+    val step = generateSequence(100L) { it * 10 }.flatMap { listOf(it, it * 2, it * 5) }.first { it * scale.perCent >= room }
+    fun mark(amount: Long, behind: Color) {
+        val y = scale.y(Cents(amount))
+        val text = measurer.measure(Cents(amount).format(decimals = false), style)
+        drawLine(Palette.Cream.copy(alpha = 0.28f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+        tag(text, Offset(size.width - text.size.width - 8.dp.toPx(), y - text.size.height / 2), behind)
+    }
+    var amount = step
+    while (scale.y(Cents(amount)) > 12.dp.toPx()) { mark(amount, Palette.Red); amount += step }
+    amount = -step
+    while (scale.y(Cents(amount)) < size.height - 24.dp.toPx()) { mark(amount, Palette.Ground); amount -= step }
+}
+
+/** The horizon's own names: "€0" where it starts, then the first letters of each month on its first day. */
 private fun DrawScope.months(outlook: Outlook, scale: Scale, measurer: TextMeasurer, type: Type) {
     val style = type.body(14.sp)
-    val y = scale.zero + 5.dp.toPx()
-    val zero = measurer.measure("Zero", style)
-    drawText(zero, topLeft = Offset(scale.x(0), y))
+    val y = scale.zero + 7.dp.toPx()
+    val zero = measurer.measure("€0", style)
+    tag(zero, Offset(scale.x(0), y), Palette.Ground)
     var free = scale.x(0) + zero.size.width + 10.dp.toPx()
     for (day in 1..outlook.days) {
         val date = outlook.date(day)
         if (date.day != 1) continue
         val label = measurer.measure(date.spoken().substringAfter(' ').take(3), style)
         val x = scale.x(day)
-        if (x < free || x + label.size.width + 12.dp.toPx() > size.width) continue
+        if (x < free) continue
         drawLine(Palette.Cream, Offset(x, scale.zero), Offset(x, scale.zero + 8.dp.toPx()), 1.dp.toPx())
-        drawText(label, topLeft = Offset(x + 5.dp.toPx(), y))
+        tag(label, Offset(x + 5.dp.toPx(), y), Palette.Ground)
         free = x + label.size.width + 16.dp.toPx()
     }
 }

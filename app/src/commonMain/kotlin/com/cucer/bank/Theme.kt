@@ -21,14 +21,16 @@ import com.cucer.bank.resources.italiana
 import org.jetbrains.compose.resources.Font
 
 object Palette {
-    val Red = Color(0xFFE71419)
-    val RedPressed = Color(0xFFC40F13)
+    // As bright as it can be while cream text on it keeps the 4.5:1 contrast that small text needs.
+    val Red = Color(0xFFDB1217)
+    val RedPressed = Color(0xFFB80E12)
     val Ground = Color(0xFF1A0B09)
     val Door = Color(0xFF2B1511)
     val DoorPressed = Color(0xFF40211B)
     val Rule = Color(0xFF3C221C)
     val Track = Color(0xFF5A332B)
     val Cream = Color(0xFFFFF1E8)
+    val Wrong = Color(0xFFFF8A7A)
     val Muted = Color(0xFFD9B9AE)
     // The futures: one that stays above zero, one that does not, and the part of it that is under the ground.
     val Hope = Color(0x73FFF1E8)
