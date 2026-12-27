@@ -38,6 +38,19 @@ class LockTest {
         assertFalse(lock.isOpen, "leaving the app locks it again")
     }
 
+    @Test fun theAppAsksByItselfOnlyOnceEachTimeItWasLeft() = runBlocking {
+        turnedOn()
+        answer = ScreenLock.Answer.No
+        val lock = started()
+        val before = asked
+        repeat(3) { lock.greet() }
+        assertEquals(before + 1, asked)
+        lock.close()
+        lock.greet()
+        assertEquals(before + 2, asked)
+        assertFalse(lock.isOpen)
+    }
+
     @Test fun aStrangerCannotChangeTheLock() = runBlocking {
         val lock = turnedOn()
         answer = ScreenLock.Answer.No

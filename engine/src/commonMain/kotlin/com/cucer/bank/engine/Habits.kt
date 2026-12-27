@@ -78,12 +78,16 @@ class Habits private constructor(
         private fun String.familiar(): String = withoutNumbers().lowercase()
         private fun String.withoutNumbers(): String = split(' ').filter { word -> word.none(Char::isDigit) }.joinToString(" ").ifBlank { this }
 
-        /** At least three payments, about a month apart, of about the same size, and not ended yet. */
+        /**
+         * Payments about a month apart, of about the same size, and not ended yet. Three of them are enough.
+         * Two are enough only when they are nearly equal, as a rent is; two dinners a month apart are not a plan.
+         */
         private fun isMonthly(entries: List<Entry>, to: LocalDate): Boolean {
-            if (entries.size < 3 || entries.last().date.daysUntil(to) > 40) return false
+            if (entries.size < 2 || entries.last().date.daysUntil(to) > 40) return false
             if (entries.zipWithNext().any { (one, next) -> one.date.daysUntil(next.date) !in 24..38 }) return false
             val middle = entries.map { it.amount.value }.sorted()[entries.size / 2]
-            return entries.all { it.amount.value in (middle * 6 / 10)..(middle * 16 / 10) }
+            val (least, most) = if (entries.size == 2) 95 to 105 else 60 to 160
+            return entries.all { it.amount.value * 100 in (middle * least)..(middle * most) }
         }
 
         /**
@@ -122,6 +126,9 @@ class Check(val start: LocalDate, val bands: List<Band>, val actual: List<Cents>
     companion object {
         /** How far each forecast looks ahead. A month contains every bill and one salary. */
         const val DAYS = 30
+
+        /** Three months of history before the first forecast, so that every monthly bill was seen three times. */
+        private const val KNOWN_DAYS = 92
         private const val EVERY = 7
         private const val MOST = 26
 
@@ -137,7 +144,7 @@ class Check(val start: LocalDate, val bands: List<Band>, val actual: List<Cents>
             val last = seen.maxOf { it.date }
             val changes = seen.groupBy { it.date }.mapValues { (_, entries) -> entries.map { it.changeOf(account) }.sum() }
             val starts = generateSequence(last.minus(DAYS)) { it.minus(EVERY) }
-                .takeWhile { first.daysUntil(it) + 1 >= Habits.ENOUGH_DAYS }.take(MOST).toList().reversed()
+                .takeWhile { first.daysUntil(it) + 1 >= KNOWN_DAYS }.take(MOST).toList().reversed()
             return starts.mapNotNull { start ->
                 val habits = Habits.learn(account, ledger, until = start) ?: return@mapNotNull null
                 val spending = habits.spending ?: return@mapNotNull null

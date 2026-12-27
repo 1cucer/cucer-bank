@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.launch
 
 /**
@@ -34,6 +35,7 @@ class Lock(private val device: Device) {
     var isOpen by mutableStateOf(!isOn)
         private set
     private var asking = false
+    private var greeted = false
 
     /** Asks the owner to show who they are. A second request while the first is open changes nothing. */
     suspend fun open() {
@@ -49,8 +51,22 @@ class Lock(private val device: Device) {
         }
     }
 
+    /**
+     * Asks by itself, but only once after each [close]. The question of the system covers the app for a moment,
+     * so somebody who says no returns to the app, and would otherwise be asked again without end.
+     */
+    suspend fun greet() {
+        if (greeted) return
+        greeted = true
+        open()
+    }
+
     /** Hides the figures again. Called when the app leaves the screen. */
-    fun close() { if (isOn && !asking) isOpen = false }
+    fun close() {
+        if (!isOn || asking) return
+        isOpen = false
+        greeted = false
+    }
 
     /** Turns the lock on or off. Both need the owner, or a stranger could lock them out or let others in. */
     suspend fun turn(on: Boolean) {
@@ -93,7 +109,8 @@ fun LockSetting(lock: Lock) {
 fun LockedScreen(lock: Lock) {
     val scope = rememberCoroutineScope()
     val type = LocalType.current
-    LaunchedEffect(lock) { lock.open() }
+    // Not before the app is in front again: a question asked in the background is never seen.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { lock.greet() } }
     Column(Modifier.fillMaxSize().background(Palette.Red).padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
         BasicText("Cucer Bank", style = type.title(44.sp))
         BasicText("Locked", Modifier.padding(top = 8.dp, bottom = 24.dp), type.body())

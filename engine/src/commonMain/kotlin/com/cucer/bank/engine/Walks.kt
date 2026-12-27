@@ -62,9 +62,12 @@ data class Rhythm(val weekdays: List<Long>, val weekends: List<Long>) {
     /**
      * How far the true average may lie from the observed one, as a share of it (the relative standard error).
      * A person seen for two months is less certain than one seen for a year, and the futures spread accordingly.
+     *
+     * The dearest day so far is hardly the dearest there will ever be. So one day twice as dear is imagined
+     * among the others, here only and not in the average: it makes the forecast wider, not gloomier.
      */
     val doubt: Double get() {
-        val days = weekdays + weekends
+        val days = weekdays + weekends + 2 * maxOf(weekdays.last(), weekends.last())
         val mean = days.average()
         val variance = days.sumOf { (it - mean) * (it - mean) } / days.size
         return sqrt(variance / days.size) / average

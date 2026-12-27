@@ -108,11 +108,36 @@ class HabitsTest {
     @Test fun forecastsHoldAboutAsOftenAsTheyClaim() {
         val checks = Check.all(everyday, bank.import(everyday, year, 1000.euros).ledger)
         assertEquals(26, checks.size)
-        assertTrue(checks.count { it.held } in 20..26, "${checks.count { it.held }} of ${checks.size}")
+        assertTrue(checks.count { it.held } >= checks.size * 0.75, "${checks.count { it.held }} of ${checks.size}")
         val last = checks.last()
         assertEquals(31, last.bands.size)
         assertEquals(31, last.actual.size)
         assertEquals(last.actual.first(), last.bands.first().middle, "both start from the same balance")
+    }
+
+    /** One person proves little, so forty different ones are graded. The promise is 90 in 100. */
+    @Test fun theClaimHoldsAcrossManyPeople() {
+        val checks = (1..40).flatMap { seed ->
+            val random = Random(seed)
+            val often = random.nextInt(2, 9)
+            val dearest = random.nextInt(2000, 9000)
+            val lines = (0..300).map { start.plus(it, DateTimeUnit.DAY) }.flatMap { date ->
+                listOfNotNull(
+                    StatementLine(date, "Work", 2600.euros).takeIf { date.day == 27 },
+                    StatementLine(date, "Rent", -(800.euros)).takeIf { date.day == 1 },
+                    StatementLine(date, "Shop", Cents(-random.nextLong(300, dearest.toLong()))).takeIf { random.nextInt(10) < often },
+                    StatementLine(date, "Repair", Cents(-random.nextLong(8000, 30000))).takeIf { random.nextInt(90) == 0 },
+                )
+            }
+            Check.all(everyday, bank.import(everyday, lines, 1000.euros).ledger)
+        }
+        val share = checks.count { it.held } / checks.size.toDouble()
+        assertTrue(share in 0.86..0.94, "$share of ${checks.size}")
+    }
+
+    @Test fun twoEqualPaymentsAreAPlanAndTwoDinnersAreNot() {
+        val lines = listOf(StatementLine(day(1, 1), "Rent", -(900.euros)), StatementLine(day(2, 1), "Rent", -(900.euros)), StatementLine(day(1, 5), "Osteria", -(40.euros)), StatementLine(day(2, 6), "Osteria", -(55.euros)))
+        assertEquals(listOf("Rent"), assertNotNull(Habits.learn(everyday, bank.import(everyday, lines, 0.euros).ledger)).monthly.map { it.label })
     }
 
     @Test fun aForecastKnowsNothingOfWhatCameAfterIt() {

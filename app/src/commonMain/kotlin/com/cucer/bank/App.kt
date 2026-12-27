@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicText
@@ -88,7 +89,7 @@ fun App(state: BankState, animate: Boolean = true, first: Tab = Tab.Today, files
                 ) {
                     Page { Header(state, wide) }
                 }
-                Sky(state, animate, Modifier.fillMaxWidth().height(skyHeight))
+                Sky(state, trying = tab == Tab.Simulate, animate, Modifier.fillMaxWidth().height(skyHeight))
                 Page {
                     Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(6.dp)) {
                         for (each in Tab.entries) {
@@ -108,6 +109,8 @@ fun App(state: BankState, animate: Boolean = true, first: Tab = Tab.Today, files
                     Footer(state)
                 }
             }
+            // Keeps the clock of a phone readable when the page scrolls under it.
+            Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.safeDrawing).background(Palette.Red))
         }
     }
 }

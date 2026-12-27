@@ -57,31 +57,37 @@ private const val HIGHEST_HORIZON = 0.3f
 private val SmallestTop = 500.euros
 
 /**
- * The futures of the account. Red sky is money, the dark ground is debt, the horizon is zero.
+ * The futures of the account, with the payment that is being tried when [trying], and as the plan stands
+ * when not: beside a warning or a goal, a payment tried on another tab would tell a different story.
+ *
+ * Red sky is money, the dark ground is debt, the horizon is zero.
  *
  * A payment shifts everything after its day straight down. So each future is turned into a path once,
  * and is then drawn in two halves: as it is before the day, and moved down after it. Dragging the sun
  * or the amount never rebuilds a path.
  */
 @Composable
-fun Sky(state: BankState, animate: Boolean, modifier: Modifier = Modifier) {
+fun Sky(state: BankState, trying: Boolean, animate: Boolean, modifier: Modifier = Modifier) {
     val type = LocalType.current
     val measurer = rememberTextMeasurer(cacheSize = 32)
-    val outlook = state.outlook
+    val outlook = if (trying) state.outlook else state.outlookNow
+    val amount = if (trying) state.firstPart else Cents.Zero
+    val day = if (trying) state.day else 0
     // Kept while the account stays the same, so that a payment visibly lowers the lines and not the scale.
     val top = remember(state.selected, state.showsOwn) { (0..outlook.days).maxOf { outlook.band(it).high } }
 
-    val shift = remember { Animatable(state.firstPart.value.toFloat()) }
-    val sun = remember { Animatable(state.day.toFloat()) }
+    val shift = remember { Animatable(amount.value.toFloat()) }
+    val sun = remember { Animatable(day.toFloat()) }
     val dawn = remember { Animatable(if (animate) 0f else 1f) }
     LaunchedEffect(Unit) { dawn.animateTo(1f, tween(1400, easing = FastOutSlowInEasing)) }
     // Once a payment is made it is part of the futures, so the trial shift must go away in the same frame.
-    LaunchedEffect(state.bank) { shift.snapTo(state.firstPart.value.toFloat()) }
-    LaunchedEffect(state.firstPart) { shift.animateTo(state.firstPart.value.toFloat(), spring(stiffness = 500f)) }
-    LaunchedEffect(state.day) { sun.animateTo(state.day.toFloat(), spring(stiffness = 900f)) }
+    LaunchedEffect(state.bank, trying) { shift.snapTo(amount.value.toFloat()) }
+    LaunchedEffect(amount) { shift.animateTo(amount.value.toFloat(), spring(stiffness = 500f)) }
+    LaunchedEffect(day) { sun.animateTo(day.toFloat(), spring(stiffness = 900f)) }
 
     val gutter = with(LocalDensity.current) { Gutter.toPx() }
     val drag by rememberUpdatedState { x: Float, width: Float ->
+        if (!trying) return@rememberUpdatedState
         val left = width * LEFT
         state.tryDay(((x - left) / (width - gutter - left) * outlook.days).roundToInt())
     }
@@ -144,7 +150,7 @@ fun Sky(state: BankState, animate: Boolean, modifier: Modifier = Modifier) {
                     months(outlook, scale, measurer, type)
                     val y = scale.y(outlook.band(day).middle) + fall
                     val rise = (1 - dawn.value) * (size.height - y)
-                    sun(Offset(scale.x(sun.value), y.coerceIn(28.dp.toPx(), size.height - 28.dp.toPx()) + rise))
+                    sun(Offset(scale.x(sun.value), y.coerceIn(28.dp.toPx(), size.height - 28.dp.toPx()) + rise), trying)
                 }
             },
     ) {}
@@ -220,8 +226,10 @@ private fun DrawScope.months(outlook: Outlook, scale: Scale, measurer: TextMeasu
     }
 }
 
-private fun DrawScope.sun(centre: Offset) {
+/** The sun stands on the day of the payment. Its arrows appear only where it can be [dragged]. */
+private fun DrawScope.sun(centre: Offset, dragged: Boolean) {
     drawCircle(Palette.Cream, (size.width * 0.03f).coerceIn(18.dp.toPx(), 28.dp.toPx()), centre)
+    if (!dragged) return
     val stroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
     for (side in listOf(-1, 1)) {
         val arrow = Path().apply {
