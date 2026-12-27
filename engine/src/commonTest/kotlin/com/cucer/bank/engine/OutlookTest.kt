@@ -1,0 +1,86 @@
+package com.cucer.bank.engine
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.datetime.LocalDate
+
+class OutlookTest {
+    private val today = LocalDate(2026, 12, 26)
+    private val recurring = listOf(
+        Recurring(15, "Salary", 3400.euros),
+        Recurring(1, "Rent", -(1150.euros)),
+        Recurring(5, "Loan", -(240.euros)),
+    )
+    private val walks = Walks.simulate(today, recurring, count = 400)
+    private val balance = 3000.euros
+    private val outlook = Outlook(walks, balance)
+
+    /** The definition, spelled out: walk every day of every future. */
+    private fun slowRisk(amount: Cents, day: Int): Double = (0 until walks.count).count { future ->
+        (0..walks.days).any { balance.value + walks[future, it] - (if (it >= day) amount.value else 0) < 0 }
+    } / walks.count.toDouble()
+
+    @Test fun shortcutAgreesWithTheDefinition() {
+        for (day in listOf(0, 1, 20, 21, 80, outlook.lastDay)) {
+            for (euros in listOf(0, 300, 900, 2000, 5000)) {
+                assertEquals(slowRisk(euros.euros, day), outlook.risk(euros.euros, day), "€$euros on day $day")
+            }
+        }
+    }
+
+    @Test fun aScheduledPaymentEqualsTryingIt() {
+        val amount = 700.euros
+        val scheduled = Outlook(walks, balance, listOf(Scheduled(outlook.date(40), "Lens", amount)))
+        assertEquals(outlook.risk(amount, 40), scheduled.risk())
+        assertEquals(outlook.balance(7, 39), scheduled.balance(7, 39))
+        assertEquals(outlook.balance(7, 40) - amount, scheduled.balance(7, 40))
+    }
+
+    @Test fun payingMoreIsNeverSafer() {
+        val risks = (0..3000 step 100).map { outlook.risk(it.euros, 10) }
+        assertEquals(risks.sorted(), risks)
+    }
+
+    @Test fun freeToSpendIsTheExactEdge() {
+        val free = outlook.freeToSpend()
+        assertTrue(free > Cents.Zero)
+        assertTrue(outlook.risk(free) <= Outlook.ACCEPTED_RISK)
+        assertTrue(outlook.risk(free + Cents(1)) > Outlook.ACCEPTED_RISK)
+        assertEquals(Cents.Zero, Outlook(walks, Cents.Zero).freeToSpend())
+    }
+
+    @Test fun firstGoodDayIsGoodAndFirst() {
+        val amount = outlook.freeToSpend() + 200.euros
+        val day = assertNotNull(outlook.firstGoodDay(amount))
+        assertTrue(day > 0)
+        assertTrue(outlook.risk(amount, day) <= Outlook.ACCEPTED_RISK)
+        assertTrue((0 until day).all { outlook.risk(amount, it) > Outlook.ACCEPTED_RISK })
+        assertNull(outlook.firstGoodDay(100_000.euros))
+    }
+
+    @Test fun sameSeedSameFutures() {
+        val again = Walks.simulate(today, recurring, count = 400)
+        val other = Walks.simulate(today, recurring, count = 400, seed = 2)
+        assertTrue((0 until 400).all { again[it, 150] == walks[it, 150] })
+        assertFalse((0 until 400).all { other[it, 150] == walks[it, 150] })
+    }
+
+    @Test fun averageSpendingMatchesTheModel() {
+        val calm = Spending(weekday = 1.0, weekend = 1.0, surpriseChance = 0.0, levelSpread = 0.0)
+        val plain = Walks.simulate(today, emptyList(), calm, count = 2000)
+        val perDay = (0 until 2000).sumOf { -plain[it, 150].toDouble() } / 2000 / 150
+        assertEquals(calm.daily.toDouble(), perDay, calm.daily * 0.01)
+    }
+
+    @Test fun monthlyPaymentsReachShortMonths() {
+        val last = Recurring(31, "Rent", -(1.euros))
+        assertTrue(last.fallsOn(LocalDate(2027, 2, 28)))
+        assertFalse(last.fallsOn(LocalDate(2028, 2, 28)))
+        assertTrue(last.fallsOn(LocalDate(2028, 2, 29)))
+        assertFalse(last.fallsOn(LocalDate(2027, 1, 30)))
+    }
+}

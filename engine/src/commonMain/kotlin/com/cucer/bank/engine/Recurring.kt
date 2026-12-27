@@ -1,0 +1,18 @@
+package com.cucer.bank.engine
+
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+
+/** Money that comes (positive) or goes (negative) every month. Day 31 means the last day of a shorter month. */
+data class Recurring(val dayOfMonth: Int, val label: String, val amount: Cents) {
+    init {
+        require(dayOfMonth in 1..31) { "No month has a day $dayOfMonth" }
+    }
+
+    fun fallsOn(date: LocalDate): Boolean = date.day == minOf(dayOfMonth, date.lastDayOfMonth())
+}
+
+private fun LocalDate.lastDayOfMonth(): Int =
+    LocalDate(year, month, 1).plus(1, DateTimeUnit.MONTH).minus(1, DateTimeUnit.DAY).day
