@@ -9,6 +9,7 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.number
 import kotlinx.datetime.plus
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /**
  * Money that comes (positive) or goes (negative) again and again: every month, or every 3, 6 or 12 months.
@@ -18,7 +19,18 @@ import kotlinx.serialization.Serializable
  * and once in February is also paid in May, August and November.
  */
 @Serializable
-data class Recurring(val dayOfMonth: Int, val label: String, val amount: Cents, val every: Int = 1, val month: Int = 1) {
+data class Recurring(
+    val dayOfMonth: Int,
+    val label: String,
+    val amount: Cents,
+    val every: Int = 1,
+    val month: Int = 1,
+    /**
+     * Before this day the money does not move, because the bank already booked this turn ahead of time. The bank works
+     * it out from the ledger whenever it is asked for a forecast, so it is never saved.
+     */
+    @Transient val notBefore: LocalDate? = null,
+) {
     init {
         require(dayOfMonth in 1..31) { "No month has a day $dayOfMonth" }
         require(amount != Cents.Zero) { "A regular item moves some money" }
@@ -28,9 +40,9 @@ data class Recurring(val dayOfMonth: Int, val label: String, val amount: Cents, 
 
     /** Whether the money moves on [date]. */
     fun fallsOn(date: LocalDate): Boolean =
-        date.day == minOf(dayOfMonth, date.lastDayOfMonth()) && (date.month.number - month) % every == 0
+        date.day == minOf(dayOfMonth, date.lastDayOfMonth()) && (date.month.number - month) % every == 0 && (notBefore == null || date >= notBefore)
 
-    /** The first day after [date] on which the money moves. It is never more than a year away. */
+    /** The first day after [date] on which the money moves. It is a year away at most, or two when a yearly item came early. */
     fun next(date: LocalDate): LocalDate = generateSequence(date.plus(1, DateTimeUnit.DAY)) { it.plus(1, DateTimeUnit.DAY) }.first(::fallsOn)
 
     companion object {

@@ -48,6 +48,8 @@ class Lock(private val device: Device) {
     /** True once the app has asked by itself since it was last closed. */
     private var greeted = false
 
+    init { device.lock?.cover(isOn) }
+
     /** Asks the owner to show who they are. A second request while the first is open changes nothing. */
     suspend fun open() {
         val lock = device.lock ?: return
@@ -88,6 +90,7 @@ class Lock(private val device: Device) {
             if (lock.ask() != ScreenLock.Answer.Yes) return
             device.vault.write(NAME, if (on) ON else "off")
             isOn = on
+            lock.cover(on)
         } catch (_: Exception) {
             // The device refused to save, so the lock stays as it was.
         } finally {

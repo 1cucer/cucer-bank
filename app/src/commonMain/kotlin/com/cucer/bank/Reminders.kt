@@ -9,6 +9,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.cucer.bank.engine.Cents
+import com.cucer.bank.engine.Danger
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -35,19 +37,27 @@ private const val WEEKS_AHEAD = 3
 /** So many days before money may run out, there is still time to do something. */
 private const val WARNING_DAYS = 3
 
-/** What is worth a notification as the figures stand. Only the person's own figures are, never the demo. */
+/** So many accounts can be warned about at once. With the questions this stays below what a phone keeps ready. */
+private const val MOST_WARNINGS = 5
+
+/**
+ * What is worth a notification as the figures stand. All of the person's own accounts are looked at, whichever is open
+ * and even while the demo is shown. The demo itself never sends any.
+ */
 fun notesFor(state: BankState): List<Note> {
-    if (!state.showsOwn || state.needsFigures) return emptyList()
-    val tomorrow = state.today.plus(1, DateTimeUnit.DAY)
-    val checked = state.holding.checkedOn ?: state.today
+    val bank = state.ownBank ?: return emptyList()
+    if (bank.isEmpty) return emptyList()
+    val tomorrow = bank.asOf.plus(1, DateTimeUnit.DAY)
+    // The balance that needs a look is one that daily spending moves. Savings stay what they are.
+    val checked = bank.holdings.filter { it.spending.daily > Cents.Zero }.mapNotNull { it.checkedOn }.minOrNull()
+        ?: bank.holdings.mapNotNull { it.checkedOn }.maxOrNull() ?: bank.asOf
     val questions = (1..WEEKS_AHEAD).map { week ->
         Note(maxOf(tomorrow, checked.plus(week * BankState.CHECK_AFTER_DAYS, DateTimeUnit.DAY)), say("Is your balance still right?"), say("One look at your bank keeps the forecast honest."))
     }.distinctBy { it.on }
-    val warning = state.danger?.let { danger ->
-        val date = state.outlookNow.date(danger.day)
-        Note(maxOf(tomorrow, date.plus(-WARNING_DAYS, DateTimeUnit.DAY)), say("{0} may run low", state.selected.name), say("It could happen around {0}. The app shows what would help.", date.spoken()))
+    val warnings = bank.accounts.mapNotNull { account -> Danger.of(bank, account)?.let { account to bank.asOf.plus(it.day, DateTimeUnit.DAY) } }.map { (account, date) ->
+        Note(maxOf(tomorrow, date.plus(-WARNING_DAYS, DateTimeUnit.DAY)), say("{0} may run low", account.name), say("It could happen around {0}. The app shows what would help.", date.spoken()))
     }
-    return (questions + listOfNotNull(warning)).sortedBy { it.on }
+    return (questions + warnings.sortedBy { it.on }.take(MOST_WARNINGS)).sortedBy { it.on }
 }
 
 /** The setting for notifications, and the plan behind it. */

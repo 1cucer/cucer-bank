@@ -5,6 +5,8 @@
  */
 package com.cucer.bank
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -259,18 +261,39 @@ private const val MAX_TYPED = 40
 /**
  * A [Field] for money. [onAmount] gets null while the text is not a clear amount, so that a half-typed
  * figure can never be acted on. When [amount] changes from outside, as by a slider, the text follows it.
+ *
+ * A balance [canBeOverdrawn]. The number keyboard of a phone has no minus, so a button beside the field sets it.
  */
 @Composable
-fun MoneyField(label: String, amount: Cents?, onAmount: (Cents?) -> Unit, modifier: Modifier = Modifier, onDone: () -> Unit = {}) {
+fun MoneyField(label: String, amount: Cents?, onAmount: (Cents?) -> Unit, modifier: Modifier = Modifier, canBeOverdrawn: Boolean = false, onDone: () -> Unit = {}) {
     // The amount the way it stands in the field: without the euro sign, and with cents only when there are
     // some.
-    fun Cents?.typed() = if (this == null || this == Cents.Zero) "" else format(decimals = value % 100 != 0L).drop(1)
+    fun Cents?.typed() = if (this == null || this == Cents.Zero) ""
+        else if (this < Cents.Zero) "-" + (-this).format(decimals = value % 100 != 0L).drop(1) else format(decimals = value % 100 != 0L).drop(1)
+    fun read(text: String): Cents? {
+        val plain = text.trim()
+        return if (canBeOverdrawn && plain.firstOrNull() in MINUS) Cents.parse(plain.drop(1))?.let { -it } else Cents.parse(plain)
+    }
     var text by remember { mutableStateOf(amount.typed()) }
-    val parsed = Cents.parse(text)
+    val parsed = read(text)
     // An empty field and a zero mean the same here, so neither is overwritten while the person types.
     if (amount != null && amount != (parsed ?: Cents.Zero)) text = amount.typed()
-    Field(
-        label, text, { text = it; onAmount(if (it.isBlank()) Cents.Zero else Cents.parse(it)) }, modifier,
-        hint = "€0", keyboard = KeyboardType.Decimal, wrong = text.isNotBlank() && parsed == null, onDone = onDone,
-    )
+    fun type(typed: String) { text = typed; onAmount(if (typed.isBlank()) Cents.Zero else read(typed)) }
+    val field = @Composable { space: Modifier ->
+        Field(
+            label, text, ::type, space,
+            hint = "€0", keyboard = KeyboardType.Decimal, onDone = onDone,
+            // A minus alone is not wrong yet, only unfinished.
+            wrong = text.isNotBlank() && parsed == null && !(canBeOverdrawn && text.trim().singleOrNull() in MINUS),
+        )
+    }
+    if (!canBeOverdrawn) field(modifier)
+    else Row(modifier, Arrangement.spacedBy(8.dp), Alignment.Bottom) {
+        field(Modifier.weight(1f))
+        val means = say("Switch between plus and minus")
+        Chip("±", { type(if (text.trim().firstOrNull() in MINUS) text.trim().drop(1) else "-" + text.trim()) }, Modifier.semantics { contentDescription = means }, margin = 16.dp)
+    }
 }
+
+/** The minus of a keyboard, and the longer one that banks and this app print. */
+private val MINUS = setOf('-', '−')

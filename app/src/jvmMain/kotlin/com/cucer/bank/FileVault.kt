@@ -22,6 +22,8 @@ class FileVault(private val folder: File = appFolder()) : Vault {
         Files.move(fresh.toPath(), file(name).toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
     }
 
+    override fun remove(name: String) { Files.deleteIfExists(file(name).toPath()) }
+
     /** The file that belongs to a name. */
     private fun file(name: String) = File(folder, "$name.json")
 }

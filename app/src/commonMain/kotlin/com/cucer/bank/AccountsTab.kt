@@ -59,7 +59,7 @@ fun Accounts(state: BankState) {
     key(state.selected, state.showsOwn, state.balance) {
         var target by remember { mutableStateOf<Cents?>(state.balance) }
         fun set() { target?.let(state::setBalance) }
-        MoneyField(say("Balance of {0}", state.selected.name), target, { target = it }, Modifier.padding(top = 22.dp), onDone = { set() })
+        MoneyField(say("Balance of {0}", state.selected.name), target, { target = it }, Modifier.padding(top = 22.dp), canBeOverdrawn = true, onDone = { set() })
         Buttons {
             Pill(say("Set balance"), { set() }, primary = true, enabled = target != null && target != state.balance)
             Pill(say("Undo"), state::undo, enabled = state.canUndo)
@@ -154,7 +154,7 @@ fun MoveAndOpen(state: BankState) {
         Title(say("New account"), Modifier.padding(top = if (others.isEmpty()) 0.dp else 36.dp))
         Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(12.dp)) {
             Field(say("Name"), name, { name = it.take(18) }, Modifier.weight(1f), hint = say("e.g. Savings"), onDone = { open() })
-            MoneyField(say("Balance"), opening, { opening = it }, Modifier.weight(1f), onDone = { open() })
+            MoneyField(say("Balance"), opening, { opening = it }, Modifier.weight(1.5f), canBeOverdrawn = true, onDone = { open() })
         }
         Buttons { Pill(if (taken) say("That name is taken") else say("Open account"), { open() }, primary = true, enabled = ready) }
     }

@@ -17,6 +17,7 @@ import android.os.CancellationSignal
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -59,6 +60,7 @@ class MainActivity : ComponentActivity() {
 private class PreferencesVault(private val preferences: SharedPreferences) : Vault {
     override fun read(name: String): String? = preferences.getString(name, null)
     override fun write(name: String, text: String) = preferences.edit().putString(name, text).apply()
+    override fun remove(name: String) = preferences.edit().remove(name).apply()
 }
 
 /**
@@ -129,6 +131,13 @@ private class PickedDocuments(private val activity: ComponentActivity) : Documen
 @RequiresApi(Build.VERSION_CODES.R)
 private class OwnerLock(private val activity: ComponentActivity) : ScreenLock {
     override val label = "your screen lock"
+
+    override fun cover(on: Boolean) {
+        // Newer versions leave out only their own picture. Before that, the one way also forbids the person's screenshots.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) activity.setRecentsScreenshotEnabled(!on)
+        else if (on) activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        else activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
 
     override suspend fun ask(): ScreenLock.Answer {
         val state = activity.getSystemService(BiometricManager::class.java).canAuthenticate(ALLOWED)

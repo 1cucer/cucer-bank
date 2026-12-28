@@ -113,6 +113,9 @@ data class Bank(
     /** The customer's own accounts, in the order they were opened. */
     val accounts: List<Account> get() = holdings.map { it.account }
 
+    /** True while nobody has told the bank anything: no money moved, and none is planned. */
+    val isEmpty: Boolean get() = ledger.entries.isEmpty() && holdings.all { it.recurring.isEmpty() && it.spending.daily == Cents.Zero }
+
     /** The plan of one account, without its standing transfers. See [expected]. */
     fun holding(account: Account): Holding = holdings.first { it.account == account }
 
@@ -121,12 +124,67 @@ data class Bank(
      * go through, so every simulation starts from here; [holding] is only what was planned on the account itself.
      */
     fun expected(account: Account): Holding = holding(account).let { holding ->
+        val early = bookedEarly(account)
         holding.copy(
-            recurring = holding.recurring + standing.mapNotNull { it.seenFrom(account) },
+            recurring = movesOf(account).mapIndexed { index, item -> early[index]?.let { item.copy(notBefore = it.due.plus(1, DateTimeUnit.DAY)) } ?: item },
             // Money that moves to another own account is put aside, whatever the transfer is called.
             categories = holding.categories + standing.filter { it.from == account }.associate { it.label.familiar() to Category.Savings },
         )
     }
+
+    /** Everything that moves regularly on [account]: its own items first, then its standing transfers. */
+    private fun movesOf(account: Account): List<Recurring> = holding(account).recurring + standing.mapNotNull { it.seenFrom(account) }
+
+    /** A turn of a regular item that falls on [due] and that the bank already booked as [line]. */
+    private class Early(val due: LocalDate, val line: Entry)
+
+    /**
+     * Which of the [movesOf] an account the bank booked some days ahead, by their place in that list. A salary for the
+     * 30th often comes on the Friday before. Without this it would come a second time on the 30th.
+     *
+     * The name decides. A name that the person made up never appears in a statement, so there the amount must do: about
+     * the same for an income, and exactly the same for a bill, because many purchases cost about as much as some bill.
+     */
+    private fun bookedEarly(account: Account): Map<Int, Early> {
+        val items = movesOf(account)
+        val due = items.map { item -> (1..PROOF_DAYS).map { asOf.plus(it, DateTimeUnit.DAY) }.firstOrNull(item::fallsOn) }
+        if (due.all { it == null }) return emptyMap()
+        val imported = ledger.entries.filter { it.origin == Origin.Imported && it.changeOf(account) != Cents.Zero }
+        val lines = imported.filter { it.date.daysUntil(asOf) in 0 until PROOF_DAYS }.toMutableList()
+        if (lines.isEmpty()) return emptyMap()
+        val own = holding(account).recurring.size
+        val names = imported.mapTo(HashSet()) { it.otherSide(account).name.familiar() }
+        fun Entry.name() = otherSide(account).name.familiar()
+        /** How many days lie between [line] and the nearest day on which [item] falls, or null when none is near. */
+        fun distance(item: Recurring, line: Entry) = (0..PROOF_DAYS).firstOrNull {
+            item.fallsOn(line.date.plus(it, DateTimeUnit.DAY)) || item.fallsOn(line.date.minus(it, DateTimeUnit.DAY))
+        }
+        fun fits(index: Int, line: Entry, tolerance: Boolean): Boolean {
+            val planned = items[index].amount.value
+            val change = line.changeOf(account).value
+            return (planned > 0) == (change > 0) && line.date.daysUntil(due[index]!!) <= PROOF_DAYS &&
+                abs(planned - change) <= if (tolerance && index < own) abs(planned) / 10 else 0
+        }
+        val found = mutableMapOf<Int, Early>()
+        fun take(index: Int, line: Entry?) { if (line != null) { found[index] = Early(due[index]!!, line); lines -= line } }
+        val open = items.indices.filter { due[it] != null }
+        for (index in open) take(index, lines.lastOrNull { it.name() == items[index].label.familiar() && fits(index, it, tolerance = true) })
+        for (index in open) if (index !in found && items[index].label.familiar() !in names) {
+            take(index, lines.lastOrNull { line ->
+                fits(index, line, tolerance = items[index].amount > Cents.Zero) && items.indices.none { other ->
+                    // The line belongs to another item that has its name, or that costs the same and is due nearer to it.
+                    other != index && (line.name() == items[other].label.familiar() || items[other].amount == line.changeOf(account) &&
+                        (distance(items[other], line) ?: Int.MAX_VALUE) < line.date.daysUntil(due[index]!!))
+                }
+            })
+        }
+        return found
+    }
+
+    /** What the statements teach about [account], with the plan of [holding] taken as known. Null when none was imported. */
+    fun learn(account: Account, holding: Holding = holding(account)): Habits? = Habits.learn(
+        account, ledger, known = holding.recurring, transfers = standing.mapNotNull { it.seenFrom(account) }, category = holding::category,
+    )
 
     /** What [account] holds, added up from the ledger. */
     fun balance(account: Account): Cents = ledger.balance(account)
@@ -178,15 +236,25 @@ data class Bank(
         else -> this
     }
 
-    /** The [lines] that are not in the ledger yet. Statements overlap, and the same payment must not count twice. */
+    /**
+     * The [lines] that are not in the ledger yet. Statements overlap, and the same payment must not count twice.
+     *
+     * A line that shows a transfer to or from another own account is not new either. The transfer stands in the ledger
+     * with both of its sides, which is more than the line knows.
+     */
     fun newLines(account: Account, lines: List<StatementLine>): List<StatementLine> {
         val known = ledger.entries.filter { it.origin == Origin.Imported }
             .map { StatementLine(it.date, it.label, it.changeOf(account)) }.groupingBy { it }.eachCount().toMutableMap()
+        val transfers = ledger.entries.filterTo(mutableListOf()) { it.origin != Origin.Imported && it.changeOf(account) != Cents.Zero && it.otherSide(account).own }
         // Counted and not just looked up: two equal coffees on one day are two payments.
         return lines.filter { it.date <= asOf }.sortedBy { it.date }.filter { line ->
             val left = known[line] ?: 0
             if (left > 0) known[line] = left - 1
             left == 0
+        }.filter { line ->
+            val transfer = transfers.filter { it.changeOf(account) == line.amount && abs(it.date.daysUntil(line.date)) <= PROOF_DAYS }
+                .minByOrNull { abs(it.date.daysUntil(line.date)) }
+            transfer == null || !transfers.remove(transfer)
         }
     }
 
@@ -272,18 +340,25 @@ data class Bank(
      * A due payment is booked even when the money is missing, and the balance then goes below zero. Hiding
      * it would hide the very thing this app exists to show. Daily spending is not booked, since nobody told
      * the bank about it; the customer sets the balance instead. A clock that runs backwards changes nothing.
+     *
+     * What a statement already showed some days early is not booked again. A standing transfer still is, because only
+     * it reaches the other account, and it takes the place of the line that showed it.
      */
     fun settle(today: LocalDate): Bank {
         if (today <= asOf) return this
         val due = mutableListOf<Entry>()
+        val plans = holdings.map { expected(it.account).recurring.take(it.recurring.size) }
+        val shown = holdings.flatMap { holding ->
+            bookedEarly(holding.account).filter { (index, early) -> index >= holding.recurring.size && early.due <= today }.values.map { it.line }
+        }
         var date = asOf
         while (date < today) {
             date = date.plus(1, DateTimeUnit.DAY)
             for (transfer in standing) if (Recurring(transfer.dayOfMonth, transfer.label, transfer.amount).fallsOn(date)) {
                 due += Entry(date, transfer.label, transfer.from, transfer.to, transfer.amount, Origin.Expected)
             }
-            for (holding in holdings) {
-                for (item in holding.recurring) if (item.fallsOn(date)) {
+            for ((holding, plan) in holdings.zip(plans)) {
+                for (item in plan) if (item.fallsOn(date)) {
                     val outside = Account(item.label)
                     due += if (item.amount > Cents.Zero) Entry(date, item.label, outside, holding.account, item.amount, Origin.Expected)
                     else Entry(date, item.label, holding.account, outside, -item.amount, Origin.Expected)
@@ -296,7 +371,7 @@ data class Bank(
         return copy(
             asOf = today,
             holdings = holdings.map { holding -> holding.copy(scheduled = holding.scheduled.filter { it.date > today }) },
-            ledger = Ledger(ledger.entries + due),
+            ledger = Ledger(shown.fold(ledger.entries) { entries, line -> entries - line } + due),
         )
     }
 
@@ -311,6 +386,6 @@ data class Bank(
         private const val MATCHED = "Matched to your bank"
 
         /** Banks book a payment some days after it was made, and a bill can slip over a weekend. */
-        private const val PROOF_DAYS = 5
+        internal const val PROOF_DAYS = 5
     }
 }

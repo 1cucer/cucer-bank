@@ -46,9 +46,11 @@ class SealedVault(private val storage: Vault, private val sealer: Sealer) : Vaul
     }
 
     override fun setAside(name: String) {
-        storage.read(name)?.let { storage.write("$name-sealed", it) }
+        storage.read(name)?.let { storage.write(Vault.aside(name), it) }
         closed -= name
     }
+
+    override fun remove(name: String) { storage.remove(name); closed -= name }
 
     private companion object {
         /** Stands before every encrypted text. Saved figures are JSON, which can never begin like this. */

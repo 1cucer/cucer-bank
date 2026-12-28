@@ -7,6 +7,7 @@ package com.cucer.bank
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.Lifecycle
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -39,7 +40,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -105,7 +105,10 @@ fun App(device: Device) {
     val files = remember { device.documents?.let { Files(scope, it) } }
     // An app left open overnight must not go on calling yesterday "today".
     LaunchedEffect(state) { while (true) { delay(CLOCK_CHECK_MILLIS); state.turnTo(today()) } }
-    if (lock.isOpen) App(state, device.drawing, files = files, lock = lock, mind = device.mind, vault = device.vault, nudges = nudges)
+    // What the person was doing outlives the lock: the tab, what was typed, how far the page was scrolled, and the conversation.
+    val kept = rememberSaveableStateHolder()
+    val talk = rememberTalk(state, device.mind, device.vault)
+    if (lock.isOpen) kept.SaveableStateProvider("app") { App(state, device.drawing, files = files, lock = lock, vault = device.vault, nudges = nudges, talk = talk) }
     else CompositionLocalProvider(LocalType provides loadType()) { LockedScreen(lock) }
 }
 
@@ -116,13 +119,9 @@ fun App(device: Device) {
  * [files] or [lock], the buttons that need them are not shown. Requests to the makers are kept in the [vault].
  */
 @Composable
-fun App(state: BankState, drawing: Drawing = Drawing(), first: Tab = Tab.Today, files: Files? = null, lock: Lock? = null, mind: Mind? = null, vault: Vault = Vault.InMemory(), nudges: Nudges? = null) {
+fun App(state: BankState, drawing: Drawing = Drawing(), first: Tab = Tab.Today, files: Files? = null, lock: Lock? = null, mind: Mind? = null, vault: Vault = Vault.InMemory(), nudges: Nudges? = null, talk: Talk = rememberTalk(state, mind, vault)) {
     // Saved, so that unlocking the app returns to the tab it was locked on.
     var tab by rememberSaveable { mutableStateOf(first) }
-    val scope = rememberCoroutineScope()
-    // A conversation belongs to one bank. Looking at the other one starts a new one.
-    val talk = remember(state, state.showsOwn) { Talk(scope, state, mind, vault) }
-    DisposableEffect(talk) { onDispose { talk.stop() } }
     CompositionLocalProvider(LocalType provides loadType(), LocalDrawing provides drawing) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Palette.Ground)) {
             // Two columns need room. Below this width the same content stands in one column, as on a phone.

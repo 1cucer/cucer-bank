@@ -112,7 +112,7 @@ private fun Review(state: BankState, reading: BankState.Reading) {
         Modifier.padding(top = 10.dp), type.body(),
     )
     for ((reason, count) in reading.statement.skipped) Small(say("{0} left out: {1}.", count, say(reason)), Modifier.padding(top = 6.dp))
-    MoneyField(say("What {0} holds now, as your bank shows it", state.selected.name), balance, { balance = it }, Modifier.padding(top = 16.dp), onDone = { accept() })
+    MoneyField(say("What {0} holds now, as your bank shows it", state.selected.name), balance, { balance = it }, Modifier.padding(top = 16.dp), canBeOverdrawn = true, onDone = { accept() })
     Buttons {
         Pill(say("Add to {0}", state.selected.name), { accept() }, primary = true, enabled = reading.fresh.isNotEmpty() && balance != null)
         Pill(say("Cancel"), state::dropStatement)

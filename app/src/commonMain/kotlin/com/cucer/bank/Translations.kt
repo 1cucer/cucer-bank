@@ -376,6 +376,7 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
         "Sag dem Hilfe-Roboter, was dir fehlt, was schiefging oder was du von uns möchtest. Diese Demo hat noch keinen Posteingang: Eine Anfrage bleibt auf diesem Gerät, bis du sie als Datei speicherst und selbst verschickst.",
         "Spune-i robotului de ajutor ce îți lipsește, ce n-a mers sau ce vrei de la noi. Demo-ul nu are încă o căsuță de mesaje: cererea rămâne pe acest dispozitiv până o salvezi ca fișier și o trimiți tu.",
     ),
+    "Switch between plus and minus" to Translation("Zwischen Plus und Minus wechseln", "Comută între plus și minus"),
     "That is right" to Translation("Stimmt so", "E corect"),
     "That name is taken" to Translation("Der Name ist vergeben", "Numele e deja folosit"),
     "The app guesses the category from the name. Correct it here if it is wrong." to Translation(

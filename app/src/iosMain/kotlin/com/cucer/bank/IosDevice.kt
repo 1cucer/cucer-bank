@@ -23,6 +23,14 @@ import platform.LocalAuthentication.LABiometryTypeFaceID
 import platform.LocalAuthentication.LABiometryTypeTouchID
 import platform.LocalAuthentication.LAContext
 import platform.LocalAuthentication.LAPolicyDeviceOwnerAuthentication
+import platform.Foundation.NSNotificationCenter
+import platform.Foundation.NSOperationQueue
+import platform.UIKit.UIApplication
+import platform.UIKit.UIApplicationDidBecomeActiveNotification
+import platform.UIKit.UIApplicationWillResignActiveNotification
+import platform.UIKit.UIColor
+import platform.UIKit.UIView
+import platform.UIKit.UIWindow
 import platform.UIKit.UIDocumentPickerDelegateProtocol
 import platform.UIKit.UIDocumentPickerViewController
 import platform.UIKit.UIViewController
@@ -42,6 +50,27 @@ internal object OwnerLock : ScreenLock {
             LABiometryTypeFaceID -> "Face ID"
             LABiometryTypeTouchID -> "Touch ID"
             else -> "your passcode"
+        }
+    }
+
+    private var covers = false
+    private var curtain: UIView? = null
+
+    override fun cover(on: Boolean) { covers = on }
+
+    // The system takes its picture shortly after the app stops being active, and a plain view is there at once. The
+    // question for the owner makes the app inactive too, which does no harm: only the locked screen is behind it.
+    init {
+        val center = NSNotificationCenter.defaultCenter
+        center.addObserverForName(UIApplicationWillResignActiveNotification, null, NSOperationQueue.mainQueue) { _ ->
+            val window = UIApplication.sharedApplication.windows.filterIsInstance<UIWindow>().firstOrNull { it.isKeyWindow() }
+            if (covers && curtain == null && window != null) {
+                curtain = UIView(window.bounds).apply { backgroundColor = UIColor.blackColor }.also(window::addSubview)
+            }
+        }
+        center.addObserverForName(UIApplicationDidBecomeActiveNotification, null, NSOperationQueue.mainQueue) { _ ->
+            curtain?.removeFromSuperview()
+            curtain = null
         }
     }
 

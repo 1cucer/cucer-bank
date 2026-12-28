@@ -78,10 +78,11 @@ data class Danger(
                 val payday = plan.recurring.filter { it.amount > Cents.Zero && it.every == 1 }.maxByOrNull { it.amount }?.dayOfMonth
                 if (payday != null) {
                     val after = payday % 28 + 1
-                    bank.holding(account).recurring.filter { it.amount < Cents.Zero && it.every == 1 && it.dayOfMonth != after }.sortedBy { it.amount }.take(BILLS_TRIED)
+                    // The plan lists the account's own items first and its standing transfers after them.
+                    plan.recurring.take(bank.holding(account).recurring.size).filter { it.amount < Cents.Zero && it.every == 1 && it.dayOfMonth != after }.sortedBy { it.amount }.take(BILLS_TRIED)
                         .map { bill ->
                             val moved = plan.copy(recurring = plan.recurring - bill + bill.copy(dayOfMonth = after))
-                            Remedy.Shift(bill, after, outlook(account, moved).risk())
+                            Remedy.Shift(bill.copy(notBefore = null), after, outlook(account, moved).risk())
                         }
                         .minByOrNull { it.risk }?.let(::add)
                 }

@@ -1,6 +1,7 @@
 package com.cucer.bank.engine
 
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -64,12 +65,18 @@ class Habits private constructor(
          * Learns from what was known on the day [until], or from everything. Null when nothing was imported.
          *
          * [known] is what the person already planned. A rarer bill among it, such as a yearly insurance, is then
-         * not counted again as part of the daily spending. [category] tells what payments to a name are for.
+         * not counted again as part of the daily spending. [transfers] are the standing transfers of the account as it
+         * feels them. They are planned already, so the lines that show them teach nothing. [category] tells what
+         * payments to a name are for.
          */
-        fun learn(account: Account, ledger: Ledger, until: LocalDate? = null, known: List<Recurring> = emptyList(), category: (String) -> Category = Category::of): Habits? =
-            learn(account, ledger, until, known, Names(), category)
+        fun learn(
+            account: Account, ledger: Ledger, until: LocalDate? = null, known: List<Recurring> = emptyList(), transfers: List<Recurring> = emptyList(),
+            category: (String) -> Category = Category::of,
+        ): Habits? = learn(account, ledger, until, known, transfers, Names(), category)
 
-        internal fun learn(account: Account, ledger: Ledger, until: LocalDate?, known: List<Recurring>, names: Names, category: (String) -> Category): Habits? {
+        internal fun learn(
+            account: Account, ledger: Ledger, until: LocalDate?, known: List<Recurring>, transfers: List<Recurring>, names: Names, category: (String) -> Category,
+        ): Habits? {
             val seen = ledger.entries.filter {
                 it.origin == Origin.Imported && it.changeOf(account) != Cents.Zero && (until == null || it.date <= until)
             }.sortedBy { it.date }
@@ -78,6 +85,7 @@ class Habits private constructor(
             val to = until ?: seen.last().date
 
             val series = seen.groupBy { names.familiar(it.otherSide(account).name) to (it.to == account) }.values
+                .filterNot { entries -> transfers.any { it.isShownBy(entries.last(), account) } }
             val rhythms = series.associateWith { rhythmOf(it, to) }
             val (repeated, irregular) = series.partition { rhythms[it] != null }
             val regular = repeated.map { entries ->
@@ -96,7 +104,7 @@ class Habits private constructor(
             val spending = spending(out, from, to)?.copy(aside = share(aside, out))
             return Habits(
                 from, to, regular, spending,
-                seen.filter { it.from == account }.groupBy { names.familiar(it.otherSide(account).name) }.values
+                series.filter { it.first().from == account }
                     .map { Payee(it.last().label.withoutNumbers(), it.map(Entry::amount).sum(), it.size, category(it.last().otherSide(account).name)) }.sortedByDescending { it.total },
                 repeated.filter { it.last().from == account }.mapNotNull { entries ->
                     val (before, now) = entries.takeLast(2)
@@ -115,6 +123,12 @@ class Habits private constructor(
         internal class Names {
             private val known = HashMap<String, String>()
             fun familiar(name: String): String = known.getOrPut(name) { name.familiar() }
+        }
+
+        /** Whether [entry] looks like this transfer: the same amount, at about the same time of the month. */
+        private fun Recurring.isShownBy(entry: Entry, account: Account): Boolean {
+            val apart = abs(entry.date.day - dayOfMonth)
+            return entry.changeOf(account) == amount && minOf(apart, 31 - apart) <= Bank.PROOF_DAYS
         }
 
         /** Do both names mean the same payee, and does the money move the same way? */
@@ -228,7 +242,7 @@ class Check(val start: LocalDate, val bands: List<Band>, val actual: List<Cents>
             val imported = Ledger(seen)
             val names = Habits.Companion.Names()
             return starts.mapNotNull { start ->
-                val habits = Habits.learn(account, imported, until = start, known = emptyList(), names, noCategories) ?: return@mapNotNull null
+                val habits = Habits.learn(account, imported, until = start, known = emptyList(), transfers = emptyList(), names, noCategories) ?: return@mapNotNull null
                 val spending = habits.spending ?: return@mapNotNull null
                 val walks = Walks.simulate(start, habits.regular, spending, luck)
                 val balance = ledger.balance(account, on = start)

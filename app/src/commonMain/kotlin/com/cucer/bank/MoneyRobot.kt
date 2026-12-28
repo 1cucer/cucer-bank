@@ -129,9 +129,8 @@ fun BankState.moneyRules(): String = """
 fun BankState.plainAnswer(question: String): Pair<String, Tried?> {
     val asked = question.lowercase()
     fun has(vararg words: String) = words.any { it in asked }
-    val date = spokenDate(asked, today)
-    // The day of a date such as "15 February" must not be taken for a price.
-    val amount = AMOUNT.findAll(asked.replace(DAY_AND_MONTH, " ")).firstNotNullOfOrNull { Cents.parse(it.value) }
+    val (date, rest) = spokenDate(asked, today)
+    val amount = AMOUNT.findAll(rest).firstNotNullOfOrNull { Cents.parse(it.value) }
     if (amount != null && amount > Cents.Zero && amount.value <= MOST_EUROS * 100) {
         return try {
             tryFor(amount, date ?: today).let { it.sentence to it }
@@ -155,18 +154,40 @@ fun BankState.plainAnswer(question: String): Pair<String, Tried?> {
 /** An amount as people type it, with or without cents. */
 private val AMOUNT = Regex("""\d+(?:[.,]\d+)*""")
 
-/** The months by the first three letters, in English, German and Romanian. */
-private val MONTHS = listOf("jan|ian", "feb", "mar|mär", "apr", "may|mai", "jun|iun", "jul|iul", "aug", "sep", "oct|okt", "nov|noi", "dec|dez")
-private val DAY_AND_MONTH = Regex("""\b(\d{1,2})(?:st|nd|rd|th|\.)? (${MONTHS.joinToString("|")})\p{L}*""")
+/** The months in English, German and Romanian, with their usual short forms. The longer form comes first. */
+private val MONTHS = listOf(
+    "january|januar|ianuarie|jan|ian", "february|februar|februarie|feb", "march|märz|maerz|martie|mar|mär", "april|aprilie|apr", "may|mai",
+    "june|juni|iunie|jun|iun", "july|juli|iulie|jul|iul", "august|aug", "september|septembrie|sept|sep", "october|oktober|octombrie|oct|okt",
+    "november|noiembrie|nov", "december|dezember|decembrie|dec|dez",
+)
 
-/** The next day that [asked] names, such as "tomorrow" or "15 February", or null when it names none. */
-private fun spokenDate(asked: String, today: LocalDate): LocalDate? {
-    if ("tomorrow" in asked || "mâine" in asked || "maine" in asked || "morgen" in asked) return today.plus(1, DateTimeUnit.DAY)
-    val (day, name) = DAY_AND_MONTH.find(asked)?.destructured ?: return null
-    val month = MONTHS.indexOfFirst { name in it.split("|") } + 1
-    return (today.year..today.year + 1).firstNotNullOfOrNull { year ->
-        LocalDate.orNull(year, month, day.toInt())?.takeIf { it >= today }
+/**
+ * A day with its month, such as "15 February" or "15. März". In Romanian "mai" is May and also "more", so it is no
+ * month in "50 mai târziu", which means 50 later.
+ */
+private val DAY_AND_MONTH = Regex("""\b(\d{1,2})(?:st|nd|rd|th|\.)? (${MONTHS.joinToString("|")})(?!\p{L}| (?:târziu|tarziu|mult|puțin|putin|repede|devreme|încolo|incolo|ieftin|scump|bine))""")
+
+/** A day without its month: "the 15th", "am 15." and "pe 15". What a currency follows is a price. */
+private val DAY_ALONE = Regex("""\b(\d{1,2})(?:st|nd|rd|th)(?!\p{L})|\b(?:am (\d{1,2})\.|pe (?:data de )?(\d{1,2}))(?![.,]?\d)(?! ?(?:€|de euro|eur|lei))""")
+
+/**
+ * The next day that [asked] names, such as "tomorrow" or "15 February", or null when it names none. With it comes the
+ * question without its dates, so that the day of a date is not taken for a price.
+ */
+private fun spokenDate(asked: String, today: LocalDate): Pair<LocalDate?, String> {
+    var date = if ("tomorrow" in asked || "mâine" in asked || "maine" in asked || "morgen" in asked) today.plus(1, DateTimeUnit.DAY) else null
+    /** Remembers the first day that is named and takes it out of the question. What no calendar has stays in. */
+    fun take(found: MatchResult, next: LocalDate?): String = if (next == null) found.value else { if (date == null) date = next; " " }
+    val rest = asked.replace(DAY_AND_MONTH) { found ->
+        val (day, name) = found.destructured
+        val month = MONTHS.indexOfFirst { name in it.split("|") } + 1
+        // Four years ahead there was a 29 February.
+        take(found, (today.year..today.year + 4).firstNotNullOfOrNull { year -> LocalDate.orNull(year, month, day.toInt())?.takeIf { it >= today } })
+    }.replace(DAY_ALONE) { found ->
+        val day = found.groupValues.drop(1).first(String::isNotEmpty).toInt()
+        take(found, (0..62).map { today.plus(it, DateTimeUnit.DAY) }.firstOrNull { it.day == day })
     }
+    return date to rest
 }
 
 /** Larger amounts are more likely a slip of the finger than a purchase. */

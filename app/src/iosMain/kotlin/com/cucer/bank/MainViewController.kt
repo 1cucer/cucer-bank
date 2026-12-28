@@ -27,4 +27,5 @@ private object DefaultsVault : Vault {
     private val defaults = NSUserDefaults.standardUserDefaults
     override fun read(name: String): String? = defaults.stringForKey(name)
     override fun write(name: String, text: String) = defaults.setObject(text, name)
+    override fun remove(name: String) = defaults.removeObjectForKey(name)
 }

@@ -73,6 +73,11 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         private set
     /** True once the person has opened their own figures at least once. */
     val hasOwn get() = own != null
+    /** The person's own bank, whichever is shown, or null before they opened it. */
+    val ownBank: Bank? get() = own
+    /** How often a bank was started afresh in this run. */
+    var beginnings by mutableIntStateOf(0)
+        private set
     /** The bank that is shown: the person's own if they chose it, otherwise the demo. */
     val bank: Bank get() = own.takeIf { showsOwn } ?: demo
     /** The day the shown bank has reached. It follows the clock through [turnTo]. */
@@ -92,7 +97,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     val likely: Cents get() = bank.likelyBalance(selected)
 
     /** True for the person's own bank while it knows nothing yet. */
-    val needsFigures: Boolean get() = showsOwn && bank.ledger.entries.isEmpty() && bank.holdings.all { it.recurring.isEmpty() && it.spending.daily == Cents.Zero }
+    val needsFigures: Boolean get() = showsOwn && bank.isEmpty
     /** Whether it is time to ask for the balance again. An invented customer has no bank to look at. */
     val asksForBalance: Boolean get() = showsOwn && (holding.checkedOn?.let { it.daysUntil(today) >= CHECK_AFTER_DAYS } ?: bank.ledger.entries.isNotEmpty())
 
@@ -190,7 +195,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     }
 
     // What the statements taught. Both are worked out only while a screen shows them.
-    val habits: Habits? by derivedStateOf { Habits.learn(selected, bank.ledger, known = holding.recurring, category = holding::category) }
+    val habits: Habits? by derivedStateOf { bank.learn(selected) }
     // How the app would have done in the past, week by week.
     val checks: List<Check> by derivedStateOf { Check.all(selected, bank.ledger) }
 
@@ -351,8 +356,9 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         reading = try {
             val statement = Statement.read(bytes)
             val fresh = bank.newLines(selected, statement.lines)
-            // The bank's own figure is the best one, but only a statement that is newer than the app's can know it.
-            val suggested = statement.balance?.takeIf { fresh.isNotEmpty() && statement.lines.last().date >= lastImport() }
+            // The bank's own figure is the best one, but an older file must not undo what was confirmed or read later.
+            val latest = maxOf(lastImport(), holding.checkedOn ?: lastImport())
+            val suggested = statement.balance?.takeIf { fresh.isNotEmpty() && statement.lines.last().date >= latest }
             Reading(statement, fresh, suggested ?: balance)
         } catch (reason: Statement.Unreadable) {
             fileNews = reason.message?.let { say(it) }
@@ -368,7 +374,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         val lines = reading?.fresh ?: return
         val next = bank.import(selected, lines, balanceNow)
         val unplanned = holding.recurring.isEmpty() && holding.spending.daily == Cents.Zero
-        val learned = if (unplanned) Habits.learn(selected, next.ledger, known = holding.recurring, category = holding::category) else null
+        val learned = if (unplanned) next.learn(selected) else null
         change(if (learned == null) next else next.plan(selected, learned::applyTo))
         reading = null
     }
@@ -381,12 +387,17 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
 
     /**
      * Plans [item], which the statements showed once, for every year. If the plan already uses what was learned,
-     * the payment also leaves the daily spending at once, so that it is not counted twice.
+     * the payment also leaves the daily spending at once, so that it is not counted twice. Everything else in the plan
+     * stays, and so does what the person changed about the daily spending.
      */
     fun comesEveryYear(item: Recurring) {
         val planned = holding.copy(recurring = holding.recurring + item)
-        val learned = if (holding.spending.rhythm == null) null else Habits.learn(selected, bank.ledger, known = planned.recurring, category = planned::category)
-        change(bank.plan(selected) { learned?.applyTo(planned) ?: planned })
+        val before = habits?.spending?.takeIf { holding.spending.rhythm != null }
+        val after = bank.learn(selected, planned)?.spending
+        change(bank.plan(selected) {
+            if (before == null || after == null) planned
+            else planned.copy(spending = after.copy(daily = maxOf(Cents.Zero, holding.spending.daily - before.daily + after.daily)))
+        })
     }
 
     /**
@@ -395,7 +406,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
      */
     fun file(name: String, category: Category) {
         val filed = holding.copy(categories = holding.categories + (name.familiar() to category))
-        val share = habits?.takeIf { holding.spending.rhythm != null }?.let { Habits.learn(selected, bank.ledger, known = holding.recurring, category = filed::category) }?.spending?.aside
+        val share = habits?.takeIf { holding.spending.rhythm != null }?.let { bank.learn(selected, filed) }?.spending?.aside
         change(bank.plan(selected) { if (share == null) filed else filed.copy(spending = filed.spending.copy(aside = share)) })
     }
 
@@ -425,11 +436,20 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     /** Shows the invented customer. */
     fun showDemo() = show(own = false)
 
-    /** Starts the open bank afresh: the demo as it was invented, or the person's own as one empty account. */
+    /**
+     * Starts the open bank afresh: the demo as it was invented, or the person's own as one empty account. Erasing the
+     * own figures also erases the copies that were once set aside because they could not be read.
+     */
     fun startOver() {
         val now = today
         if (showsOwn) own = Bank(now, listOf(Holding(Account("Everyday", own = true)))) else demo = Demo.bank(now)
+        beginnings++
         show(showsOwn)
+        if (showsOwn && !isLocked) try {
+            for (copy in listOf(Vault.UNREADABLE, Vault.aside(Vault.BANK))) vault.remove(copy)
+        } catch (_: Exception) {
+            notice = say(CANNOT_SAVE)
+        }
     }
 
     /** Moves both banks to the day on the clock and books what fell due since they were last open. */

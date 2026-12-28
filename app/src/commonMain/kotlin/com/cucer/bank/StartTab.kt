@@ -73,7 +73,7 @@ private fun FirstFigures(state: BankState, files: Files?, open: (Tab) -> Unit) {
     fun begin() { if (ready) state.begin(balance!!, income!!, day!!, bills!!, daily!!) }
     Title(say("Your money in one minute"))
     Small(say("Rough figures will do. You can change them at any time."), Modifier.padding(top = 8.dp))
-    MoneyField(say("In your account now"), balance, { balance = it }, Modifier.padding(top = 14.dp))
+    MoneyField(say("In your account now"), balance, { balance = it }, Modifier.padding(top = 14.dp), canBeOverdrawn = true)
     Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(12.dp)) {
         MoneyField(say("Comes in each month"), income, { income = it }, Modifier.weight(1.4f))
         Field(say("On day, 1 to 31"), payday, { payday = it.filter(Char::isDigit).take(2) }, Modifier.weight(1f), keyboard = KeyboardType.Number)
@@ -101,7 +101,7 @@ private fun BalanceCheck(state: BankState) = key(state.selected, state.balance) 
         else say("You last confirmed it on {0}. After your usual spending since then about {1} should be there, and the forecast reckons with that.", since.spoken(), likely.format(false)),
         Modifier.padding(top = 8.dp),
     )
-    MoneyField(say("{0} today, as your bank shows it", state.selected.name), now, { now = it }, Modifier.padding(top = 14.dp), onDone = { set() })
+    MoneyField(say("{0} today, as your bank shows it", state.selected.name), now, { now = it }, Modifier.padding(top = 14.dp), canBeOverdrawn = true, onDone = { set() })
     Buttons { Pill(say("That is right"), { set() }, primary = true, enabled = now != null) }
     Spacer(Modifier.height(36.dp))
 }

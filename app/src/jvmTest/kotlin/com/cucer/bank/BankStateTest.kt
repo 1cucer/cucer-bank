@@ -317,6 +317,7 @@ class BankStateTest {
         val refusing = object : Vault {
             override fun read(name: String): String? = error("no")
             override fun write(name: String, text: String) = error("no")
+            override fun remove(name: String) = error("no")
         }
         val other = BankState(today, refusing)
         other.commitForSure()

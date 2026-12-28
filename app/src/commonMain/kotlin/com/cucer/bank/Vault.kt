@@ -20,16 +20,20 @@ interface Vault {
     /** Keeps [text] under [name], replacing what was there. May throw when the device refuses. */
     fun write(name: String, text: String)
 
+    /** Deletes the text under [name] for good. Nothing happens when there is none. May throw when the device refuses. */
+    fun remove(name: String)
+
     /** Whether the texts are encrypted before they are stored. */
     val isSealed: Boolean get() = false
 
-    /** Moves a text that cannot be opened out of the way, so that [name] can be written again. It is not deleted. */
+    /** Moves a text that cannot be opened to [aside], so that [name] can be written again. It is not deleted. */
     fun setAside(name: String) {}
 
     /** Forgets everything when the app closes. For tests and previews. */
     class InMemory(private val texts: MutableMap<String, String> = mutableMapOf()) : Vault {
         override fun read(name: String) = texts[name]
         override fun write(name: String, text: String) { texts[name] = text }
+        override fun remove(name: String) { texts -= name }
     }
 
     companion object {
@@ -37,6 +41,8 @@ interface Vault {
         const val BANK = "bank"
         /** Where a text goes that could not be read, so that it can still be rescued by hand. */
         const val UNREADABLE = "bank-unreadable"
+        /** Where an encrypted text goes that the device could not open. */
+        fun aside(name: String) = "$name-sealed"
     }
 }
 

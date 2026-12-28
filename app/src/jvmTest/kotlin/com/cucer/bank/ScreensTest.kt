@@ -3,7 +3,14 @@ package com.cucer.bank
 import com.cucer.bank.engine.Demo
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.onFirst
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -285,5 +292,56 @@ class ScreensTest {
         val nodes = onAllNodesWithText(text)
         nodes[if (last) nodes.fetchSemanticsNodes().lastIndex else 0].performScrollTo().performMouseInput { click() }
         waitForIdle()
+    }
+
+    /** An account may be below zero. The field shows that, and the button beside it changes it without a minus key. */
+    @Test fun aBalanceBelowZero() {
+        state.showOwn()
+        state.setBalance(-(250.euros))
+        use(Tab.Accounts) {
+            field("Balance of Everyday").assertTextContains("-250")
+            field("Balance of Everyday").performTextReplacement("−300,50")
+            press("Set balance")
+            assertEquals(-Cents(30050), state.balance)
+            onAllNodesWithText("±").onFirst().performScrollTo().performMouseInput { click() }
+            press("Set balance")
+            assertEquals(Cents(30050), state.balance)
+        }
+    }
+
+    /** The conversation holds figures of one account, so it does not follow the person to another one. */
+    @Test fun anotherAccountStartsAnotherConversation() = use(Tab.Ask) {
+        field("Your question").performTextInput("Can I pay 457?")
+        press("Send")
+        onNodeWithText("Can I pay 457?").assertExists()
+        runOnUiThread { state.select(Demo.Travel) }
+        waitForIdle()
+        onNodeWithText("Can I pay 457?").assertDoesNotExist()
+    }
+
+    /** The file window of a phone sends the app to the background. The person must come back to where they were. */
+    @Test fun unlockingReturnsToTheSamePlace() = runComposeUiTest {
+        val covered = mutableListOf<Boolean>()
+        val reader = object : ScreenLock {
+            override val label = "Test ID"
+            override suspend fun ask() = ScreenLock.Answer.Yes
+            override fun cover(on: Boolean) { covered += on }
+        }
+        val owner = object : LifecycleOwner { override val lifecycle = LifecycleRegistry.createUnsafe(this) }
+        owner.lifecycle.currentState = Lifecycle.State.RESUMED
+        val device = Device(Vault.InMemory(mutableMapOf("lock" to "on")), lock = reader, drawing = Drawing(calm = true))
+        setContent { CompositionLocalProvider(LocalLifecycleOwner provides owner) { App(device) } }
+        waitForIdle()
+        press("Ask")
+        field("Your question").performTextInput("Can I pay 457?")
+        press("Send")
+        runOnUiThread { owner.lifecycle.currentState = Lifecycle.State.CREATED }
+        waitForIdle()
+        onNodeWithText("Locked").assertExists()
+        onNodeWithText("Can I pay 457?").assertDoesNotExist()
+        runOnUiThread { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
+        waitForIdle()
+        onNodeWithText("Can I pay 457?").assertExists()
+        assertEquals(listOf(true), covered, "the system may take no picture of the figures")
     }
 }

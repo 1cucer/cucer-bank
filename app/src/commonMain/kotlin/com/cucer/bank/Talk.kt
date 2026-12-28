@@ -4,9 +4,13 @@
  */
 package com.cucer.bank
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -27,13 +31,25 @@ data class Exchange(
     val prepared: Boolean = false,
 )
 
+/**
+ * The conversation about the account that is open. Its answers hold figures, so another account, the other bank or a
+ * fresh start each begin a new one.
+ */
+@Composable
+fun rememberTalk(state: BankState, mind: Mind?, vault: Vault): Talk {
+    val scope = rememberCoroutineScope()
+    val talk = remember(state, state.showsOwn, state.selected, state.beginnings) { Talk(scope, state, mind, vault) }
+    DisposableEffect(talk) { onDispose { talk.stop() } }
+    return talk
+}
+
 /** Talks to the person about [state]. Without a [mind], or when it fails, prepared answers take its place. */
 @Stable
 class Talk(private val scope: CoroutineScope, private val state: BankState, private val mind: Mind?, private val vault: Vault) {
     /** The robot the next question goes to. */
     var robot by mutableStateOf(Robot.Money)
         private set
-    /** Everything said so far, the oldest first. It is gone when the app closes or locks. */
+    /** Everything said so far, the oldest first. It is gone when the app closes. */
     var exchanges by mutableStateOf(emptyList<Exchange>())
         private set
     /** The model that answers, or null for prepared answers. */

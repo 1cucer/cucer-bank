@@ -34,6 +34,12 @@ interface ScreenLock {
 
     /** Shows the question of the system and waits for the answer. */
     suspend fun ask(): Answer
+
+    /**
+     * While [on], keeps the figures out of the picture that the system takes of a leaving app and shows among the open
+     * ones. The lock itself closes too late for that.
+     */
+    fun cover(on: Boolean) {}
 }
 
 /** How this device wants to be drawn on. */

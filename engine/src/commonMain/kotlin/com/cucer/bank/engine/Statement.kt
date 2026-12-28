@@ -48,7 +48,7 @@ data class Statement(val lines: List<StatementLine>, val skipped: Map<String, In
             val read = payments.mapNotNull { row ->
                 fun cell(at: Int?) = at?.let(row::getOrNull)?.trim().orEmpty()
                 val date = dates.read(cell(columns.date)) ?: return@mapNotNull skip("no clear date")
-                if (cell(columns.state).lowercase() in UNFINISHED) return@mapNotNull skip("not completed")
+                if (cell(columns.state).lowercase().let { state -> state in UNFINISHED || "vorgemerkt" in state }) return@mapNotNull skip("not completed")
                 val currency = cell(columns.currency).uppercase()
                 // "Valuta" heads the currency in one country and a date in another, so only a currency code counts here.
                 if (currency.length == 3 && currency.all(Char::isLetter) && currency != "EUR") return@mapNotNull skip("not in euros")
@@ -63,16 +63,23 @@ data class Statement(val lines: List<StatementLine>, val skipped: Map<String, In
             if (read.isEmpty()) throw Unreadable("This file has the right headings but no payment that could be read.")
 
             // Some banks list the newest payment first and some last. The first and the last row tell which.
-            val newest = if (read.first().line.date > read.last().line.date) read.first() else read.last()
-            return Statement(read.map { it.line }.sortedBy { it.date }, skipped, newest.balance)
+            val first = read.first()
+            val last = read.last()
+            // On a single day only the balances can tell: each must follow from its neighbour. If they fit neither order,
+            // or both, no balance is suggested, which is better than a wrong one.
+            fun chained(step: (Read, Read) -> Boolean) = read.zipWithNext().all { (one, next) -> one.balance != null && next.balance != null && step(one, next) }
+            val newestFirst = first.line.date > last.line.date || first.line.date == last.line.date && chained { one, next -> one.balance!! - one.line.amount == next.balance }
+            val newestLast = first.line.date < last.line.date || first.line.date == last.line.date && chained { one, next -> one.balance!! + next.line.amount == next.balance }
+            val balance = if (newestFirst == newestLast && first.balance != last.balance) null else if (newestFirst) first.balance else last.balance
+            return Statement(read.map { it.line }.sortedBy { it.date }, skipped, balance)
         }
 
         /** Banks put whole paragraphs into the purpose of a payment. The beginning is enough to recognise it. */
         private const val MAX_LABEL = 60
         /** What may stand between two cells, tried in this order. */
         private val SEPARATORS = listOf(';', ',', '\t')
-        /** Payments in one of these states did not move any money, or not yet. */
-        private val UNFINISHED = setOf("pending", "reverted", "declined", "failed", "vorgemerkt", "in asteptare")
+        /** Payments in one of these states did not move any money, or not yet. German banks also write "Umsatz vorgemerkt". */
+        private val UNFINISHED = setOf("pending", "reverted", "declined", "failed", "in asteptare")
     }
 }
 
@@ -117,7 +124,8 @@ private class Columns(
         private val PAYER = listOf("zahlungspflichtige*r", "zahlungspflichtiger", "payer")
         private val BALANCE = listOf("saldo nach buchung", "balance", "saldo", "sold", "sold contabil", "kontostand")
         private val CURRENCY = listOf("währung", "waehrung", "currency", "valuta", "moneda")
-        private val STATE = listOf("state", "status", "stare")
+        // The Sparkasse calls it "Info".
+        private val STATE = listOf("state", "status", "stare", "info")
         private val FEE = listOf("fee", "gebühr", "comision")
 
         /** The columns named by this [row], or null when it is not the row of headings. */

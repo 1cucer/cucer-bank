@@ -13,6 +13,9 @@ package com.cucer.bank
  *
  * Some browsers refuse, as in a private window or an embedded page. The refusal is passed on as an error, so that the
  * app can say that nothing is saved.
+ *
+ * Only one tab has the app open at a time. Each would write everything it knows, and the later one would undo what was
+ * done in the other. A second tab waits, and opens with the latest figures once the first is closed.
  */
 internal class BrowserVault private constructor(private val state: String) : Vault {
     override val isSealed get() = state == OPEN
@@ -29,7 +32,12 @@ internal class BrowserVault private constructor(private val state: String) : Vau
         check(store(PLACE + name, text)) { "This browser did not store the last text" }
     }
 
-    override fun setAside(name: String) = moveAside(PLACE + name)
+    override fun setAside(name: String) = moveAside(PLACE + name, PLACE + Vault.aside(name))
+
+    override fun remove(name: String) {
+        check(state != REFUSED) { "This browser does not allow storage" }
+        forget(PLACE + name)
+    }
 
     companion object {
         private const val PLACE = "cucer-bank."
@@ -73,8 +81,21 @@ private fun openStorage(place: String, done: (String) -> Unit): Unit = js(
             const all = bytes(text.substring(MARK.length));
             return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: all.subarray(0, 12) }, key, all.subarray(12)));
         };
+        // The browser gives the place to one tab, and to the next one when that is closed or reloaded.
+        const myTurn = async () => {
+            if (!navigator.locks) return;
+            const wait = document.getElementById("wait"), before = wait && wait.innerHTML;
+            const words = { de: "Cucer Bank ist in einem anderen Tab offen.<br>Schließe ihn, um hier weiterzumachen.", ro: "Cucer Bank e deschisă în alt tab.<br>Închide-l ca să continui aici." };
+            const say = () => { if (wait) wait.innerHTML = words[navigator.language.slice(0, 2)] || "Cucer Bank is open in another tab.<br>Close it to go on here."; };
+            // A reloaded page is given its own place back at once, and need not say anything.
+            const patience = setTimeout(say, 600);
+            await new Promise(go => { try { navigator.locks.request(place, () => { go(); return new Promise(() => {}); }).catch(go); } catch (e) { go(); } });
+            clearTimeout(patience);
+            if (wait) wait.innerHTML = before;
+        };
         const run = async () => {
             const storage = window.localStorage;
+            await myTurn();
             const names = Object.keys(storage).filter(name => name.startsWith(place));
             // Without a key nothing can be sealed, and an old text must stay as it is.
             const key = await findKey();
@@ -108,6 +129,10 @@ private fun isClosed(name: String): Boolean = js("window.cucerVault.closed[name]
 private fun store(name: String, text: String): Boolean =
     js("{ const vault = window.cucerVault; vault.texts[name] = text; vault.store(name, text); return !vault.failed }")
 
-/** Copies an encrypted text to another name and frees its own. */
-private fun moveAside(name: String): Unit =
-    js("{ window.localStorage.setItem(name + '-sealed', window.localStorage.getItem(name)); delete window.cucerVault.closed[name] }")
+/** Deletes a text. One that is still being encrypted is not stored any more, because it is no longer the latest. */
+private fun forget(name: String): Unit =
+    js("{ const vault = window.cucerVault; delete vault.texts[name]; delete vault.closed[name]; vault.last = vault.last.then(() => window.localStorage.removeItem(name)) }")
+
+/** Copies an encrypted text to the name [aside] and frees its own. */
+private fun moveAside(name: String, aside: String): Unit =
+    js("{ window.localStorage.setItem(aside, window.localStorage.getItem(name)); delete window.cucerVault.closed[name] }")
