@@ -49,6 +49,8 @@ class ScreenshotTest {
     @Test fun phone() = shoot("phone", 1170, 2532, 3f)
     @Test fun phoneWaiting() = shoot("phone-waiting", 1170, 2532, 3f) { tryDay(betterDay!!) }
     @Test fun phoneConfirming() = shoot("phone-confirming", 1170, 2532, 3f) { commit() }
+    @Test fun riskOffice() = shoot("risk-office", 2560, 3200, 2f)
+    @Test fun phoneRiskOffice() = shoot("phone-risk-office", 1170, 8000, 3f)
     @Test fun whatIf() = shoot("what-if", 2560, 2000, 2f) { tryWhatIf(WhatIf(income = -100)) }
     @Test fun balance() = shoot("balance", 2560, 2800, 2f, Tab.Month)
     @Test fun phoneBalance() = shoot("phone-balance", 780, 4000, 2f, Tab.Month)
@@ -58,7 +60,7 @@ class ScreenshotTest {
     @Test fun first() = shoot("first", 2560, 1800, 2f, Tab.Today)
     @Test fun phoneFirst() = shoot("phone-first", 1170, 2532, 3f, Tab.Today)
     @Test fun phoneBegin() = shoot("phone-begin", 1170, 3000, 3f, Tab.Today) { showOwn() }
-    @Test fun more() = shoot("phone-more", 1170, 3000, 3f, Tab.More)
+    @Test fun more() = shoot("phone-more", 1170, 6400, 3f, Tab.More)
     @Test fun goals() = shoot("goals", 2560, 1800, 2f, Tab.Goals) { addGoal(Goal("Summer in Portugal", 3000.euros, LocalDate(2027, 6, 26))) }
     /** The longest words are German, so they show first where a line is too narrow. */
     @Test fun otherLanguages() = try {
