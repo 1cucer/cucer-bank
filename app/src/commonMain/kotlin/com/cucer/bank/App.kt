@@ -145,6 +145,7 @@ fun App(state: BankState, drawing: Drawing = Drawing(), first: Tab = Tab.Today, 
                         }
                     }
                     state.notice?.let { Small(it, Modifier.padding(top = 14.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
+                    if (state.isLocked) Buttons { Pill("Give up on them and start afresh", state::startAfresh) }
                     Spacer(Modifier.height(if (wide) 32.dp else 18.dp))
                     Arriving(tab) { when (tab) {
                         Tab.Today -> Columns(wide, { Attention(state) }, { Goals(state) })

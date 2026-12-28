@@ -10,7 +10,7 @@ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 
 /**
  * Keeps each text as a plain file in [folder], which on every system is the place meant for an app's own data.
- * The files are not encrypted.
+ * It does not encrypt them. On a Mac, [ownVault] puts a [SealedVault] around it.
  */
 class FileVault(private val folder: File = appFolder()) : Vault {
     override fun read(name: String): String? = file(name).takeIf { it.exists() }?.readText()

@@ -26,8 +26,8 @@ import kotlinx.coroutines.launch
 /**
  * Decides whether the figures may be shown.
  *
- * It keeps curious eyes out of an app on an unlocked phone. It does not encrypt anything. What is saved is
- * protected only by the device, which keeps each app's storage closed to the others.
+ * It keeps curious eyes out of an app on an unlocked phone. It does not encrypt anything itself; the [SealedVault]
+ * does that, whether the lock is on or off.
  */
 @Stable
 class Lock(private val device: Device) {

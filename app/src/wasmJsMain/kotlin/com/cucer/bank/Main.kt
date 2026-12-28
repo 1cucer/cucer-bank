@@ -12,42 +12,21 @@ import kotlin.coroutines.resume
 import kotlin.io.encoding.Base64
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-/** Draws the app into the page. A browser offers no screen lock here, so its setting does not appear. */
+/**
+ * Draws the app into the page, once the saved texts are decrypted. A browser offers no screen lock here, so its setting
+ * does not appear.
+ */
 @OptIn(ExperimentalComposeUiApi::class)
-fun main() = ComposeViewport(viewportContainerId = "app") {
+fun main() = BrowserVault.open { vault -> ComposeViewport(viewportContainerId = "app") {
     // The first picture is there, so the line of text that stood in for it can go.
     LaunchedEffect(Unit) { withFrameNanos {}; stopWaiting() }
-    App(remember { Device(BrowserVault, BrowserDocuments, drawing = Drawing(calm = wantsCalm())) })
-}
+    App(remember { Device(vault, BrowserDocuments, drawing = Drawing(calm = wantsCalm())) })
+} }
 
 /** Removes the text that the page shows while the app loads. */
 private fun stopWaiting(): Unit = js("{ const wait = document.getElementById('wait'); if (wait) wait.remove() }")
 /** Whether the person asked the browser for less motion. */
 private fun wantsCalm(): Boolean = js("window.matchMedia('(prefers-reduced-motion: reduce)').matches")
-
-/**
- * Keeps the texts in this browser's storage for this site. A browser may refuse, as in a private window or
- * an embedded page. The refusal is passed on as an error, so that the app can say that nothing is saved.
- */
-private object BrowserVault : Vault {
-    override fun read(name: String): String? {
-        check(canStore()) { "This browser does not allow storage" }
-        return getItem("cucer-bank.$name")
-    }
-
-    override fun write(name: String, text: String) = check(setItem("cucer-bank.$name", text)) { "This browser did not store the text" }
-}
-
-/**
- * Whether this browser lets the page keep anything at all. Asking is already refused in some browsers, hence
- * the try.
- */
-private fun canStore(): Boolean = js("{ try { return window.localStorage != null } catch (e) { return false } }")
-/** Reads one text from the browser's storage. */
-private fun getItem(name: String): String? = js("window.localStorage.getItem(name)")
-/** Keeps one text, and says whether that worked. It fails for example when the storage is full. */
-private fun setItem(name: String, text: String): Boolean =
-    js("{ try { window.localStorage.setItem(name, text); return true } catch (e) { return false } }")
 
 /** The browser's file window for reading, and an ordinary download for writing. Nothing is uploaded anywhere. */
 private object BrowserDocuments : Documents {

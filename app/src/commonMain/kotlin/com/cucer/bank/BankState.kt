@@ -52,6 +52,10 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     var notice by mutableStateOf<String?>(null)
         private set
 
+    /** True when there are saved figures that could not be decrypted. Nothing is saved until the person decides. */
+    var isLocked by mutableStateOf(false)
+        private set
+
     /** True while a slider has changed something that is not written down yet. See [keep]. */
     var unsaved by mutableStateOf(false)
         private set
@@ -467,6 +471,10 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     private fun load(): Saved? {
         val text = try {
             vault.read(Vault.BANK) ?: return null
+        } catch (_: CannotUnseal) {
+            isLocked = true
+            notice = CANNOT_UNSEAL
+            return null
         } catch (_: Exception) {
             notice = CANNOT_SAVE
             return null
@@ -480,9 +488,23 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         }
     }
 
+    /** Gives up on figures that cannot be decrypted. They are kept aside, and saving works again from here on. */
+    fun startAfresh() {
+        try {
+            vault.setAside(Vault.BANK)
+            isLocked = false
+            notice = null
+            save()
+        } catch (_: Exception) {
+            notice = CANNOT_SAVE
+        }
+    }
+
     /** Saves both banks. If the device refuses, the app goes on working and says that nothing is being kept. */
     private fun save() {
         unsaved = false
+        // The saved figures are still there, only out of reach. The demo must not take their place.
+        if (isLocked) return
         try {
             vault.write(Vault.BANK, Saved(demo = demo, own = own, showsOwn = showsOwn, selected = selected.name).toText())
             if (notice == CANNOT_SAVE) notice = null
@@ -505,6 +527,9 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
 
         /** The amount that one press moves over from another account. */
         val TopUp = 500.euros
+        /** What the person reads when the key to their figures is missing. */
+        const val CANNOT_UNSEAL = "Your saved figures are encrypted, and this device did not give the key to open them. They are still there and nothing " +
+            "replaces them. Close the app and open it again. What you do now is not saved."
         /** What the person reads when the device refuses to save. */
         const val CANNOT_SAVE = "This device does not let the app save. Your changes last until you close it."
     }

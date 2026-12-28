@@ -23,7 +23,7 @@ fun main() = application {
         onCloseRequest = ::exitApplication,
         title = "Cucer Bank",
         state = rememberWindowState(size = DpSize(1180.dp, 900.dp)),
-    ) { App(remember { Device(FileVault(), DialogDocuments(window), drawing = Drawing(calm = wantsCalm()), mind = Ollama()) }) }
+    ) { App(remember { Device(ownVault(), DialogDocuments(window), drawing = Drawing(calm = wantsCalm()), mind = Ollama()) }) }
 }
 
 /** Asks a Mac whether its owner wants less motion. Other systems have no common way to say so. */

@@ -11,8 +11,7 @@ import kotlinx.serialization.json.Json
  * A place on this device that keeps text between two runs of the app.
  *
  * Every platform brings its own: a file on desktop, the browser's storage on the web, the app's private storage
- * on phones. None of them is a server, and the app sends the figures nowhere. It does not encrypt them itself
- * either: that is left to the device.
+ * on phones. None of them is a server, and the app sends the figures nowhere. [SealedVault] encrypts what they keep.
  */
 interface Vault {
     /** The text kept under [name], or null when there is none. May throw when the device refuses. */
@@ -20,6 +19,12 @@ interface Vault {
 
     /** Keeps [text] under [name], replacing what was there. May throw when the device refuses. */
     fun write(name: String, text: String)
+
+    /** Whether the texts are encrypted before they are stored. */
+    val isSealed: Boolean get() = false
+
+    /** Moves a text that cannot be opened out of the way, so that [name] can be written again. It is not deleted. */
+    fun setAside(name: String) {}
 
     /** Forgets everything when the app closes. For tests and previews. */
     class InMemory(private val texts: MutableMap<String, String> = mutableMapOf()) : Vault {

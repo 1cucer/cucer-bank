@@ -14,6 +14,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.CancellationSignal
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -23,6 +26,11 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.annotation.RequiresApi
+import java.security.GeneralSecurityException
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.spec.GCMParameterSpec
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -34,7 +42,7 @@ class MainActivity : ComponentActivity() {
         val bars = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
         val device = Device(
-            PreferencesVault(getSharedPreferences("bank", Context.MODE_PRIVATE)),
+            SealedVault(PreferencesVault(getSharedPreferences("bank", Context.MODE_PRIVATE)), KeyStoreSealer),
             PickedDocuments(this),
             // Before Android 11 one question could not accept both a fingerprint and the code of the device.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) OwnerLock(this) else null,
@@ -49,6 +57,39 @@ class MainActivity : ComponentActivity() {
 private class PreferencesVault(private val preferences: SharedPreferences) : Vault {
     override fun read(name: String): String? = preferences.getString(name, null)
     override fun write(name: String, text: String) = preferences.edit().putString(name, text).apply()
+}
+
+/**
+ * Encrypts with AES-GCM and a key that never leaves the key store of Android. On most phones that is a chip of its own.
+ * Deleting the app deletes the key too.
+ */
+private object KeyStoreSealer : Sealer {
+    private const val NAME = "figures"
+    private const val METHOD = "AES/GCM/NoPadding"
+    /** The key store picks a new start value of this many bytes for every text. It is stored in front of it. */
+    private const val START = 12
+
+    override fun seal(text: String): String? = attempt {
+        val cipher = Cipher.getInstance(METHOD).apply { init(Cipher.ENCRYPT_MODE, key() ?: newKey()) }
+        Base64.encodeToString(cipher.iv + cipher.doFinal(text.encodeToByteArray()), Base64.NO_WRAP)
+    }
+
+    override fun unseal(sealed: String): String? = attempt {
+        val bytes = Base64.decode(sealed, Base64.NO_WRAP)
+        val cipher = Cipher.getInstance(METHOD).apply { init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes, 0, START)) }
+        cipher.doFinal(bytes, START, bytes.size - START).decodeToString()
+    }
+
+    private fun key() = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.getKey(NAME, null)
+
+    private fun newKey() = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
+        init(
+            KeyGenParameterSpec.Builder(NAME, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build(),
+        )
+    }.generateKey()
+
+    private fun attempt(work: () -> String): String? = try { work() } catch (_: GeneralSecurityException) { null } catch (_: IllegalArgumentException) { null }
 }
 
 /** The file window of the system. The app sees the one file that was chosen and needs no permission for others. */

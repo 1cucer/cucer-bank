@@ -8,19 +8,20 @@ import platform.Foundation.NSUserDefaults
 import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
 import platform.UIKit.UIViewController
 
-// Builds the screen that the small Swift app shows. Everything on it is shared code.
+// Builds the screen that the small Swift app shows. Everything on it is shared code. Swift brings the [Sealer], because
+// Apple offers its encryption to Swift only.
 @Suppress("FunctionName", "unused") // Called from Swift.
-fun MainViewController(): UIViewController {
+fun MainViewController(sealer: Sealer): UIViewController {
     // The file window must open on top of the app's own screen, which does not exist yet at this point.
     lateinit var screen: UIViewController
-    val device = Device(DefaultsVault, PickedDocuments { screen }, OwnerLock, Drawing(calm = UIAccessibilityIsReduceMotionEnabled()))
+    val device = Device(SealedVault(DefaultsVault, sealer), PickedDocuments { screen }, OwnerLock, Drawing(calm = UIAccessibilityIsReduceMotionEnabled()))
     screen = ComposeUIViewController { App(device) }
     return screen
 }
 
 /**
  * Keeps the texts in the app's own defaults, which other apps cannot read. They are part of a backup of the
- * device, if the person makes one.
+ * device, if the person makes one, and stay encrypted there.
  */
 private object DefaultsVault : Vault {
     private val defaults = NSUserDefaults.standardUserDefaults
