@@ -29,7 +29,7 @@ val GUIDE = listOf(
     Known("How do I undo something?", "rückgängig fehler undo mistake back wrong delete reset anulez greseala", "Press Undo in the Private Office. It takes back the last change, one at a time, until the app is closed."),
     Known("Can the app remind me?", "remind notification alert notify anunt notificare", "Yes, on a phone, in the Account Registry. Once a week it asks for your balance, and it warns you a few days before your account may run low. On a computer or on the web it asks in the Private Office when you open the app."),
     Known("Why is my savings transfer not spending?", "savings transfer spending category categories aside economii categorie", "Money you put aside leaves this account, so the forecast counts it, but it is still yours. The Audit Office shows it apart from spending. If the app guessed a category wrong, change it there."),
-    Known("Can I lock the app?", "sperren lock face fingerprint code password blocare", "Yes, in the Account Registry, on iPhone and on Android 11 or later, with Face ID, a fingerprint or the device code. There is no lock on a computer or on the web."),
+    Known("Can I lock the app?", "sperren lock face fingerprint code password blocare parola amprenta", "Yes, in the Account Registry, on iPhone and on Android 11 or later, with Face ID, a fingerprint or the device code. There is no lock on a computer or on the web."),
     Known("What can the robots do?", "analyst analist sekretariat secretariat concierge roboter ki robot ai assistant model qwen ollama think", "The Analyst explains your figures and tries payments in the simulation, the Secretariat answers questions about the app and writes down what you want from us. They cannot pay, move money or change your plan. A language model on your own device answers if there is one: Apple Intelligence on newer iPhones, Gemini Nano on some Android phones, the one in Chrome on a computer, or Qwen 3 through Ollama on a Mac. Elsewhere you get prepared answers."),
     Known("What does it cost?", "kostet preis cost price pay free subscription pret costa gratis", "The makers have not announced a price. I can write down a question about it for them."),
 )
@@ -53,7 +53,7 @@ val WRITE_REQUEST = Tool(
 
 /** What is where in the app. Both robots get it, because a model asked for directions otherwise invents a menu. */
 const val PLACES = "The app has exactly these tabs, called offices. Private Office: whether something can be paid, what is free each day, warnings, undo. " +
-    "Risk Office: try a payment, then make it or schedule it. Concierge: the two robots, Analyst and Secretariat. The House leads to the others. " +
+    "Risk Office: try a payment, then make it or schedule it; Stress Test and Endurance show what the account withstands. Concierge: the two robots, Analyst and Secretariat. The House leads to the others. " +
     "Capital Goals: what the person saves for. Treasury: income, bills, daily spending. Audit Office: bank statements, categories, how good the forecasts were. " +
     "Account Registry: own figures or demo, balance, moving money between own accounts, lock, notifications. General Ledger: history and what is coming up. " +
     "Free capital is the largest payment today that leaves at most 3 of 100 simulated futures below zero. No people work in the offices. Name no other tab, menu, button or section."

@@ -22,5 +22,7 @@ tasks.register<Sync>("site") {
     exclude("**/*.map")
     // The page uses the typefaces of the app, so they are taken from there and kept in one place.
     from(rootProject.file("app/src/commonMain/composeResources/font")) { into("font") }
+    // The family line has its addresses from the same file as the app.
+    from(rootProject.file("app/src/commonMain/composeResources/files/family.json"))
     into(layout.buildDirectory.dir("site"))
 }

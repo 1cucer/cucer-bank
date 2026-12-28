@@ -9,6 +9,8 @@ struct CucerBankApp: App {
     var body: some Scene {
         WindowGroup {
             BankView().ignoresSafeArea()
+                // A link from another product of the house. The shared code decides whether it means anything.
+                .onOpenURL { MainViewControllerKt.opened(address: $0.absoluteString) }
         }
     }
 }

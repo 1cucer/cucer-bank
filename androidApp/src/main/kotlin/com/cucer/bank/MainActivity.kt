@@ -4,6 +4,8 @@
 package com.cucer.bank
 
 import android.content.Context
+import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.SharedPreferences
 import android.graphics.Color
 import android.hardware.biometrics.BiometricManager
@@ -51,8 +53,18 @@ class MainActivity : ComponentActivity() {
             Drawing(calm = !ValueAnimator.areAnimatorsEnabled(), keepsPictures = true),
             SmallMind(GeminiNano()),
             PhoneReminders(this),
+            // Android says by itself when no app answers to an address.
+            Doors(development = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0),
         )
+        // A screen that is only set up again was not opened anew by a link.
+        if (savedInstanceState == null) Arrival.at(intent.dataString)
         setContent { App(device) }
+    }
+
+    /** A link that comes while the app is already open. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        Arrival.at(intent.dataString)
     }
 }
 

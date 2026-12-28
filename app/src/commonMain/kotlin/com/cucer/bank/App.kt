@@ -123,7 +123,7 @@ fun App(device: Device) {
     // What the person was doing outlives the lock: the tab, what was typed, how far the page was scrolled, and the conversation.
     val kept = rememberSaveableStateHolder()
     val talk = rememberTalk(state, device.mind, device.vault)
-    if (lock.isOpen) kept.SaveableStateProvider("app") { App(state, device.drawing, files = files, lock = lock, vault = device.vault, nudges = nudges, talk = talk) }
+    if (lock.isOpen) kept.SaveableStateProvider("app") { App(state, device.drawing, files = files, lock = lock, vault = device.vault, nudges = nudges, talk = talk, doors = device.doors) }
     else CompositionLocalProvider(LocalType provides loadType()) { LockedScreen(lock) }
 }
 
@@ -134,7 +134,7 @@ fun App(device: Device) {
  * [files] or [lock], the buttons that need them are not shown. Requests to the makers are kept in the [vault].
  */
 @Composable
-fun App(state: BankState, drawing: Drawing = Drawing(), first: Tab = Tab.Today, files: Files? = null, lock: Lock? = null, mind: Mind? = null, vault: Vault = Vault.InMemory(), nudges: Nudges? = null, talk: Talk = rememberTalk(state, mind, vault)) {
+fun App(state: BankState, drawing: Drawing = Drawing(), first: Tab = Tab.Today, files: Files? = null, lock: Lock? = null, mind: Mind? = null, vault: Vault = Vault.InMemory(), nudges: Nudges? = null, talk: Talk = rememberTalk(state, mind, vault), doors: Doors = Doors()) {
     // Saved, so that unlocking the app returns to the tab it was locked on.
     var tab by rememberSaveable { mutableStateOf(first) }
     CompositionLocalProvider(LocalType provides loadType(), LocalDrawing provides drawing) {
@@ -143,6 +143,8 @@ fun App(state: BankState, drawing: Drawing = Drawing(), first: Tab = Tab.Today, 
             val wide = maxWidth >= 900.dp
             val skyHeight = if (wide) (maxHeight * 0.42f).coerceIn(280.dp, 520.dp) else (maxHeight * 0.27f).coerceIn(190.dp, 300.dp)
             val scroll = rememberScrollState()
+            val thread = remember { RedThread() }
+            Arrive(thread, drawing.calm)
             // Other figures begin at the top of the page, where their sky is. The first showing stays where it was left.
             val whose = state.showsOwn to state.needsFigures
             var shown by rememberSaveable { mutableStateOf(whose.toString()) }
@@ -158,7 +160,7 @@ fun App(state: BankState, drawing: Drawing = Drawing(), first: Tab = Tab.Today, 
                 }
                 Sky(
                     state, trying = tab == Tab.Simulate, alive = { scroll.value < skyEnd },
-                    Modifier.fillMaxWidth().height(skyHeight).onPlaced { skyEnd = it.positionInParent().y.roundToInt() + it.size.height },
+                    Modifier.fillMaxWidth().height(skyHeight).onPlaced { skyEnd = it.positionInParent().y.roundToInt() + it.size.height }, thread,
                 )
                 Page {
                     // These wrap instead of scrolling: a door that is out of sight on a narrow phone would not be found.
@@ -176,10 +178,10 @@ fun App(state: BankState, drawing: Drawing = Drawing(), first: Tab = Tab.Today, 
                     Spacer(Modifier.height(if (wide) 32.dp else 18.dp))
                     Arriving(tab) { when (tab) {
                         Tab.Today -> if (state.needsFigures) Start(state, files) { tab = it } else Columns(wide, { Start(state, files) { tab = it } }, { Attention(state) })
-                        Tab.More -> More(vault) { tab = it }
+                        Tab.More -> { More(vault) { tab = it }; FamilyLine(thread, doors, Modifier.padding(top = 36.dp)) }
                         Tab.Goals -> Goals(state)
                         Tab.Ask -> Columns(wide, { Conversation(talk, state) { tab = Tab.Simulate } }, { RequestList(talk, files) })
-                        Tab.Simulate -> Columns(wide, { Payment(state) }, { WhatIfPanel(state) })
+                        Tab.Simulate -> Columns(wide, { Payment(state) }, { WhatIfPanel(state); Endurance(state) })
                         Tab.Month -> Columns(wide, { MonthlyScale(state) }, { MonthlyItems(state) })
                         Tab.Habits -> Columns(wide, { Statements(state, files) }, { Honesty(state) })
                         Tab.Accounts -> Columns(wide, { Accounts(state); lock?.let { LockSetting(it) }; nudges?.let { NudgeSetting(it, state) } }, { MoveAndOpen(state) })
@@ -190,6 +192,7 @@ fun App(state: BankState, drawing: Drawing = Drawing(), first: Tab = Tab.Today, 
             }
             // Keeps the clock of a phone readable when the page scrolls under it.
             Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.safeDrawing).background(Palette.Red))
+            ThreadOverlay(thread)
         }
     }
 }

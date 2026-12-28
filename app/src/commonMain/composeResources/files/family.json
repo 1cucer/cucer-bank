@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "products": [
+    {
+      "id": "house",
+      "name": "The House of Cucer",
+      "line": "Websites, client platforms and apps.",
+      "web": { "url": "http://127.0.0.1:3000", "reach": "local" },
+      "app": { "scheme": "cucerhouse", "reach": "local" }
+    },
+    {
+      "id": "bank",
+      "name": "Cucer Bank",
+      "line": "See what a payment does to your next five months, before you make it. A demo, not a bank.",
+      "web": null,
+      "app": { "scheme": "cucerbank", "reach": "local" }
+    },
+    {
+      "id": "github",
+      "name": "CUCER on GitHub",
+      "line": "The public work of the house.",
+      "web": { "url": "https://github.com/1cucer", "reach": "public" },
+      "app": null
+    }
+  ]
+}

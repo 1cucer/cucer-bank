@@ -177,9 +177,26 @@ function plain(canvas, data) {
   };
 }
 
+// Where the visitor came from. It is taken out of the address at once, so that a copied or reloaded page has none.
+const came = redThread.takeFrom(location.href);
+if (came.from !== null) history.replaceState(history.state, "", came.address);
+
+/** Shows the family line and says whether the visitor came from another product of the house. Without the file there is neither. */
+async function meetFamily() {
+  try {
+    const family = await (await fetch("family.json")).json();
+    const horizon = () => el("sky").getBoundingClientRect().top + at.horizon;
+    redThread.show(family, el("family"), { development: ["localhost", "127.0.0.1"].includes(location.hostname), calm, horizon });
+    return !calm && redThread.isKnown(family, came.from);
+  } catch (reason) {
+    console.info("No family line:", reason.message);
+    return false;
+  }
+}
+
 /** Starts once the engine is there. */
 async function start() {
-  const engine = await globalThis.launch;
+  const [engine, isGuest] = await Promise.all([globalThis.launch, meetFamily()]);
   // Another day can be named in the address, so that a picture can be made again exactly as it was.
   const asked = /^(\d{4})-(\d\d)-(\d\d)$/.exec(new URLSearchParams(location.search).get("on") ?? "");
   const today = asked ? new Date(+asked[1], asked[2] - 1, +asked[3]) : new Date();
@@ -205,7 +222,7 @@ async function start() {
   // What is drawn. "Wanted" is where the visitor or the opening wants it, and the picture follows a little behind.
   const s = { spread: 0, edge: 0, paid: 0, payday: 0, now: 0, burning: 0, scale: 1 };
   const wanted = { price: 0, day: 0 };
-  let sunk = 0, said = 0, shown = count, opening = !calm, clock = null, begun = 0, busy = 0, slow = 0;
+  let sunk = 0, said = 0, shown = count, opening = !calm, clock = null, awaited = isGuest, busy = 0, slow = 0;
   const flags = new Float32Array(count);
   const date = (day) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + day);
   const spoken = (day) => (day === 0 ? "today" : "on " + date(day).toLocaleDateString("en-GB", { day: "numeric", month: "long" }));
@@ -281,7 +298,16 @@ async function start() {
     wake();
   }
 
+  /** Where the sun stands on the sky, in pixels. */
+  function sunPlace() {
+    const day = Math.min(s.payday, days - 1), d0 = Math.floor(day);
+    const money = middle[d0] + (middle[d0 + 1] - middle[d0]) * (day - d0) - s.paid;
+    return { x: at.left + (at.right - at.left) * day / days, y: Math.max(at.roof, Math.min(at.horizon + 20, at.horizon - money / top * (at.horizon - at.roof))) };
+  }
+
   function frame(time) {
+    // The spark of another product is still on its way. The account begins where it lands.
+    if (awaited) { painter.draw(s, shown); busy = 0; clock = null; return; }
     clock ??= time - 16;
     const step = Math.min(0.1, (time - clock) / 1000); clock = time;
     s.now += step;
@@ -302,11 +328,9 @@ async function start() {
     painter.draw(s, shown);
 
     // The sun stands on the middle future, on the day of the payment.
-    const day = Math.min(s.payday, days - 1), d0 = Math.floor(day);
-    const money = middle[d0] + (middle[d0 + 1] - middle[d0]) * (day - d0) - s.paid;
-    const y = Math.max(at.roof, Math.min(at.horizon + 20, at.horizon - money / top * (at.horizon - at.roof)));
+    const { x, y } = sunPlace();
     el("sun").style.visibility = "visible";
-    el("sun").style.transform = `translate(${at.left + (at.right - at.left) * day / days}px, ${y}px)`;
+    el("sun").style.transform = `translate(${x}px, ${y}px)`;
 
     // Where the device cannot keep up, fewer lines are drawn. The figures always use all of them.
     if (s.spread === 1 && step > 0.03) slow++; else if (slow) slow -= 0.5;
@@ -341,5 +365,10 @@ async function start() {
   const watch = new ResizeObserver(layout); watch.observe(el("sky")); watch.observe(document.querySelector("main"));
   if (calm) { yours(); change(LENS, 0); } else speak("One account."), el("what").textContent = "possible future";
   layout();
+  if (awaited) {
+    const sky = el("sky").getBoundingClientRect(), sun = sunPlace();
+    await redThread.arrive({ x: sky.left + sun.x, y: sky.top + sun.y }, sky.top + at.horizon);
+    awaited = false; wake();
+  }
 }
 if (window.engineReady) start(); else addEventListener("engine", start, { once: true });

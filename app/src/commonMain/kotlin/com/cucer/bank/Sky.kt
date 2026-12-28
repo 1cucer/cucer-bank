@@ -4,6 +4,11 @@
  */
 package com.cucer.bank
 
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.unit.Density
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
@@ -102,7 +107,7 @@ private val Bold = 2.5.dp
  * make the device draw two hundred futures again.
  */
 @Composable
-fun Sky(state: BankState, trying: Boolean, alive: () -> Boolean, modifier: Modifier = Modifier) {
+fun Sky(state: BankState, trying: Boolean, alive: () -> Boolean, modifier: Modifier = Modifier, thread: RedThread = remember { RedThread() }) {
     val type = LocalType.current
     val drawing = LocalDrawing.current
     val calm = drawing.calm
@@ -119,7 +124,8 @@ fun Sky(state: BankState, trying: Boolean, alive: () -> Boolean, modifier: Modif
     val shift = remember { Animatable(amount.value.toFloat()) }
     val sun = remember { Animatable(day.toFloat()) }
     val dawn = remember { Animatable(if (calm) 1f else 0f) }
-    LaunchedEffect(Unit) { dawn.animateTo(1f, tween(1400, easing = FastOutSlowInEasing)) }
+    // The futures unfold when the app opens, and once more when the spark of another product lands on the sun.
+    LaunchedEffect(thread.isComing) { if (thread.isComing) dawn.snapTo(0f) else dawn.animateTo(1f, tween(1400, easing = FastOutSlowInEasing)) }
     // Once a payment is made it is part of the futures, so the trial shift must go away in the same frame.
     LaunchedEffect(state.bank, trying) { shift.snapTo(amount.value.toFloat()) }
     LaunchedEffect(amount) { if (calm) shift.snapTo(amount.value.toFloat()) else shift.animateTo(amount.value.toFloat(), spring(stiffness = 500f)) }
@@ -132,6 +138,8 @@ fun Sky(state: BankState, trying: Boolean, alive: () -> Boolean, modifier: Modif
 
     val gutter = with(LocalDensity.current) { Gutter.toPx() }
     fun scaleOf(size: Size) = Scale(size, gutter, outlook.days, top = top, bottom = (0..outlook.days).minOf { outlook.band(it).low })
+    fun sunHeight(scale: Scale) = scale.y(outlook.band(sun.value.roundToInt().coerceIn(0, outlook.lastDay)).middle) + shift.value * scale.perCent
+    val density = LocalDensity.current
     // Turns the place of the finger into a day. Outside the Simulate tab there is no payment to move.
     val drag by rememberUpdatedState { x: Float, width: Float ->
         if (!trying) return@rememberUpdatedState
@@ -142,6 +150,12 @@ fun Sky(state: BankState, trying: Boolean, alive: () -> Boolean, modifier: Modif
         modifier
             .clipToBounds()
             .semantics { contentDescription = say("Simulated futures of the {0} balance. The horizon is zero.", state.selected.name) }
+            .onGloballyPositioned {
+                val scale = scaleOf(it.size.toSize())
+                val corner = it.positionInRoot()
+                thread.sun = corner + Offset(scale.x(sun.value), scale.keepSun(density, sunHeight(scale)))
+                thread.red = Rect(0f, 0f, corner.x + it.size.width, corner.y + scale.zero)
+            }
             .pointerInput(Unit) { life.follow(this) }
             .pointerInput(Unit) { detectTapGestures { drag(it.x, size.width.toFloat()) } }
             .pointerInput(Unit) {
@@ -181,9 +195,10 @@ fun Sky(state: BankState, trying: Boolean, alive: () -> Boolean, modifier: Modif
                 onDrawBehind {
                     amounts(scale, measurer, type)
                     months(outlook, scale, measurer, type)
-                    val y = scale.y(outlook.band(sun.value.roundToInt().coerceIn(0, outlook.lastDay)).middle) + shift.value * scale.perCent
-                    val rise = (1 - dawn.value) * (size.height - y)
-                    sun(Offset(scale.x(sun.value), scale.keepSun(this, y) + rise), trying)
+                    val y = sunHeight(scale)
+                    val rise = if (thread.hasArrived) 0f else (1 - dawn.value) * (size.height - y)
+                    val grown = if (thread.hasArrived) (dawn.value * 5).coerceAtMost(1f) else 1f
+                    sun(Offset(scale.x(sun.value), scale.keepSun(this, y) + rise), trying && grown == 1f, grown)
                 }
             },
         )
@@ -317,7 +332,7 @@ private fun Modifier.ownLayer(drawing: Drawing) = graphicsLayer { if (drawing.ke
  * Turns days and money into places on the canvas. The horizon rises when the likely futures go deep below
  * zero, so that debt gets room on the screen and is not cut off at the edge.
  */
-internal class Scale(size: Size, gutter: Float, days: Int, val top: Cents, bottom: Cents) {
+internal class Scale(private val size: Size, gutter: Float, days: Int, val top: Cents, bottom: Cents) {
     /** How far below zero the picture must reach. */
     private val depth = maxOf(-bottom.value, 0L).toFloat()
     /**
@@ -342,7 +357,7 @@ internal class Scale(size: Size, gutter: Float, days: Int, val top: Cents, botto
     /** Where a balance lies in the picture. More money is higher up. */
     fun y(balance: Cents) = zero - balance.value * perCent
     /** The height at which the sun stands: at [y], but never cut off by an edge of the picture. */
-    fun keepSun(draw: DrawScope, y: Float) = with(draw) { y.coerceIn(28.dp.toPx(), size.height - 28.dp.toPx()) }
+    fun keepSun(density: Density, y: Float) = with(density) { y.coerceIn(28.dp.toPx(), size.height - 28.dp.toPx()) }
     /** One future as a line from today to the last day. */
     fun path(balance: (Int) -> Cents) = Path().apply {
         moveTo(x(0), y(balance(0)))
@@ -398,9 +413,9 @@ private fun DrawScope.months(outlook: Outlook, scale: Scale, measurer: TextMeasu
 /** The size of the sun, which follows the width of the picture within limits. */
 internal fun DrawScope.sunRadius() = (size.width * 0.03f).coerceIn(18.dp.toPx(), 28.dp.toPx())
 
-/** The sun stands on the day of the payment. Its arrows appear only where it can be [dragged]. */
-private fun DrawScope.sun(centre: Offset, dragged: Boolean) {
-    drawCircle(Palette.Cream, sunRadius(), centre)
+/** The sun stands on the day of the payment. Its arrows appear only where it can be [dragged]. [grown] is its share of the full size. */
+private fun DrawScope.sun(centre: Offset, dragged: Boolean, grown: Float) {
+    drawCircle(Palette.Cream, sunRadius() * grown, centre)
     if (!dragged) return
     val stroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
     for (side in listOf(-1, 1)) {

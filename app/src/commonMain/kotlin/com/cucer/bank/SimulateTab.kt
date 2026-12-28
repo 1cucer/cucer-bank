@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cucer.bank.engine.Cents
 import com.cucer.bank.engine.Outlook
+import com.cucer.bank.engine.Shock
+import com.cucer.bank.engine.Shocks
 import com.cucer.bank.engine.WhatIf
 import com.cucer.bank.engine.euros
 
@@ -164,4 +166,33 @@ fun WhatIfPanel(state: BankState) {
     row(say("Likely on {0}", now.date(now.days).spoken()), now.end(), if (whatIf.isOn) then.end() else "", FontWeight.SemiBold)
     Buttons { Pill(say("Back to now"), { state.tryWhatIf(WhatIf.None) }, enabled = whatIf.isOn) }
     Small(say("Both columns include the payment you are trying, and use the same simulated luck. A what-if never changes your plan."), Modifier.padding(top = 12.dp))
+}
+
+/** What each shock is called on the screen. */
+private fun words(shock: Shock) = when (shock) {
+    Shock.LatePay -> say("Your next pay comes a month late")
+    Shock.LostPay -> say("Your next pay never comes")
+    Shock.SuddenBill -> say("A sudden bill of {0}", Shocks.SUDDEN_BILL.format(decimals = false))
+    Shock.DearerLife -> say("Bills and daily spending cost {0}% more", Shocks.DEARER)
+}
+
+/** What the account withstands, one line for each shock, and how long it lasts without any income. */
+@Composable
+fun Endurance(state: BankState) {
+    if (state.expected.recurring.isEmpty() && state.holding.spending.daily == Cents.Zero) return
+    val shocks = state.shocks
+    Heading(say("Endurance"), say("What if something goes wrong? Each case is tried alone, on your plan as it is now."), Modifier.padding(top = 36.dp))
+    BasicText(
+        buildAnnotatedString {
+            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(say("Your account withstands {0} of {1}.", shocks.withstood.size, shocks.risks.size)) }
+            append(" ")
+            append(shocks.lastsUntil?.let { say("If no money came in any more, it would last until about {0}.", state.outlookNow.date(it).spoken()) }
+                ?: say("Even if no money came in any more, it would last beyond {0}.", state.outlookNow.date(state.outlookNow.days).spoken()))
+        },
+        Modifier.padding(top = 14.dp), LocalType.current.body(18.sp),
+    )
+    for ((shock, risk) in shocks.risks) {
+        Line(words(shock), if (shock in shocks.withstood) say("Withstood") else say("Not withstood"), say("{0} of 100", outOf100(risk)))
+    }
+    Small(say("The number is how many of 100 futures fall below zero. Up to 3 count as withstood."), Modifier.padding(top = 12.dp))
 }

@@ -54,6 +54,8 @@ value class Cents(val value: Long) : Comparable<Cents> {
             if (separators.size > 1 || (hasDecimals && typed[last] in separators)) return null
             val groups = whole.split('.', ',')
             if (groups.size > 1 && (groups.first().length !in 1..3 || groups.drop(1).any { it.length != 3 })) return null
+            // "0,500" is half a euro to some and nothing anybody would write for five hundred.
+            if (groups.size > 1 && groups.first().startsWith('0')) return null
             val digits = groups.joinToString("")
             if (digits.isEmpty() || digits.length > 10) return null
             return Cents(digits.toLong() * 100 + decimals.toLong()).takeIf { it <= Largest }

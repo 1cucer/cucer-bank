@@ -378,4 +378,28 @@ class BankStateTest {
         val spoken = listOf(1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 30, 31).map { monthDay(it).substringBefore(' ') }
         assertEquals(listOf("1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "30th", "31st"), spoken)
     }
+
+    /** The button that moves money over must not empty an account that needs its money for its own bills. */
+    @Test fun helpComesOnlyFromAnAccountThatCanSpareIt() {
+        val state = BankState(today)
+        val fullest = state.bank.accounts.filter { it != state.selected }.maxBy(state.bank::balance)
+        assertEquals(fullest, state.helper)
+        val everyday = state.selected
+        state.select(fullest)
+        state.putRecurring(null, Recurring(state.outlookNow.date(3).day, "Tax", -state.balance))
+        state.select(everyday)
+        assertTrue(state.helper != fullest, "its money is spoken for")
+    }
+
+    /** The shocks are about the plan. Trying things on the same screen does not move them. */
+    @Test fun shocksIgnoreWhatIsOnlyTried() {
+        val state = BankState(today)
+        val before = state.shocks
+        assertEquals(4, before.risks.size)
+        state.tryAmount(2000.euros)
+        state.tryWhatIf(WhatIf(income = -100))
+        assertEquals(before, state.shocks)
+        state.setBalance(100_000.euros)
+        assertEquals(before.risks.keys, state.shocks.withstood)
+    }
 }

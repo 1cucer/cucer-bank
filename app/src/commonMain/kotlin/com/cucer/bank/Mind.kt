@@ -52,15 +52,16 @@ interface Mind {
 private val NUMBER = Regex("""\d+(?:[.,'\u00A0\u202F]\d+)*""")
 
 /**
- * Every number in [text], reduced to its digits, so that "€2,912.41" and "2.912,41 €" count as the same. An
- * amount with cents also counts without them.
+ * A written number as its whole part and its cents, or null for the cents when none are written. "€2,912.41" and
+ * "2.912,41 €" are the same, while "€12.34" and "1,234" are not, although their digits are.
  */
-private fun numbers(text: String): Set<String> = buildSet {
-    for (match in NUMBER.findAll(text)) {
-        val digits = match.value.filter { it.isDigit() }
-        add(digits.trimStart('0'))
-        if (match.value.length > 3 && !match.value[match.value.length - 3].isDigit()) add(digits.dropLast(2).trimStart('0'))
-    }
+private fun reading(written: String): Pair<String, String?> {
+    val last = written.indexOfLast { !it.isDigit() }
+    val behind = written.length - 1 - last
+    // Three digits behind a dot or a comma are thousands. One or two are a part of the last whole.
+    val hasCents = last >= 0 && behind < 3 && written[last] in ".,"
+    val whole = (if (hasCents) written.take(last) else written).filter { it.isDigit() }.trimStart('0')
+    return whole to if (hasCents) written.drop(last + 1).padEnd(2, '0') else null
 }
 
 /**
@@ -71,6 +72,9 @@ private fun numbers(text: String): Set<String> = buildSet {
  * always stands beside the answer.
  */
 fun onlyKnownNumbers(answer: String, sources: List<String>): Boolean {
-    val known = sources.flatMapTo(mutableSetOf(), ::numbers)
-    return NUMBER.findAll(answer).all { it.value.filter(Char::isDigit).trimStart('0') in known }
+    val known = sources.flatMapTo(mutableSetOf()) { source ->
+        // An amount with cents may be told without them. One without cents has none.
+        NUMBER.findAll(source).flatMap { found -> reading(found.value).let { (whole, cents) -> listOf(whole to null, whole to (cents ?: "00")) } }.toList()
+    }
+    return NUMBER.findAll(answer).all { reading(it.value) in known }
 }

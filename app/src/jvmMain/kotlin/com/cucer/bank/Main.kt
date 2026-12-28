@@ -3,6 +3,8 @@
  */
 package com.cucer.bank
 
+import java.awt.Desktop
+import javax.swing.SwingUtilities
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -18,12 +20,18 @@ import java.io.IOException
  * Opens one window. The app ends when it is closed. There is no screen lock here, so its setting does not
  * appear.
  */
-fun main() = application {
-    Window(
-        onCloseRequest = ::exitApplication,
-        title = "Cucer Bank",
-        state = rememberWindowState(size = DpSize(1180.dp, 900.dp)),
-    ) { App(remember { Device(ownVault(), DialogDocuments(window), drawing = Drawing(calm = wantsCalm()), mind = Ollama()) }) }
+fun main() {
+    // The system hands over links of the family this way, also the one that started the app.
+    if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_OPEN_URI)) {
+        Desktop.getDesktop().setOpenURIHandler { event -> SwingUtilities.invokeLater { Arrival.at(event.uri.toString()) } }
+    }
+    application {
+        Window(
+            onCloseRequest = ::exitApplication,
+            title = "Cucer Bank",
+            state = rememberWindowState(size = DpSize(1180.dp, 900.dp)),
+        ) { App(remember { Device(ownVault(), DialogDocuments(window), drawing = Drawing(calm = wantsCalm()), mind = Ollama(), doors = Doors(development = System.getProperty("cucer.development") == "true")) }) }
+    }
 }
 
 /** Asks a Mac whether its owner wants less motion. Other systems have no common way to say so. */

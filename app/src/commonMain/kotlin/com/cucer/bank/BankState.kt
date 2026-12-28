@@ -27,6 +27,7 @@ import com.cucer.bank.engine.Recurring
 import com.cucer.bank.engine.Remedy
 import com.cucer.bank.engine.Scheduled
 import com.cucer.bank.engine.Spending
+import com.cucer.bank.engine.Shocks
 import com.cucer.bank.engine.Standing
 import com.cucer.bank.engine.Statement
 import com.cucer.bank.engine.StatementLine
@@ -189,9 +190,10 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
      */
     val canCommit by derivedStateOf { if (day == 0) bank.canPay(selected, firstPart) else amount > Cents.Zero }
 
-    /** The fullest other account, when it can spare [TopUp]. */
+    /** The fullest other account that can spare [TopUp] without running into danger itself. */
     val helper: Account? by derivedStateOf {
-        bank.accounts.filter { it != selected }.maxByOrNull(bank::balance)?.takeIf { bank.balance(it) >= TopUp }
+        bank.accounts.filter { it != selected && bank.balance(it) >= TopUp }.sortedByDescending(bank::balance)
+            .firstOrNull { other -> Outlook(simulate(bank.expected(other)), bank.likelyBalance(other), bank.holding(other).scheduled).freeToSpend() >= TopUp }
     }
 
     // What the statements taught. Both are worked out only while a screen shows them.
@@ -204,6 +206,9 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
 
     /** The danger of the selected account as its plan stands, or null when there is none. */
     val danger: Danger? by derivedStateOf { Danger.of(bank, selected) }
+
+    /** What the plan withstands as it stands. Neither the payment being tried nor the what-if is part of it. */
+    val shocks: Shocks by derivedStateOf { Shocks.of(expected, likely, realOutlook) }
 
     /** The next day on which money comes in, counted from today. Null when none is planned. */
     val nextIncome: Int? by derivedStateOf {

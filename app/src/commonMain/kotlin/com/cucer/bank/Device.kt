@@ -67,4 +67,6 @@ class Device(
     val mind: Mind? = null,
     /** Notifications that appear while the app is closed. */
     val reminders: Reminders? = null,
+    /** Which other products of the house can be opened from here. */
+    val doors: Doors = Doors(),
 )

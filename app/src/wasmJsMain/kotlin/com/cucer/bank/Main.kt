@@ -17,14 +17,24 @@ import kotlinx.coroutines.suspendCancellableCoroutine
  * does not appear.
  */
 @OptIn(ExperimentalComposeUiApi::class)
-fun main() = BrowserVault.open { vault -> ComposeViewport(viewportContainerId = "app") {
+fun main() { Arrival.from(takeFrom()); BrowserVault.open { vault -> ComposeViewport(viewportContainerId = "app") {
     // The first picture is there, so the line of text that stood in for it can go.
     LaunchedEffect(Unit) { withFrameNanos {}; stopWaiting() }
-    App(remember { Device(vault, BrowserDocuments, drawing = Drawing(calm = wantsCalm()), mind = SmallMind(ChromeModel)) })
-} }
+    App(remember { Device(vault, BrowserDocuments, drawing = Drawing(calm = wantsCalm()), mind = SmallMind(ChromeModel), doors = Doors(isLocal()) { false }) })
+} } }
 
 /** Removes the text that the page shows while the app loads. */
 private fun stopWaiting(): Unit = js("{ const wait = document.getElementById('wait'); if (wait) wait.remove() }")
+/** The product named in the address of the page, or null. It is taken out of the address, so that a copied or reloaded page has none. */
+private fun takeFrom(): String? = js(
+    """{
+        const address = new URL(location.href), from = address.searchParams.get("from");
+        if (address.searchParams.has("from")) { address.searchParams.delete("from"); history.replaceState(history.state, "", address); }
+        return from;
+    }""",
+)
+/** Whether the page comes from this very computer, as it does while the app is being made. */
+private fun isLocal(): Boolean = js("['localhost', '127.0.0.1'].includes(location.hostname)")
 /** Whether the person asked the browser for less motion. */
 private fun wantsCalm(): Boolean = js("window.matchMedia('(prefers-reduced-motion: reduce)').matches")
 

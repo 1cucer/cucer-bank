@@ -58,7 +58,26 @@ compose.desktop.application {
         targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
         packageName = "Cucer Bank"
         packageVersion = "1.0.0"
+        // The other products of the house open the app through this scheme.
+        macOS {
+            infoPlist {
+                extraKeysRawXml = """
+                    <key>CFBundleURLTypes</key>
+                    <array>
+                        <dict>
+                            <key>CFBundleURLName</key>
+                            <string>com.cucer.bank</string>
+                            <key>CFBundleURLSchemes</key>
+                            <array><string>cucerbank</string></array>
+                        </dict>
+                    </array>
+                """.trimIndent()
+            }
+        }
         // For the language model on this computer: the web client, and how much memory there is.
         modules("java.net.http", "java.management", "jdk.management")
     }
 }
+
+// Started from the source code, the app may show links that work only on this computer. The packaged app never does.
+tasks.withType<JavaExec>().configureEach { systemProperty("cucer.development", "true") }
