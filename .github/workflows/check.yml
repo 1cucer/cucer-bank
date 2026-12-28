@@ -1,6 +1,10 @@
-# Runs on every push and pull request: the tests, and a build for every platform. It publishes nothing.
+# Runs on every push to a branch and every pull request: the tests, and a build for every platform. It publishes nothing.
+# A version tag has its own workflow, release.yml.
 name: Check
-on: [push, pull_request]
+on:
+  push:
+    branches: ["**"]
+  pull_request:
 permissions:
   contents: read
 jobs:
