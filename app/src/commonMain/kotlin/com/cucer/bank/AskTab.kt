@@ -36,10 +36,14 @@ fun Conversation(talk: Talk, state: BankState, onShow: () -> Unit) {
     Title("Ask a robot")
     Choices(Robot.entries, talk.robot, { it.title }, talk::choose)
     Small(
-        if (talk.model != null) "An AI on this computer answers (${talk.model}). It can be wrong. Your figures do not leave the computer."
+        if (talk.model != null) "An AI on this device answers (${talk.model}). It can be wrong. Your figures do not leave the device."
         else "Prepared answers, worked out by the app without AI.",
         Modifier.padding(top = 12.dp),
     )
+    talk.offer?.let { name ->
+        Buttons { Pill(if (talk.isFetching) "Downloading $name…" else "Download $name", talk::fetch, enabled = !talk.isFetching) }
+        Small("Your device can run an AI itself. The model is free and may take several gigabytes, so use Wi-Fi.", Modifier.padding(top = 8.dp))
+    }
     var question by rememberSaveable { mutableStateOf("") }
     fun send() { if (!talk.isBusy && question.isNotBlank()) { talk.ask(question); question = "" } }
     Field(

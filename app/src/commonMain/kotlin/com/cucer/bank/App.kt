@@ -238,8 +238,8 @@ private fun Header(state: BankState, wide: Boolean) {
         horizontalArrangement = Arrangement.spacedBy(if (wide) 64.dp else 28.dp), itemVerticalAlignment = Alignment.Bottom,
     ) {
         Column {
-            BasicText("${state.selected.name} balance" + (state.holding.checkedOn?.takeIf { it < state.today }?.let { " on ${it.spoken()}" } ?: ""), style = type.body())
-            BasicText(type.money(state.balance, decimals = true), style = type.title(if (wide) 72.sp else 38.sp))
+            BasicText(if (state.likely == state.balance) "${state.selected.name} balance" else "${state.selected.name} balance, estimated", style = type.body())
+            BasicText(type.money(state.likely, decimals = true), style = type.title(if (wide) 72.sp else 38.sp))
         }
         Column {
             BasicText("Free to spend", style = type.body())

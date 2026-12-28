@@ -35,6 +35,12 @@ interface Mind {
     /** The name of the model that would answer now, or null when none is ready. */
     suspend fun ready(): String?
 
+    /** The name of a model that this device could download, or null when there is nothing to download. */
+    suspend fun offer(): String? = null
+
+    /** Downloads the model named by [offer]. The device does it, and only when the person asks for it. */
+    suspend fun fetch() {}
+
     /** Chooses the one of [options] that fits the conversation. It can answer nothing else. */
     suspend fun choose(said: List<Said>, options: List<String>): String
 

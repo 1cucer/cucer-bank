@@ -11,10 +11,10 @@ import platform.UIKit.UIViewController
 // Builds the screen that the small Swift app shows. Everything on it is shared code. Swift brings the [Sealer], because
 // Apple offers its encryption to Swift only.
 @Suppress("FunctionName", "unused") // Called from Swift.
-fun MainViewController(sealer: Sealer): UIViewController {
+fun MainViewController(sealer: Sealer, model: AppleModel): UIViewController {
     // The file window must open on top of the app's own screen, which does not exist yet at this point.
     lateinit var screen: UIViewController
-    val device = Device(SealedVault(DefaultsVault, sealer), PickedDocuments { screen }, OwnerLock, Drawing(calm = UIAccessibilityIsReduceMotionEnabled()))
+    val device = Device(SealedVault(DefaultsVault, sealer), PickedDocuments { screen }, OwnerLock, Drawing(calm = UIAccessibilityIsReduceMotionEnabled()), SmallMind(AppleIntelligence(model)), PhoneReminders)
     screen = ComposeUIViewController { App(device) }
     return screen
 }

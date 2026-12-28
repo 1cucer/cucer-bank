@@ -6,6 +6,7 @@ agp = "9.3.1"
 activity = "1.13.1"
 datetime = "0.9.1"
 serialization = "1.13.0"
+gemini-nano = "1.0.0"
 android-sdk = "37"
 android-min = "26"
 
@@ -18,6 +19,8 @@ compose-resources = { module = "org.jetbrains.compose.components:components-reso
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "datetime" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
+
+gemini-nano = { module = "com.google.mlkit:genai-prompt", version.ref = "gemini-nano" }
 
 [plugins]
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }

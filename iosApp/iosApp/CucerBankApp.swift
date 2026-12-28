@@ -1,5 +1,6 @@
 import CryptoKit
 import CucerBank
+import FoundationModels
 import SwiftUI
 
 /** The iPhone and iPad shell. It opens one window and leaves everything in it to the shared Kotlin code. */
@@ -15,7 +16,7 @@ struct CucerBankApp: App {
 /** Puts the shared screen, which is a UIKit view controller, into the SwiftUI window. */
 private struct BankView: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIViewController {
-        MainViewControllerKt.MainViewController(sealer: KeychainSealer())
+        MainViewControllerKt.MainViewController(sealer: KeychainSealer(), model: DeviceModel())
     }
 
     // Nothing to pass on: the shared code keeps its own state.
@@ -56,5 +57,36 @@ private final class KeychainSealer: Sealer {
         let data = key.withUnsafeBytes { Data($0) }
         let new = item.merging([kSecValueData: data, kSecAttrAccessible: kSecAttrAccessibleWhenUnlocked]) { $1 }
         return SecItemAdd(new as CFDictionary, nil) == errSecSuccess ? key : nil
+    }
+}
+
+/**
+ * The language model of Apple Intelligence. Only the system model is used, because it runs on the device. Apple also offers
+ * one in its cloud, and the figures must never go there.
+ */
+private final class DeviceModel: AppleModel {
+    func isReady() -> Bool {
+        guard #available(iOS 26.0, *) else { return false }
+        return SystemLanguageModel.default.isAvailable
+    }
+
+    func reply(rules: String, text: String, options: [String], done: @escaping (String?) -> Void) {
+        guard #available(iOS 26.0, *) else { return done(nil) }
+        Task {
+            // Every question starts a new session: the shared code decides what is remembered.
+            let session = LanguageModelSession(model: SystemLanguageModel.default, instructions: rules)
+            do {
+                if options.isEmpty {
+                    done(try await session.respond(to: text).content)
+                } else {
+                    let choice = DynamicGenerationSchema(name: "Choice", anyOf: options)
+                    let schema = try GenerationSchema(root: choice, dependencies: [])
+                    done(try await session.respond(to: text, schema: schema).content.value(String.self))
+                }
+            } catch {
+                // Among other things a language that the model does not speak. The app then answers by itself.
+                done(nil)
+            }
+        }
     }
 }

@@ -98,7 +98,7 @@ private fun BalanceCheck(state: BankState) = key(state.selected, state.balance) 
     Title("Is this still right?")
     Small(
         if (since == null) "The app has ${state.balance.format()} for ${state.selected.name}. What does your bank show?"
-        else "On ${since.spoken()} you had ${state.balance.format()}. With your usual spending about ${likely.format(false)} should be left, and the forecast reckons with that.",
+        else "You last confirmed it on ${since.spoken()}. After your usual spending since then about ${likely.format(false)} should be there, and the forecast reckons with that.",
         Modifier.padding(top = 8.dp),
     )
     MoneyField("${state.selected.name} today, as your bank shows it", now, { now = it }, Modifier.padding(top = 14.dp), onDone = { set() })

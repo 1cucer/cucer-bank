@@ -48,6 +48,8 @@ class MainActivity : ComponentActivity() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) OwnerLock(this) else null,
             // Whoever turns animations off in the system settings gets none here either.
             Drawing(calm = !ValueAnimator.areAnimatorsEnabled(), keepsPictures = true),
+            SmallMind(GeminiNano()),
+            PhoneReminders(this),
         )
         setContent { App(device) }
     }

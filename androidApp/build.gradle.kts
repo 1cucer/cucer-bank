@@ -23,4 +23,6 @@ android {
 dependencies {
     implementation(project(":app"))
     implementation(libs.activity.compose)
+    // Speaks to the model that some phones carry themselves.
+    implementation(libs.gemini.nano)
 }

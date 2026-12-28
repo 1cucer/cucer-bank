@@ -39,6 +39,12 @@ class Talk(private val scope: CoroutineScope, private val state: BankState, priv
     /** The model that answers, or null for prepared answers. */
     var model by mutableStateOf<String?>(null)
         private set
+    /** A model that the device could download, or null. */
+    var offer by mutableStateOf<String?>(null)
+        private set
+    /** True while the device downloads it. */
+    var isFetching by mutableStateOf(false)
+        private set
     /** A request that was written down and waits for the person's yes. */
     var draft by mutableStateOf<Request?>(null)
         private set
@@ -53,7 +59,20 @@ class Talk(private val scope: CoroutineScope, private val state: BankState, priv
     val isBusy get() = work != null
 
     /** Looks whether a model is ready. */
-    suspend fun look() { model = findModel() }
+    suspend fun look() {
+        model = findModel()
+        offer = if (model != null) null else try { mind?.offer() } catch (stop: CancellationException) { throw stop } catch (_: Exception) { null }
+    }
+
+    /** Lets the device download the model it offers. Prepared answers go on meanwhile. */
+    fun fetch() {
+        if (isFetching) return
+        isFetching = true
+        scope.launch {
+            try { mind?.fetch() } catch (stop: CancellationException) { throw stop } catch (_: Exception) { news = "The model could not be downloaded. Try again later." } finally { isFetching = false }
+            look()
+        }
+    }
 
     private suspend fun findModel(): String? = try {
         mind?.ready()

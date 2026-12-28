@@ -20,7 +20,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 fun main() = BrowserVault.open { vault -> ComposeViewport(viewportContainerId = "app") {
     // The first picture is there, so the line of text that stood in for it can go.
     LaunchedEffect(Unit) { withFrameNanos {}; stopWaiting() }
-    App(remember { Device(vault, BrowserDocuments, drawing = Drawing(calm = wantsCalm())) })
+    App(remember { Device(vault, BrowserDocuments, drawing = Drawing(calm = wantsCalm()), mind = SmallMind(ChromeModel)) })
 } }
 
 /** Removes the text that the page shows while the app loads. */
