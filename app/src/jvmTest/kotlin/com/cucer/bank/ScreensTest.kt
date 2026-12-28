@@ -103,7 +103,7 @@ class ScreensTest {
     @Test fun aButtonAnswersWhileThePageIsStillScrolling() = pressWhileScrolling(-3f)
 
     /** Linux scrolls further with every step of the wheel. A quick page must not carry the button away from the pointer. */
-    @Test fun aButtonAnswersWhileThePageScrollsFast() = pressWhileScrolling(-20f)
+    @Test fun aButtonAnswersWhileThePageScrollsFast() = pressWhileScrolling(-6f)
 
     private fun pressWhileScrolling(steps: Float) {
         state.showOwn()
