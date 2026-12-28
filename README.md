@@ -128,4 +128,6 @@ Cucer Bank comes from the house of [CUCER](https://github.com/1cucer).
 | **Cucer Bank** | One account, 2,000 futures. |
 | [Red Blocks](https://github.com/1cucer/red-blocks) | A falling blocks game in one colour. |
 
+One red thread joins them, in the app under The House and at the foot of the first page. When a visitor arrives from the house, a red spark flies in and the futures grow from it. The apps open each other through `cucerbank://open?from=house`, which carries only that one word and no figures.
+
 Fonts: Italiana and Instrument Sans, both under the SIL Open Font License (see `licenses`).

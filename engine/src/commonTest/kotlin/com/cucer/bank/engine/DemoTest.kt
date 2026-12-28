@@ -35,4 +35,13 @@ class DemoTest {
             assertTrue((outlook.firstGoodDay(890.euros) ?: 0) > 0, "On $today no later day is good")
         }
     }
+
+    /** The presentation shows these on a slide of their own, for the same day as the film. */
+    @Test fun theFiguresOnTheEnduranceSlideAreTrue() {
+        val today = LocalDate(2026, 12, 28)
+        val bank = Demo.bank(today)
+        val shocks = Shocks.of(bank.expected(Demo.Principal), bank.likelyBalance(Demo.Principal), outlook(today))
+        assertEquals(mapOf(Shock.LatePay to 1.0, Shock.LostPay to 1.0, Shock.SuddenBill to 0.967, Shock.DearerLife to 0.069), shocks.risks)
+        assertEquals(LocalDate(2027, 1, 29), today.plus(shocks.lastsUntil!!, DateTimeUnit.DAY))
+    }
 }
