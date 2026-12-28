@@ -4,15 +4,13 @@
  */
 package com.cucer.bank
 
-import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.lifecycle.Lifecycle
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.MutatePriority
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,10 +43,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -57,10 +61,14 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.cucer.bank.engine.Outlook
 import kotlin.math.roundToInt
 import kotlin.time.Clock
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.todayIn
 
@@ -151,7 +159,7 @@ fun App(state: BankState, drawing: Drawing = Drawing(), first: Tab = Tab.Today, 
             LaunchedEffect(whose) { if (shown != whose.toString()) { shown = whose.toString(); scroll.scrollTo(0) } }
             // How far the page must be scrolled before the sky is out of sight.
             var skyEnd by remember { mutableIntStateOf(Int.MAX_VALUE) }
-            Column(Modifier.fillMaxSize().imePadding().verticalScroll(scroll)) {
+            Column(Modifier.fillMaxSize().imePadding().stopsWhenPressed(scroll).verticalScroll(scroll)) {
                 Column(
                     Modifier.fillMaxWidth().background(Palette.Red)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
@@ -283,4 +291,21 @@ private fun Footer(state: BankState) {
         whose + " " + say("“Free capital” is the largest payment today that leaves at most {0}% of {1} simulated futures below zero within {2} days. It is not financial advice.", (Outlook.ACCEPTED_RISK * 100).toInt(), state.outlook.count, state.outlook.days),
         Modifier.padding(top = 40.dp, bottom = 32.dp).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
     )
+}
+
+/**
+ * Stops a page that still glides from the wheel as soon as somebody presses. Otherwise a button could slip away from under
+ * the pointer between press and release, and the press would be lost.
+ */
+private fun Modifier.stopsWhenPressed(scroll: ScrollState) = pointerInput(scroll) {
+    coroutineScope {
+        awaitPointerEventScope {
+            while (true) {
+                // The page hears of the press before the button does.
+                if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) {
+                    launch { scroll.stopScroll(MutatePriority.UserInput) }
+                }
+            }
+        }
+    }
 }

@@ -100,13 +100,18 @@ class ScreensTest {
     }
 
     /** People press a button while the page is still gliding from the wheel. That press must count. */
-    @Test fun aButtonAnswersWhileThePageIsStillScrolling() {
+    @Test fun aButtonAnswersWhileThePageIsStillScrolling() = pressWhileScrolling(-3f)
+
+    /** Linux scrolls further with every step of the wheel. A quick page must not carry the button away from the pointer. */
+    @Test fun aButtonAnswersWhileThePageScrollsFast() = pressWhileScrolling(-20f)
+
+    private fun pressWhileScrolling(steps: Float) {
         state.showOwn()
         use(Tab.Accounts) {
             field("Name").performTextInput("Holiday")
             val button = onNodeWithText("Open account").performScrollTo()
             mainClock.autoAdvance = false
-            button.performMouseInput { moveTo(center); scroll(-3f) }
+            button.performMouseInput { moveTo(center); scroll(steps) }
             mainClock.advanceTimeByFrame()
             val before = button.fetchSemanticsNode().positionInRoot.y
             mainClock.advanceTimeByFrame()
