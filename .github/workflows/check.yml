@@ -14,7 +14,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew :engine:jvmTest :app:jvmTest :launch:site :androidApp:assembleDebug
       # The family line of the first page.
-      - run: node --test launch/check/
+      - run: node --test launch/check/*.test.mjs
   # The iOS code compiles only on a Mac.
   ios:
     runs-on: macos-latest

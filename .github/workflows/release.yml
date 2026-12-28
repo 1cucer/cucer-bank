@@ -24,7 +24,7 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew :engine:jvmTest :app:jvmTest
-      - run: node --test launch/check/
+      - run: node --test launch/check/*.test.mjs
   # The Android app, and the whole website in one archive.
   android-and-web:
     needs: test
