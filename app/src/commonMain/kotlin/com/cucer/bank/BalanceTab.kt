@@ -185,7 +185,7 @@ private fun ItemForm(old: Recurring?, today: LocalDate, onCancel: () -> Unit, on
     Title(if (old == null) say("Add income or a bill") else say("Change {0}", old.label), Modifier.padding(top = 32.dp))
     Choices(listOf(true, false), comesIn, { if (it) say("Comes in") else say("Goes out") }, { comesIn = it })
     Choices(Recurring.RHYTHMS, every, ::rhythm, { every = it })
-    Field(say("Name"), label, { label = it }, Modifier.padding(top = 14.dp), hint = if (comesIn) say("For example Salary") else say("For example Rent"))
+    Field(say("Name"), label, { label = it }, Modifier.padding(top = 14.dp), hint = if (comesIn) say("e.g. Salary") else say("e.g. Rent"))
     Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(12.dp)) {
         key(round) { MoneyField(say("Amount"), amount, { amount = it }, Modifier.weight(1.4f), onDone = { save() }) }
         Field(say("Day, 1 to 31"), day, { day = it.filter(Char::isDigit).take(2) }, Modifier.weight(1f), keyboard = KeyboardType.Number, onDone = { save() })

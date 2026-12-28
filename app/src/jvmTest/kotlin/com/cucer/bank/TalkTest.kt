@@ -18,6 +18,12 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
 class TalkTest {
+    /** Signs that mean something in a link must not cut a request short. */
+    @Test fun aRequestFitsIntoAMailLink() {
+        val request = Request("Idea", "Dark mode & 50% more red?", "2026-12-28")
+        assertEquals("mailto:a@b.example?subject=Cucer%20Bank%3A%20Idea&body=Dark%20mode%20%26%2050%25%20more%20red%3F", mailTo("a@b.example", request))
+    }
+
     private val state = BankState(LocalDate(2026, 12, 26))
     private val vault = Vault.InMemory()
 

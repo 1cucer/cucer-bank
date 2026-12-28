@@ -153,7 +153,7 @@ fun MoveAndOpen(state: BankState) {
         fun open() { opening?.let { state.open(name, it) } }
         Title(say("New account"), Modifier.padding(top = if (others.isEmpty()) 0.dp else 36.dp))
         Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(12.dp)) {
-            Field(say("Name"), name, { name = it.take(18) }, Modifier.weight(1f), hint = say("For example Savings"), onDone = { open() })
+            Field(say("Name"), name, { name = it.take(18) }, Modifier.weight(1f), hint = say("e.g. Savings"), onDone = { open() })
             MoneyField(say("Balance"), opening, { opening = it }, Modifier.weight(1f), onDone = { open() })
         }
         Buttons { Pill(if (taken) say("That name is taken") else say("Open account"), { open() }, primary = true, enabled = ready) }

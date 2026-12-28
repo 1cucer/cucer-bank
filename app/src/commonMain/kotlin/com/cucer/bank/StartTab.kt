@@ -52,7 +52,7 @@ private fun CanIPay(state: BankState, onShow: () -> Unit) = key(state.selected, 
         val tried = remember(asked, state.outlookNow) { state.tryFor(asked, state.today) }
         BasicText(
             if (tried.isFine) say("Yes.") else if (asked > state.balance) say("No, it is more than you have.") else say("Better not today."),
-            Modifier.padding(top = 16.dp).semantics { liveRegion = LiveRegionMode.Polite }, type.title(36.sp),
+            Modifier.padding(top = 16.dp).semantics { liveRegion = LiveRegionMode.Polite }, type.heading(36.sp),
         )
         BasicText(tried.sentence, Modifier.padding(top = 6.dp), type.body(18.sp))
         Buttons { Pill(say("See it on the sky"), { state.show(tried); onShow() }, primary = true) }

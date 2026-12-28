@@ -59,5 +59,20 @@ class ScreenshotTest {
     @Test fun phoneBegin() = shoot("phone-begin", 1170, 3000, 3f, Tab.Today) { showOwn() }
     @Test fun more() = shoot("phone-more", 1170, 3000, 3f, Tab.More)
     @Test fun goals() = shoot("goals", 2560, 1800, 2f, Tab.Goals) { addGoal(Goal("Summer in Portugal", 3000.euros, LocalDate(2027, 6, 26))) }
+    /** The longest words are German, so they show first where a line is too narrow. */
+    @Test fun otherLanguages() = try {
+        for (language in listOf(Language.German, Language.Romanian)) {
+            Speech.language = language
+            val name = language.name.lowercase()
+            shoot("$name-phone", 1170, 2900, 3f, Tab.Today) { commit(); commit() }
+            shoot("$name-phone-pay", 1170, 2900, 3f, Tab.Simulate)
+            shoot("$name-phone-more", 1170, 3000, 3f, Tab.More)
+            shoot("$name-phone-month", 1170, 4600, 3f, Tab.Month)
+            shoot("$name-habits", 2560, 3000, 2f, Tab.Habits) { learnFromTheDemo() }
+        }
+    } finally {
+        Speech.language = Language.English
+    }
+
     @Test fun ownStart() = shoot("own-start", 1170, 2532, 3f, Tab.Month) { showOwn() }
 }

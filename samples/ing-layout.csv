@@ -1,0 +1,293 @@
+Umsatzanzeige;Datei erstellt am: 27.12.2026
+
+IBAN;DE00 0000 0000 0000 0000 00
+Kontoname;Girokonto
+Kunde;Alex Muster
+Saldo;361,03;EUR
+
+Buchung;Wertstellungsdatum;Auftraggeber/Empfänger;Buchungstext;Verwendungszweck;Saldo;Währung;Betrag;Währung
+27.12.2026;27.12.2026;Kino Stern;Lastschrift;Kartenzahlung;361,03;EUR;-48,05;EUR
+27.12.2026;27.12.2026;Markt am Platz;Lastschrift;Kartenzahlung;409,08;EUR;-26,06;EUR
+25.12.2026;25.12.2026;Cafe Muster;Lastschrift;Kartenzahlung;435,14;EUR;-36,13;EUR
+24.12.2026;24.12.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;471,27;EUR;-56,64;EUR
+22.12.2026;22.12.2026;Markt am Platz;Lastschrift;Kartenzahlung;527,91;EUR;-53,04;EUR
+21.12.2026;21.12.2026;Cafe Muster;Lastschrift;Kartenzahlung;580,95;EUR;-14,83;EUR
+21.12.2026;21.12.2026;Markt am Platz;Lastschrift;Kartenzahlung;595,78;EUR;-8,92;EUR
+19.12.2026;19.12.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;604,70;EUR;-51,06;EUR
+19.12.2026;19.12.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;655,76;EUR;-32,90;EUR
+18.12.2026;18.12.2026;Markt am Platz;Lastschrift;Kartenzahlung;688,66;EUR;-55,14;EUR
+17.12.2026;17.12.2026;Cafe Muster;Lastschrift;Kartenzahlung;743,80;EUR;-33,28;EUR
+17.12.2026;17.12.2026;Markt am Platz;Lastschrift;Kartenzahlung;777,08;EUR;-27,65;EUR
+16.12.2026;16.12.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;804,73;EUR;-57,44;EUR
+15.12.2026;15.12.2026;Backerei Sonne;Lastschrift;Kartenzahlung;862,17;EUR;-11,66;EUR
+15.12.2026;15.12.2026;Muster Streaming;Lastschrift;Abo;873,83;EUR;-12,99;EUR
+13.12.2026;13.12.2026;Kino Stern;Lastschrift;Kartenzahlung;886,82;EUR;-12,40;EUR
+13.12.2026;13.12.2026;Backerei Sonne;Lastschrift;Kartenzahlung;899,22;EUR;-34,27;EUR
+12.12.2026;12.12.2026;Backerei Sonne;Lastschrift;Kartenzahlung;933,49;EUR;-57,21;EUR
+10.12.2026;10.12.2026;Apotheke am Markt;Lastschrift;Kartenzahlung;990,70;EUR;-9,58;EUR
+10.12.2026;10.12.2026;Tagesgeld Eigenes Konto;Lastschrift;Sparen;1.000,28;EUR;-150,00;EUR
+08.12.2026;08.12.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;1.150,28;EUR;-42,81;EUR
+08.12.2026;08.12.2026;Backerei Sonne;Lastschrift;Kartenzahlung;1.193,09;EUR;-61,64;EUR
+06.12.2026;06.12.2026;Markt am Platz;Lastschrift;Kartenzahlung;1.254,73;EUR;-31,41;EUR
+05.12.2026;05.12.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;1.286,14;EUR;-23,61;EUR
+05.12.2026;05.12.2026;Backerei Sonne;Lastschrift;Kartenzahlung;1.309,75;EUR;-5,74;EUR
+05.12.2026;05.12.2026;Beispiel Mobilfunk;Lastschrift;Rechnung;1.315,49;EUR;-24,99;EUR
+03.12.2026;03.12.2026;Musterstrom Energie;Lastschrift;Abschlag Strom;1.340,48;EUR;-68,00;EUR
+01.12.2026;01.12.2026;Apotheke am Markt;Lastschrift;Kartenzahlung;1.408,48;EUR;-18,74;EUR
+01.12.2026;01.12.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;1.427,22;EUR;-25,91;EUR
+01.12.2026;01.12.2026;Hausverwaltung Muster;Lastschrift;Miete;1.453,13;EUR;-890,00;EUR
+29.11.2026;29.11.2026;Werkstatt Muster;Lastschrift;Reparatur;2.343,13;EUR;-233,08;EUR
+29.11.2026;29.11.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;2.576,21;EUR;-46,15;EUR
+29.11.2026;29.11.2026;Markt am Platz;Lastschrift;Kartenzahlung;2.622,36;EUR;-9,72;EUR
+28.11.2026;28.11.2026;Beispiel Werke AG;Gutschrift;Gehalt;2.632,08;EUR;2.360,00;EUR
+27.11.2026;27.11.2026;Kino Stern;Lastschrift;Kartenzahlung;272,08;EUR;-23,15;EUR
+26.11.2026;26.11.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;295,23;EUR;-40,25;EUR
+26.11.2026;26.11.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;335,48;EUR;-8,10;EUR
+24.11.2026;24.11.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;343,58;EUR;-9,09;EUR
+23.11.2026;23.11.2026;Backerei Sonne;Lastschrift;Kartenzahlung;352,67;EUR;-16,35;EUR
+22.11.2026;22.11.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;369,02;EUR;-5,65;EUR
+21.11.2026;21.11.2026;Backerei Sonne;Lastschrift;Kartenzahlung;374,67;EUR;-29,17;EUR
+20.11.2026;20.11.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;403,84;EUR;-50,95;EUR
+20.11.2026;20.11.2026;Rundfunk Beispiel;Lastschrift;Beitrag;454,79;EUR;-55,08;EUR
+19.11.2026;19.11.2026;Markt am Platz;Lastschrift;Kartenzahlung;509,87;EUR;-8,41;EUR
+16.11.2026;16.11.2026;Kino Stern;Lastschrift;Kartenzahlung;518,28;EUR;-27,77;EUR
+15.11.2026;15.11.2026;Cafe Muster;Lastschrift;Kartenzahlung;546,05;EUR;-13,66;EUR
+15.11.2026;15.11.2026;Markt am Platz;Lastschrift;Kartenzahlung;559,71;EUR;-51,79;EUR
+15.11.2026;15.11.2026;Muster Streaming;Lastschrift;Abo;611,50;EUR;-12,99;EUR
+14.11.2026;14.11.2026;Backerei Sonne;Lastschrift;Kartenzahlung;624,49;EUR;-56,09;EUR
+13.11.2026;13.11.2026;Markt am Platz;Lastschrift;Kartenzahlung;680,58;EUR;-41,61;EUR
+12.11.2026;12.11.2026;Markt am Platz;Lastschrift;Kartenzahlung;722,19;EUR;-18,32;EUR
+11.11.2026;11.11.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;740,51;EUR;-19,41;EUR
+10.11.2026;10.11.2026;Markt am Platz;Lastschrift;Kartenzahlung;759,92;EUR;-21,56;EUR
+10.11.2026;10.11.2026;Tagesgeld Eigenes Konto;Lastschrift;Sparen;781,48;EUR;-150,00;EUR
+09.11.2026;09.11.2026;Markt am Platz;Lastschrift;Kartenzahlung;931,48;EUR;-54,76;EUR
+08.11.2026;08.11.2026;Apotheke am Markt;Lastschrift;Kartenzahlung;986,24;EUR;-19,37;EUR
+08.11.2026;08.11.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;1.005,61;EUR;-25,11;EUR
+07.11.2026;07.11.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;1.030,72;EUR;-54,80;EUR
+05.11.2026;05.11.2026;Beispiel Mobilfunk;Lastschrift;Rechnung;1.085,52;EUR;-24,99;EUR
+04.11.2026;04.11.2026;Apotheke am Markt;Lastschrift;Kartenzahlung;1.110,51;EUR;-31,06;EUR
+04.11.2026;04.11.2026;Markt am Platz;Lastschrift;Kartenzahlung;1.141,57;EUR;-45,81;EUR
+03.11.2026;03.11.2026;Apotheke am Markt;Lastschrift;Kartenzahlung;1.187,38;EUR;-19,68;EUR
+03.11.2026;03.11.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;1.207,06;EUR;-43,26;EUR
+03.11.2026;03.11.2026;Musterstrom Energie;Lastschrift;Abschlag Strom;1.250,32;EUR;-68,00;EUR
+02.11.2026;02.11.2026;Markt am Platz;Lastschrift;Kartenzahlung;1.318,32;EUR;-42,61;EUR
+01.11.2026;01.11.2026;Cafe Muster;Lastschrift;Kartenzahlung;1.360,93;EUR;-43,60;EUR
+01.11.2026;01.11.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;1.404,53;EUR;-39,37;EUR
+01.11.2026;01.11.2026;Hausverwaltung Muster;Lastschrift;Miete;1.443,90;EUR;-890,00;EUR
+31.10.2026;31.10.2026;Markt am Platz;Lastschrift;Kartenzahlung;2.333,90;EUR;-49,56;EUR
+30.10.2026;30.10.2026;Kino Stern;Lastschrift;Kartenzahlung;2.383,46;EUR;-10,12;EUR
+30.10.2026;30.10.2026;Backerei Sonne;Lastschrift;Kartenzahlung;2.393,58;EUR;-20,27;EUR
+29.10.2026;29.10.2026;Kino Stern;Lastschrift;Kartenzahlung;2.413,85;EUR;-19,81;EUR
+28.10.2026;28.10.2026;Beispiel Werke AG;Gutschrift;Gehalt;2.433,66;EUR;2.360,00;EUR
+26.10.2026;26.10.2026;Kino Stern;Lastschrift;Kartenzahlung;73,66;EUR;-38,77;EUR
+26.10.2026;26.10.2026;Markt am Platz;Lastschrift;Kartenzahlung;112,43;EUR;-30,26;EUR
+24.10.2026;24.10.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;142,69;EUR;-15,91;EUR
+24.10.2026;24.10.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;158,60;EUR;-47,19;EUR
+23.10.2026;23.10.2026;Kino Stern;Lastschrift;Kartenzahlung;205,79;EUR;-37,37;EUR
+22.10.2026;22.10.2026;Apotheke am Markt;Lastschrift;Kartenzahlung;243,16;EUR;-10,83;EUR
+21.10.2026;21.10.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;253,99;EUR;-40,27;EUR
+21.10.2026;21.10.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;294,26;EUR;-39,21;EUR
+19.10.2026;19.10.2026;Werkstatt Muster;Lastschrift;Reparatur;333,47;EUR;-209,20;EUR
+18.10.2026;18.10.2026;Cafe Muster;Lastschrift;Kartenzahlung;542,67;EUR;-32,19;EUR
+18.10.2026;18.10.2026;Backerei Sonne;Lastschrift;Kartenzahlung;574,86;EUR;-26,71;EUR
+17.10.2026;17.10.2026;Cafe Muster;Lastschrift;Kartenzahlung;601,57;EUR;-19,66;EUR
+17.10.2026;17.10.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;621,23;EUR;-37,93;EUR
+16.10.2026;16.10.2026;Apotheke am Markt;Lastschrift;Kartenzahlung;659,16;EUR;-6,28;EUR
+16.10.2026;16.10.2026;Markt am Platz;Lastschrift;Kartenzahlung;665,44;EUR;-19,66;EUR
+15.10.2026;15.10.2026;Kino Stern;Lastschrift;Kartenzahlung;685,10;EUR;-23,66;EUR
+15.10.2026;15.10.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;708,76;EUR;-25,38;EUR
+15.10.2026;15.10.2026;Muster Streaming;Lastschrift;Abo;734,14;EUR;-12,99;EUR
+14.10.2026;14.10.2026;Kino Stern;Lastschrift;Kartenzahlung;747,13;EUR;-35,64;EUR
+14.10.2026;14.10.2026;Backerei Sonne;Lastschrift;Kartenzahlung;782,77;EUR;-5,01;EUR
+12.10.2026;12.10.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;787,78;EUR;-8,62;EUR
+11.10.2026;11.10.2026;Markt am Platz;Lastschrift;Kartenzahlung;796,40;EUR;-23,43;EUR
+10.10.2026;10.10.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;819,83;EUR;-57,71;EUR
+10.10.2026;10.10.2026;Tagesgeld Eigenes Konto;Lastschrift;Sparen;877,54;EUR;-150,00;EUR
+09.10.2026;09.10.2026;Backerei Sonne;Lastschrift;Kartenzahlung;1.027,54;EUR;-19,92;EUR
+08.10.2026;08.10.2026;Markt am Platz;Lastschrift;Kartenzahlung;1.047,46;EUR;-25,82;EUR
+05.10.2026;05.10.2026;Markt am Platz;Lastschrift;Kartenzahlung;1.073,28;EUR;-41,11;EUR
+05.10.2026;05.10.2026;Beispiel Mobilfunk;Lastschrift;Rechnung;1.114,39;EUR;-24,99;EUR
+04.10.2026;04.10.2026;Markt am Platz;Lastschrift;Kartenzahlung;1.139,38;EUR;-13,11;EUR
+03.10.2026;03.10.2026;Kino Stern;Lastschrift;Kartenzahlung;1.152,49;EUR;-9,77;EUR
+03.10.2026;03.10.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;1.162,26;EUR;-24,75;EUR
+03.10.2026;03.10.2026;Musterstrom Energie;Lastschrift;Abschlag Strom;1.187,01;EUR;-68,00;EUR
+02.10.2026;02.10.2026;Markt am Platz;Lastschrift;Kartenzahlung;1.255,01;EUR;-42,24;EUR
+01.10.2026;01.10.2026;Backerei Sonne;Lastschrift;Kartenzahlung;1.297,25;EUR;-29,34;EUR
+01.10.2026;01.10.2026;Hausverwaltung Muster;Lastschrift;Miete;1.326,59;EUR;-890,00;EUR
+28.09.2026;28.09.2026;Apotheke am Markt;Lastschrift;Kartenzahlung;2.216,59;EUR;-14,57;EUR
+28.09.2026;28.09.2026;Kino Stern;Lastschrift;Kartenzahlung;2.231,16;EUR;-12,35;EUR
+28.09.2026;28.09.2026;Markt am Platz;Lastschrift;Kartenzahlung;2.243,51;EUR;-28,86;EUR
+28.09.2026;28.09.2026;Beispiel Werke AG;Gutschrift;Gehalt;2.272,37;EUR;2.360,00;EUR
+27.09.2026;27.09.2026;Cafe Muster;Lastschrift;Kartenzahlung;-87,63;EUR;-10,57;EUR
+26.09.2026;26.09.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;-77,06;EUR;-28,05;EUR
+26.09.2026;26.09.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;-49,01;EUR;-42,51;EUR
+25.09.2026;25.09.2026;Cafe Muster;Lastschrift;Kartenzahlung;-6,50;EUR;-27,31;EUR
+25.09.2026;25.09.2026;Markt am Platz;Lastschrift;Kartenzahlung;20,81;EUR;-43,37;EUR
+24.09.2026;24.09.2026;Cafe Muster;Lastschrift;Kartenzahlung;64,18;EUR;-23,03;EUR
+24.09.2026;24.09.2026;Markt am Platz;Lastschrift;Kartenzahlung;87,21;EUR;-11,68;EUR
+22.09.2026;22.09.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;98,89;EUR;-35,79;EUR
+22.09.2026;22.09.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;134,68;EUR;-4,73;EUR
+21.09.2026;21.09.2026;Kino Stern;Lastschrift;Kartenzahlung;139,41;EUR;-38,01;EUR
+21.09.2026;21.09.2026;Backerei Sonne;Lastschrift;Kartenzahlung;177,42;EUR;-42,80;EUR
+20.09.2026;20.09.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;220,22;EUR;-13,50;EUR
+19.09.2026;19.09.2026;Kino Stern;Lastschrift;Kartenzahlung;233,72;EUR;-11,92;EUR
+19.09.2026;19.09.2026;Backerei Sonne;Lastschrift;Kartenzahlung;245,64;EUR;-16,12;EUR
+18.09.2026;18.09.2026;Kino Stern;Lastschrift;Kartenzahlung;261,76;EUR;-18,99;EUR
+17.09.2026;17.09.2026;Backerei Sonne;Lastschrift;Kartenzahlung;280,75;EUR;-45,11;EUR
+16.09.2026;16.09.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;325,86;EUR;-23,40;EUR
+15.09.2026;15.09.2026;Muster Streaming;Lastschrift;Abo;349,26;EUR;-12,99;EUR
+14.09.2026;14.09.2026;Werkstatt Muster;Lastschrift;Reparatur;362,25;EUR;-185,71;EUR
+14.09.2026;14.09.2026;Markt am Platz;Lastschrift;Kartenzahlung;547,96;EUR;-38,95;EUR
+13.09.2026;13.09.2026;Markt am Platz;Lastschrift;Kartenzahlung;586,91;EUR;-23,16;EUR
+12.09.2026;12.09.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;610,07;EUR;-22,90;EUR
+12.09.2026;12.09.2026;Markt am Platz;Lastschrift;Kartenzahlung;632,97;EUR;-57,71;EUR
+10.09.2026;10.09.2026;Backerei Sonne;Lastschrift;Kartenzahlung;690,68;EUR;-29,20;EUR
+10.09.2026;10.09.2026;Tagesgeld Eigenes Konto;Lastschrift;Sparen;719,88;EUR;-150,00;EUR
+09.09.2026;09.09.2026;Backerei Sonne;Lastschrift;Kartenzahlung;869,88;EUR;-52,25;EUR
+08.09.2026;08.09.2026;Markt am Platz;Lastschrift;Kartenzahlung;922,13;EUR;-47,77;EUR
+07.09.2026;07.09.2026;Apotheke am Markt;Lastschrift;Kartenzahlung;969,90;EUR;-34,28;EUR
+07.09.2026;07.09.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;1.004,18;EUR;-23,55;EUR
+05.09.2026;05.09.2026;Kino Stern;Lastschrift;Kartenzahlung;1.027,73;EUR;-15,92;EUR
+05.09.2026;05.09.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;1.043,65;EUR;-22,83;EUR
+05.09.2026;05.09.2026;Beispiel Mobilfunk;Lastschrift;Rechnung;1.066,48;EUR;-24,99;EUR
+04.09.2026;04.09.2026;Cafe Muster;Lastschrift;Kartenzahlung;1.091,47;EUR;-50,24;EUR
+04.09.2026;04.09.2026;Backerei Sonne;Lastschrift;Kartenzahlung;1.141,71;EUR;-44,62;EUR
+03.09.2026;03.09.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;1.186,33;EUR;-41,83;EUR
+03.09.2026;03.09.2026;Musterstrom Energie;Lastschrift;Abschlag Strom;1.228,16;EUR;-68,00;EUR
+02.09.2026;02.09.2026;Markt am Platz;Lastschrift;Kartenzahlung;1.296,16;EUR;-57,40;EUR
+01.09.2026;01.09.2026;Hausverwaltung Muster;Lastschrift;Miete;1.353,56;EUR;-890,00;EUR
+31.08.2026;31.08.2026;Markt am Platz;Lastschrift;Kartenzahlung;2.243,56;EUR;-51,54;EUR
+30.08.2026;30.08.2026;Kino Stern;Lastschrift;Kartenzahlung;2.295,10;EUR;-24,20;EUR
+30.08.2026;30.08.2026;Markt am Platz;Lastschrift;Kartenzahlung;2.319,30;EUR;-35,86;EUR
+29.08.2026;29.08.2026;Cafe Muster;Lastschrift;Kartenzahlung;2.355,16;EUR;-28,16;EUR
+29.08.2026;29.08.2026;Backerei Sonne;Lastschrift;Kartenzahlung;2.383,32;EUR;-11,96;EUR
+28.08.2026;28.08.2026;Markt am Platz;Lastschrift;Kartenzahlung;2.395,28;EUR;-41,36;EUR
+28.08.2026;28.08.2026;Beispiel Werke AG;Gutschrift;Gehalt;2.436,64;EUR;2.360,00;EUR
+27.08.2026;27.08.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;76,64;EUR;-10,65;EUR
+26.08.2026;26.08.2026;Backerei Sonne;Lastschrift;Kartenzahlung;87,29;EUR;-24,05;EUR
+25.08.2026;25.08.2026;Markt am Platz;Lastschrift;Kartenzahlung;111,34;EUR;-27,58;EUR
+24.08.2026;24.08.2026;Apotheke am Markt;Lastschrift;Kartenzahlung;138,92;EUR;-27,53;EUR
+23.08.2026;23.08.2026;Kino Stern;Lastschrift;Kartenzahlung;166,45;EUR;-40,65;EUR
+23.08.2026;23.08.2026;Backerei Sonne;Lastschrift;Kartenzahlung;207,10;EUR;-11,10;EUR
+22.08.2026;22.08.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;218,20;EUR;-39,77;EUR
+20.08.2026;20.08.2026;Kino Stern;Lastschrift;Kartenzahlung;257,97;EUR;-30,39;EUR
+20.08.2026;20.08.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;288,36;EUR;-27,48;EUR
+20.08.2026;20.08.2026;Rundfunk Beispiel;Lastschrift;Beitrag;315,84;EUR;-55,08;EUR
+17.08.2026;17.08.2026;Markt am Platz;Lastschrift;Kartenzahlung;370,92;EUR;-37,12;EUR
+16.08.2026;16.08.2026;Cafe Muster;Lastschrift;Kartenzahlung;408,04;EUR;-32,89;EUR
+15.08.2026;15.08.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;440,93;EUR;-47,27;EUR
+15.08.2026;15.08.2026;Markt am Platz;Lastschrift;Kartenzahlung;488,20;EUR;-36,78;EUR
+15.08.2026;15.08.2026;Muster Streaming;Lastschrift;Abo;524,98;EUR;-12,99;EUR
+14.08.2026;14.08.2026;Backerei Sonne;Lastschrift;Kartenzahlung;537,97;EUR;-46,17;EUR
+12.08.2026;12.08.2026;Markt am Platz;Lastschrift;Kartenzahlung;584,14;EUR;-36,19;EUR
+11.08.2026;11.08.2026;Apotheke am Markt;Lastschrift;Kartenzahlung;620,33;EUR;-25,75;EUR
+11.08.2026;11.08.2026;Markt am Platz;Lastschrift;Kartenzahlung;646,08;EUR;-5,93;EUR
+10.08.2026;10.08.2026;Markt am Platz;Lastschrift;Kartenzahlung;652,01;EUR;-14,20;EUR
+10.08.2026;10.08.2026;Tagesgeld Eigenes Konto;Lastschrift;Sparen;666,21;EUR;-150,00;EUR
+08.08.2026;08.08.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;816,21;EUR;-46,79;EUR
+07.08.2026;07.08.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;863,00;EUR;-31,67;EUR
+05.08.2026;05.08.2026;Beispiel Mobilfunk;Lastschrift;Rechnung;894,67;EUR;-24,99;EUR
+04.08.2026;04.08.2026;Markt am Platz;Lastschrift;Kartenzahlung;919,66;EUR;-23,73;EUR
+03.08.2026;03.08.2026;Apotheke am Markt;Lastschrift;Kartenzahlung;943,39;EUR;-24,40;EUR
+03.08.2026;03.08.2026;Backerei Sonne;Lastschrift;Kartenzahlung;967,79;EUR;-12,03;EUR
+03.08.2026;03.08.2026;Musterstrom Energie;Lastschrift;Abschlag Strom;979,82;EUR;-68,00;EUR
+02.08.2026;02.08.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;1.047,82;EUR;-44,43;EUR
+01.08.2026;01.08.2026;Hausverwaltung Muster;Lastschrift;Miete;1.092,25;EUR;-890,00;EUR
+31.07.2026;31.07.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;1.982,25;EUR;-7,92;EUR
+29.07.2026;29.07.2026;Werkstatt Muster;Lastschrift;Reparatur;1.990,17;EUR;-314,94;EUR
+29.07.2026;29.07.2026;Backerei Sonne;Lastschrift;Kartenzahlung;2.305,11;EUR;-45,81;EUR
+28.07.2026;28.07.2026;Backerei Sonne;Lastschrift;Kartenzahlung;2.350,92;EUR;-46,52;EUR
+28.07.2026;28.07.2026;Beispiel Werke AG;Gutschrift;Gehalt;2.397,44;EUR;2.360,00;EUR
+27.07.2026;27.07.2026;Markt am Platz;Lastschrift;Kartenzahlung;37,44;EUR;-44,98;EUR
+26.07.2026;26.07.2026;Backerei Sonne;Lastschrift;Kartenzahlung;82,42;EUR;-17,21;EUR
+25.07.2026;25.07.2026;Apotheke am Markt;Lastschrift;Kartenzahlung;99,63;EUR;-17,46;EUR
+25.07.2026;25.07.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;117,09;EUR;-39,27;EUR
+25.07.2026;25.07.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;156,36;EUR;-16,28;EUR
+24.07.2026;24.07.2026;Markt am Platz;Lastschrift;Kartenzahlung;172,64;EUR;-45,68;EUR
+23.07.2026;23.07.2026;Werkstatt Muster;Lastschrift;Reparatur;218,32;EUR;-215,05;EUR
+21.07.2026;21.07.2026;Markt am Platz;Lastschrift;Kartenzahlung;433,37;EUR;-19,68;EUR
+19.07.2026;19.07.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;453,05;EUR;-11,53;EUR
+18.07.2026;18.07.2026;Werkstatt Muster;Lastschrift;Reparatur;464,58;EUR;-294,94;EUR
+18.07.2026;18.07.2026;Cafe Muster;Lastschrift;Kartenzahlung;759,52;EUR;-11,45;EUR
+18.07.2026;18.07.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;770,97;EUR;-56,59;EUR
+16.07.2026;16.07.2026;Kino Stern;Lastschrift;Kartenzahlung;827,56;EUR;-42,40;EUR
+15.07.2026;15.07.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;869,96;EUR;-45,92;EUR
+15.07.2026;15.07.2026;Muster Streaming;Lastschrift;Abo;915,88;EUR;-12,99;EUR
+14.07.2026;14.07.2026;Backerei Sonne;Lastschrift;Kartenzahlung;928,87;EUR;-19,07;EUR
+12.07.2026;12.07.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;947,94;EUR;-13,46;EUR
+11.07.2026;11.07.2026;Backerei Sonne;Lastschrift;Kartenzahlung;961,40;EUR;-38,72;EUR
+10.07.2026;10.07.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;1.000,12;EUR;-12,45;EUR
+10.07.2026;10.07.2026;Tagesgeld Eigenes Konto;Lastschrift;Sparen;1.012,57;EUR;-150,00;EUR
+09.07.2026;09.07.2026;Apotheke am Markt;Lastschrift;Kartenzahlung;1.162,57;EUR;-5,68;EUR
+09.07.2026;09.07.2026;Backerei Sonne;Lastschrift;Kartenzahlung;1.168,25;EUR;-19,51;EUR
+06.07.2026;06.07.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;1.187,76;EUR;-19,37;EUR
+05.07.2026;05.07.2026;Beispiel Mobilfunk;Lastschrift;Rechnung;1.207,13;EUR;-24,99;EUR
+04.07.2026;04.07.2026;Kino Stern;Lastschrift;Kartenzahlung;1.232,12;EUR;-31,20;EUR
+04.07.2026;04.07.2026;Backerei Sonne;Lastschrift;Kartenzahlung;1.263,32;EUR;-5,98;EUR
+03.07.2026;03.07.2026;Werkstatt Muster;Lastschrift;Reparatur;1.269,30;EUR;-271,55;EUR
+03.07.2026;03.07.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;1.540,85;EUR;-33,71;EUR
+03.07.2026;03.07.2026;Musterstrom Energie;Lastschrift;Abschlag Strom;1.574,56;EUR;-68,00;EUR
+02.07.2026;02.07.2026;Backerei Sonne;Lastschrift;Kartenzahlung;1.642,56;EUR;-22,82;EUR
+01.07.2026;01.07.2026;Markt am Platz;Lastschrift;Kartenzahlung;1.665,38;EUR;-22,48;EUR
+01.07.2026;01.07.2026;Hausverwaltung Muster;Lastschrift;Miete;1.687,86;EUR;-890,00;EUR
+29.06.2026;29.06.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;2.577,86;EUR;-59,34;EUR
+28.06.2026;28.06.2026;Cafe Muster;Lastschrift;Kartenzahlung;2.637,20;EUR;-43,21;EUR
+28.06.2026;28.06.2026;Markt am Platz;Lastschrift;Kartenzahlung;2.680,41;EUR;-15,73;EUR
+28.06.2026;28.06.2026;Beispiel Werke AG;Gutschrift;Gehalt;2.696,14;EUR;2.360,00;EUR
+26.06.2026;26.06.2026;Backerei Sonne;Lastschrift;Kartenzahlung;336,14;EUR;-43,66;EUR
+23.06.2026;23.06.2026;Apotheke am Markt;Lastschrift;Kartenzahlung;379,80;EUR;-9,00;EUR
+23.06.2026;23.06.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;388,80;EUR;-29,68;EUR
+21.06.2026;21.06.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;418,48;EUR;-43,28;EUR
+20.06.2026;20.06.2026;Cafe Muster;Lastschrift;Kartenzahlung;461,76;EUR;-22,00;EUR
+20.06.2026;20.06.2026;Backerei Sonne;Lastschrift;Kartenzahlung;483,76;EUR;-46,32;EUR
+17.06.2026;17.06.2026;Backerei Sonne;Lastschrift;Kartenzahlung;530,08;EUR;-31,20;EUR
+15.06.2026;15.06.2026;Kino Stern;Lastschrift;Kartenzahlung;561,28;EUR;-18,40;EUR
+15.06.2026;15.06.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;579,68;EUR;-57,72;EUR
+15.06.2026;15.06.2026;Muster Streaming;Lastschrift;Abo;637,40;EUR;-12,99;EUR
+10.06.2026;10.06.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;650,39;EUR;-40,04;EUR
+10.06.2026;10.06.2026;Tagesgeld Eigenes Konto;Lastschrift;Sparen;690,43;EUR;-150,00;EUR
+09.06.2026;09.06.2026;Backerei Sonne;Lastschrift;Kartenzahlung;840,43;EUR;-14,32;EUR
+07.06.2026;07.06.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;854,75;EUR;-46,53;EUR
+07.06.2026;07.06.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;901,28;EUR;-43,00;EUR
+06.06.2026;06.06.2026;Kino Stern;Lastschrift;Kartenzahlung;944,28;EUR;-35,63;EUR
+05.06.2026;05.06.2026;Beispiel Mobilfunk;Lastschrift;Rechnung;979,91;EUR;-24,99;EUR
+04.06.2026;04.06.2026;Markt am Platz;Lastschrift;Kartenzahlung;1.004,90;EUR;-23,07;EUR
+03.06.2026;03.06.2026;Musterstrom Energie;Lastschrift;Abschlag Strom;1.027,97;EUR;-68,00;EUR
+02.06.2026;02.06.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;1.095,97;EUR;-48,12;EUR
+01.06.2026;01.06.2026;Backerei Sonne;Lastschrift;Kartenzahlung;1.144,09;EUR;-11,95;EUR
+01.06.2026;01.06.2026;Hausverwaltung Muster;Lastschrift;Miete;1.156,04;EUR;-890,00;EUR
+31.05.2026;31.05.2026;Kino Stern;Lastschrift;Kartenzahlung;2.046,04;EUR;-51,49;EUR
+31.05.2026;31.05.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;2.097,53;EUR;-47,77;EUR
+28.05.2026;28.05.2026;Beispiel Werke AG;Gutschrift;Gehalt;2.145,30;EUR;2.360,00;EUR
+27.05.2026;27.05.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;-214,70;EUR;-54,80;EUR
+26.05.2026;26.05.2026;Backerei Sonne;Lastschrift;Kartenzahlung;-159,90;EUR;-16,89;EUR
+25.05.2026;25.05.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;-143,01;EUR;-21,60;EUR
+24.05.2026;24.05.2026;Cafe Muster;Lastschrift;Kartenzahlung;-121,41;EUR;-39,28;EUR
+24.05.2026;24.05.2026;Backerei Sonne;Lastschrift;Kartenzahlung;-82,13;EUR;-50,31;EUR
+22.05.2026;22.05.2026;Markt am Platz;Lastschrift;Kartenzahlung;-31,82;EUR;-48,29;EUR
+21.05.2026;21.05.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;16,47;EUR;-5,48;EUR
+20.05.2026;20.05.2026;Rundfunk Beispiel;Lastschrift;Beitrag;21,95;EUR;-55,08;EUR
+19.05.2026;19.05.2026;Markt am Platz;Lastschrift;Kartenzahlung;77,03;EUR;-49,57;EUR
+18.05.2026;18.05.2026;Markt am Platz;Lastschrift;Kartenzahlung;126,60;EUR;-11,10;EUR
+17.05.2026;17.05.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;137,70;EUR;-30,54;EUR
+16.05.2026;16.05.2026;Apotheke am Markt;Lastschrift;Kartenzahlung;168,24;EUR;-23,91;EUR
+16.05.2026;16.05.2026;Cafe Muster;Lastschrift;Kartenzahlung;192,15;EUR;-35,42;EUR
+15.05.2026;15.05.2026;Kino Stern;Lastschrift;Kartenzahlung;227,57;EUR;-32,36;EUR
+15.05.2026;15.05.2026;Backerei Sonne;Lastschrift;Kartenzahlung;259,93;EUR;-9,82;EUR
+15.05.2026;15.05.2026;Muster Streaming;Lastschrift;Abo;269,75;EUR;-12,99;EUR
+14.05.2026;14.05.2026;Apotheke am Markt;Lastschrift;Kartenzahlung;282,74;EUR;-8,83;EUR
+14.05.2026;14.05.2026;Markt am Platz;Lastschrift;Kartenzahlung;291,57;EUR;-52,00;EUR
+13.05.2026;13.05.2026;Backerei Sonne;Lastschrift;Kartenzahlung;343,57;EUR;-51,44;EUR
+12.05.2026;12.05.2026;Markt am Platz;Lastschrift;Kartenzahlung;395,01;EUR;-16,95;EUR
+10.05.2026;10.05.2026;Kino Stern;Lastschrift;Kartenzahlung;411,96;EUR;-31,59;EUR
+10.05.2026;10.05.2026;Tagesgeld Eigenes Konto;Lastschrift;Sparen;443,55;EUR;-150,00;EUR
+09.05.2026;09.05.2026;Cafe Muster;Lastschrift;Kartenzahlung;593,55;EUR;-36,62;EUR
+05.05.2026;05.05.2026;Pizzeria Beispiel;Lastschrift;Kartenzahlung;630,17;EUR;-30,72;EUR
+05.05.2026;05.05.2026;Beispiel Mobilfunk;Lastschrift;Rechnung;660,89;EUR;-24,99;EUR
+04.05.2026;04.05.2026;Backerei Sonne;Lastschrift;Kartenzahlung;685,88;EUR;-52,25;EUR
+03.05.2026;03.05.2026;Apotheke am Markt;Lastschrift;Kartenzahlung;738,13;EUR;-28,16;EUR
+03.05.2026;03.05.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;766,29;EUR;-11,93;EUR
+03.05.2026;03.05.2026;Musterstrom Energie;Lastschrift;Abschlag Strom;778,22;EUR;-68,00;EUR
+01.05.2026;01.05.2026;Apotheke am Markt;Lastschrift;Kartenzahlung;846,22;EUR;-26,94;EUR
+01.05.2026;01.05.2026;Supermarkt Nord;Lastschrift;Kartenzahlung;873,16;EUR;-36,84;EUR
+01.05.2026;01.05.2026;Hausverwaltung Muster;Lastschrift;Miete;910,00;EUR;-890,00;EUR

@@ -3,6 +3,7 @@
  */
 package com.cucer.bank
 
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -78,12 +79,34 @@ fun Conversation(talk: Talk, state: BankState, onShow: () -> Unit) {
     }
 }
 
-/** What the person wants from the makers: the request that is being written, and those that were kept. */
+/**
+ * The public address of the makers. While it is empty, the app offers no way to send a request and says so. Filling it
+ * in is all it takes to change that.
+ */
+const val MAKERS_ADDRESS = ""
+
+/** A link that opens the mail program with the request written out. Nothing leaves before the person presses send there. */
+fun mailTo(address: String, request: Request): String {
+    /** Everything but letters, digits and a few signs is written as bytes, as the rules for mail links ask. */
+    fun String.escaped() = encodeToByteArray().joinToString("") { byte ->
+        val sign = byte.toInt().toChar()
+        if (sign in 'a'..'z' || sign in 'A'..'Z' || sign in '0'..'9' || sign in "-_.~") sign.toString()
+        else "%" + (byte.toInt() and 0xFF).toString(16).uppercase().padStart(2, '0')
+    }
+    return "mailto:$address?subject=${"Cucer Bank: ${request.kind}".escaped()}&body=${request.text.escaped()}"
+}
+
+/**
+ * What the person wants from the makers: the request that is being written, and those that were kept. With an
+ * [address] they can be sent by mail.
+ */
 @Composable
-fun RequestList(talk: Talk, files: Files?) {
+fun RequestList(talk: Talk, files: Files?, address: String = MAKERS_ADDRESS) {
+    val links = LocalUriHandler.current
     Title(say("For the makers"))
     Small(
-        say("Tell the help desk what you miss, what went wrong or what you want from us. This demo has no inbox yet: a request stays on this device until you save it as a file and send it yourself."),
+        if (address.isEmpty()) say("Tell the help desk what you miss, what went wrong or what you want from us. This demo has no inbox yet: a request stays on this device until you save it as a file and send it yourself.")
+        else say("Tell the help desk what you miss, what went wrong or what you want from us. A request stays on this device until you send it from your own mail program."),
         Modifier.padding(top = 10.dp),
     )
     talk.draft?.let { draft ->
@@ -94,6 +117,10 @@ fun RequestList(talk: Talk, files: Files?) {
     }
     talk.news?.let { Small(it, Modifier.padding(top = 14.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
     for (request in talk.requests.asReversed()) Line(request.text, say(request.kind) + ", " + request.on, "") {
+        if (address.isNotEmpty()) Pill(say("Send by email"), {
+            // A device without a mail program refuses. The request stays, and can still be saved as a file.
+            try { links.openUri(mailTo(address, request)) } catch (_: Exception) { talk.tell(say("No mail program opened. Save the request as a file instead.")) }
+        }, primary = true)
         files?.let { Pill(say("Save as file"), { it.save(request) }) }
         Pill(say("Delete"), { talk.remove(request) })
     }

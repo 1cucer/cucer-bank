@@ -62,8 +62,12 @@ object Palette {
  */
 @Immutable
 class Type(val display: FontFamily, val text: FontFamily) {
-    /** A heading or a large figure. */
+    /** A large figure, or a name without special letters. */
     fun title(size: TextUnit) = TextStyle(Palette.Cream, size, fontFamily = display, lineHeight = size * 1.05)
+
+    /** Words in large. Italiana has no ă, ș or ț, so Romanian headings use the text font, a little smaller. */
+    fun heading(size: TextUnit) = if (Speech.language == Language.Romanian) title(size * 0.86).copy(fontFamily = text) else title(size)
+
     /** Ordinary text, 16 sp and cream unless something else is asked for. */
     fun body(size: TextUnit = 16.sp, color: Color = Palette.Cream, weight: FontWeight = FontWeight.Normal) =
         TextStyle(color, size, weight, fontFamily = text, lineHeight = size * 1.4)

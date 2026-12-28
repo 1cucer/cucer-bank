@@ -120,9 +120,9 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
         "Essen, Fahrten, Ausgehen: alles, was keine regelmäßige Rechnung ist. Rechnungen machen {0} der Ausgaben aus, Tägliches und Überraschungen {1}.",
         "Mâncare, transport, ieșiri: tot ce nu e factură regulată. Facturile sunt {0} din ce iese, cheltuielile zilnice și surprizele {1}.",
     ),
-    "For example Rent" to Translation("Zum Beispiel Miete", "De exemplu Chirie"),
-    "For example Salary" to Translation("Zum Beispiel Gehalt", "De exemplu Salariu"),
-    "For example Savings" to Translation("Zum Beispiel Erspartes", "De exemplu Economii"),
+    "e.g. Rent" to Translation("z. B. Miete", "ex. Chirie"),
+    "e.g. Salary" to Translation("z. B. Gehalt", "ex. Salariu"),
+    "e.g. Savings" to Translation("z. B. Erspartes", "ex. Economii"),
     "For the makers" to Translation("Für die Macher", "Pentru autori"),
     "For {0}" to Translation("Für {0}", "Pentru {0}"),
     "Forecast against reality" to Translation("Prognose gegen Wirklichkeit", "Prognoza față de realitate"),
@@ -202,7 +202,7 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
         "Banii intră pe {0}. Până atunci poți cheltui {1} pe zi.",
     ),
     "Months until the goal" to Translation("Monate bis zum Ziel", "Luni până la obiectiv"),
-    "More" to Translation("Mehr", "Mai mult"),
+    "More" to Translation("Mehr", "Altele"),
     "Move it" to Translation("Umbuchen", "Mută-i"),
     "Move money" to Translation("Geld umbuchen", "Mută bani"),
     "Move that from {0} every month" to Translation(
@@ -729,12 +729,12 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
     ),
     "Open Month, under More, and fill in the form. Bills can come every month, every 3 or 6 months, or every year." to Translation(
         "Öffne Monat unter Mehr und füll das Formular aus. Rechnungen können jeden Monat, alle 3 oder 6 Monate oder jedes Jahr kommen.",
-        "Deschide Luna, din Mai mult, și completează formularul. Facturile pot veni lunar, la 3 sau 6 luni, sau anual.",
+        "Deschide Luna, din Altele, și completează formularul. Facturile pot veni lunar, la 3 sau 6 luni, sau anual.",
     ),
     "How do I set a goal?" to Translation("Wie setze ich ein Ziel?", "Cum îmi pun un obiectiv?"),
     "Open Goals, under More, and fill in New goal with a name, an amount and a day. The app says how many of 100 futures get there." to Translation(
         "Öffne Ziele unter Mehr und füll Neues Ziel mit Name, Betrag und Tag aus. Die App sagt, wie viele von 100 Verläufen dort ankommen.",
-        "Deschide Obiective, din Mai mult, și completează Obiectiv nou cu un nume, o sumă și o zi. Aplicația spune câte din 100 de scenarii ajung acolo.",
+        "Deschide Obiective, din Altele, și completează Obiectiv nou cu un nume, o sumă și o zi. Aplicația spune câte din 100 de scenarii ajung acolo.",
     ),
     "How do I undo something?" to Translation("Wie mache ich etwas rückgängig?", "Cum anulez ceva?"),
     "Press Undo on Today. It takes back the last change, one at a time, until the app is closed." to Translation(
@@ -768,5 +768,14 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
     "The makers have not announced a price. I can write down a question about it for them." to Translation(
         "Die Macher haben noch keinen Preis genannt. Ich kann eine Frage dazu für sie aufschreiben.",
         "Autorii nu au anunțat un preț. Pot nota pentru ei o întrebare despre asta.",
+    ),
+    "Tell the help desk what you miss, what went wrong or what you want from us. A request stays on this device until you send it from your own mail program." to Translation(
+        "Sag dem Hilfe-Roboter, was dir fehlt, was schiefging oder was du von uns möchtest. Eine Anfrage bleibt auf diesem Gerät, bis du sie aus deinem eigenen Mailprogramm sendest.",
+        "Spune-i robotului de ajutor ce îți lipsește, ce n-a mers sau ce vrei de la noi. Cererea rămâne pe acest dispozitiv până o trimiți din propriul program de email.",
+    ),
+    "Send by email" to Translation("Per E-Mail senden", "Trimite pe email"),
+    "No mail program opened. Save the request as a file instead." to Translation(
+        "Es hat sich kein Mailprogramm geöffnet. Speichere die Anfrage stattdessen als Datei.",
+        "Nu s-a deschis niciun program de email. Salvează cererea ca fișier.",
     ),
 )

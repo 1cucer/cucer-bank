@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.sp
 /** The heading of a section. A screen reader can jump from one to the next. */
 @Composable
 fun Title(text: String, modifier: Modifier = Modifier) =
-    BasicText(text, modifier.semantics { heading() }, LocalType.current.title(30.sp))
+    BasicText(text, modifier.semantics { heading() }, LocalType.current.heading(30.sp))
 
 /** A quieter line, for explanations and notes. */
 @Composable

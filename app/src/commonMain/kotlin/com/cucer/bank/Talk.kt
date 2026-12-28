@@ -55,6 +55,9 @@ class Talk(private val scope: CoroutineScope, private val state: BankState, priv
     var news by mutableStateOf<String?>(null)
         private set
 
+    /** Says what became of a request outside of the app. */
+    fun tell(news: String) { this.news = news }
+
     private var work by mutableStateOf<Job?>(null)
     val isBusy get() = work != null
 

@@ -129,6 +129,10 @@ fun App(state: BankState, drawing: Drawing = Drawing(), first: Tab = Tab.Today, 
             val wide = maxWidth >= 900.dp
             val skyHeight = if (wide) (maxHeight * 0.42f).coerceIn(280.dp, 520.dp) else (maxHeight * 0.27f).coerceIn(190.dp, 300.dp)
             val scroll = rememberScrollState()
+            // Other figures begin at the top of the page, where their sky is. The first showing stays where it was left.
+            val whose = state.showsOwn to state.needsFigures
+            var shown by rememberSaveable { mutableStateOf(whose.toString()) }
+            LaunchedEffect(whose) { if (shown != whose.toString()) { shown = whose.toString(); scroll.scrollTo(0) } }
             // How far the page must be scrolled before the sky is out of sight.
             var skyEnd by remember { mutableIntStateOf(Int.MAX_VALUE) }
             Column(Modifier.fillMaxSize().imePadding().verticalScroll(scroll)) {
