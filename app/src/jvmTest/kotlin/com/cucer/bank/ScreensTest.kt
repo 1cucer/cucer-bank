@@ -1,5 +1,6 @@
 package com.cucer.bank
 
+import com.cucer.bank.engine.Demo
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled

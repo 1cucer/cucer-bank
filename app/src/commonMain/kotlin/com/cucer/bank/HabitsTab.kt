@@ -4,6 +4,7 @@
  */
 package com.cucer.bank
 
+import com.cucer.bank.engine.Demo
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height

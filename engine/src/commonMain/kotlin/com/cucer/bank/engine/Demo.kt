@@ -1,23 +1,11 @@
 /*
  * The demo: an invented customer whose money lets anybody try the app without showing their own.
  */
-package com.cucer.bank
+package com.cucer.bank.engine
 
 import kotlinx.datetime.DayOfWeek
 import kotlin.math.abs
 import kotlin.random.Random
-import com.cucer.bank.engine.Account
-import com.cucer.bank.engine.Bank
-import com.cucer.bank.engine.Cents
-import com.cucer.bank.engine.Entry
-import com.cucer.bank.engine.Holding
-import com.cucer.bank.engine.Ledger
-import com.cucer.bank.engine.Outlook
-import com.cucer.bank.engine.Recurring
-import com.cucer.bank.engine.Spending
-import com.cucer.bank.engine.Walks
-import com.cucer.bank.engine.euros
-import com.cucer.bank.engine.sum
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus

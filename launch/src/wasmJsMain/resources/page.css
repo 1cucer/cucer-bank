@@ -1,0 +1,54 @@
+/* The colours and typefaces of the app: red sky, dark ground, cream text. */
+@font-face { font-family: Italiana; src: url(font/italiana.ttf); font-display: block; }
+@font-face { font-family: Instrument; src: url(font/instrument_regular.ttf); font-display: swap; }
+@font-face { font-family: Instrument; src: url(font/instrument_semibold.ttf); font-weight: 600; font-display: swap; }
+:root { --red: #db1217; --bright: #e71419; --ground: #1a0b09; --door: #2b1511; --track: #5a332b; --cream: #fff1e8; --muted: #d9b9ae; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: var(--ground); color: var(--cream); font: 17px/1.5 Instrument, system-ui, sans-serif; }
+main { position: relative; min-height: 100%; display: grid; grid-template-rows: minmax(300px, 1fr) auto; overflow: hidden; background: linear-gradient(var(--red) 50%, var(--ground) 50%); }
+#futures { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#sky { position: relative; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+#marks { position: absolute; inset: 0; pointer-events: none; font-size: 14px; }
+#marks span { position: absolute; white-space: nowrap; }
+#marks .month { border-left: 1px solid var(--cream); padding: 5px 0 0 6px; line-height: 1; }
+#marks b { font-weight: 400; background: var(--ground); padding: 2px 4px; border-radius: 4px; }
+header { position: absolute; inset: 0 0 auto; padding: 18px 28px; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; pointer-events: none; }
+header a { pointer-events: auto; }
+h1 { font: 34px/1.1 Italiana, serif; }
+a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+#sun { position: absolute; left: 0; top: 0; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: var(--cream); visibility: hidden; cursor: grab; touch-action: none; }
+#sun svg { width: 100%; height: 100%; opacity: 0; }
+.yours #sun svg { opacity: 1; }
+#ground { position: relative; width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 28px 18px; display: grid; grid-template-columns: 1.15fr 1fr; column-gap: 56px; }
+#story { grid-column: 1; font-size: 21px; color: var(--muted); min-height: 1.5em; align-self: end; }
+#count { grid-column: 1; line-height: 1.05; font-size: 21px; }
+#number { display: block; font: 128px/0.95 Italiana, serif; font-variant-numeric: tabular-nums; }
+#try { grid-column: 2; grid-row: 1 / span 2; display: grid; gap: 14px; align-content: end; }
+label { display: flex; justify-content: space-between; align-items: baseline; }
+#amount { font: 34px/1 Italiana, serif; }
+input[type=range] { appearance: none; -webkit-appearance: none; width: 100%; height: 28px; background: none; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--bright) var(--at, 0%), var(--track) var(--at, 0%)); }
+input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--bright) var(--at, 0%), var(--track) var(--at, 0%)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -11px; border-radius: 50%; background: var(--cream); }
+input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--cream); }
+#ideas, .doors { display: flex; flex-wrap: wrap; gap: 8px; }
+button, .door { font: inherit; color: var(--cream); background: var(--door); border: 0; border-radius: 22px; padding: 9px 18px; min-height: 44px; cursor: pointer; text-decoration: none; }
+button:hover { background: #40211b; }
+button:disabled { color: var(--muted); cursor: default; background: var(--door); }
+.door { background: var(--red); }
+.door:hover { background: #b80e12; }
+:focus-visible { outline: 3px solid var(--cream); outline-offset: 3px; }
+footer { grid-column: 1 / -1; margin-top: 18px; font-size: 14px; color: var(--muted); display: flex; justify-content: space-between; gap: 40px; }
+footer p:first-child { max-width: 66ch; }
+@media (max-width: 760px) {
+  html, body { font-size: 16px; }
+  header { padding: 14px 18px; }
+  h1 { font-size: 28px; }
+  #ground { grid-template-columns: 1fr; padding: 2px 18px 18px; }
+  #try { grid-column: 1; grid-row: auto; margin-top: 12px; gap: 10px; }
+  #story, #count { font-size: 17px; }
+  #number { font-size: 76px; }
+  #sun { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
+  footer { flex-direction: column; gap: 8px; font-size: 13px; }
+  button, .door { padding: 9px 14px; }
+}

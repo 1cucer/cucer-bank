@@ -1,14 +1,42 @@
+<p align="center">
+  <a href="https://1cucer.github.io/cucer-bank/">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="docs/film-narrow.webp">
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/film-wide.webp">
+      <source media="(max-width: 600px)" srcset="docs/film-narrow.avif" type="image/avif">
+      <source srcset="docs/film-wide.avif" type="image/avif">
+      <img src="docs/film-wide.webp" width="100%" alt="One white line leaves a sun and opens into 2,000 lines over a red sky. A payment of €890 pulls them down: 1,547 fall below the horizon, which is zero, and break into sparks. Paid on 15 March instead, only 31 fall.">
+    </picture>
+  </a>
+</p>
+
 # Cucer Bank
 
-See what a payment does to your next five months, before you make it.
+**One account. 2,000 futures. See which ones a payment brings down, before you make it.**
 
-The app simulates 2,000 ways an account could go. Red sky is money, dark ground is debt, and the horizon is zero. Pick an account, an amount and a day, and watch which futures sink.
+### [Try it in your browser](https://1cucer.github.io/cucer-bank/)
+
+Nothing to install and no account to open. Name a price, drag the sun to a day, and watch.
+
+The film above is that page, filmed frame by frame on 28 December 2026. Every line is one simulated future, and the figures come from the app's own engine: buy an €890 camera lens that day and 1,547 of 2,000 futures fall below zero. Wait until 15 March and 31 do. A test keeps these figures true.
+
+> **A demo, not a bank.** There is no bank behind it and no banking licence. It connects to no real account and moves no real money. The demo customer is invented, and so are its spending habits. It is not financial advice.
+
+## Why
+
+A banking app shows what you have. The question before a purchase is a different one: what will be left in the worst week before the next salary? One forecast line cannot answer that, because life does not follow one line. So this app draws 2,000 of them and counts.
 
 <img src="docs/desktop.png" alt="The app on desktop: hundreds of simulated balances against a red sky, some falling below a dark horizon" width="70%"> <img src="docs/phone.png" alt="The same screen on a phone" width="25%">
 
-In the picture, paying €890 today sends 66 of 100 futures below zero. Waiting until 15 March brings that down to 1.
+One Kotlin codebase runs on Android, iPhone, Mac, Windows, Linux and in the browser.
 
-> A demo, not a bank. It connects to no real account and moves no real money. The demo customer is invented, and so are its spending habits. It is not financial advice.
+## What is not proven yet
+
+- Only invented people have been simulated. No real person has used the app with their own figures.
+- It has run on simulated phones, not on a real one.
+- The balance is typed in or read from a statement. There is no live link to a bank.
+
+[Ten minutes of your time](docs/TESTING.md) would change the first two.
 
 ## What you can do
 
@@ -26,8 +54,6 @@ The first screen asks one question: **Can I pay for it?** Type a price and it an
 The app speaks English, German and Romanian. Amounts are written the English way in all three.
 
 What you enter is saved on the device and sent nowhere. On iPhone, Android, Mac and in a browser it is encrypted with a key that the device keeps. On Windows and Linux it is not. In a browser the key lies in the same browser, so anybody who uses that browser can open the app and read the figures.
-
-Want to help? [Try it in ten minutes](docs/TESTING.md), with your own figures or an invented statement.
 
 <img src="docs/today.png" alt="The Today tab: a warning with a remedy beside it, and a goal with its odds" width="49%"> <img src="docs/habits.png" alt="The Habits tab: what a statement teaches, and a past forecast drawn against the real balance" width="49%">
 
@@ -58,10 +84,13 @@ More choices worth knowing:
 
 ## Run
 
+You need a JDK, version 21, and the Android SDK. Gradle fetches the rest.
+
 | Target | Command |
 | :-- | :-- |
 | Desktop | `./gradlew :app:run` |
-| Web | `./gradlew :app:wasmJsBrowserDevelopmentRun` |
+| Web app | `./gradlew :app:wasmJsBrowserDevelopmentRun` |
+| Whole website | `./gradlew :launch:site`, then serve `launch/build/site` |
 | Mac app | `./gradlew :app:createDistributable` |
 | Android | `./gradlew :androidApp:installDebug` |
 | iOS | Open `iosApp/iosApp.xcodeproj` in Xcode and run ([on a real iPhone](docs/TESTING.md#put-it-on-an-iphone)) |
@@ -86,6 +115,17 @@ To put the 30 questions to your own model: `CUCER_BANK_ASK=1 ./gradlew :app:jvmT
 
 - `engine` is plain Kotlin: accounts, ledger, simulation and risk. No screen, no clock.
 - `app` holds the screens, shared by Android, iOS, desktop and web through Compose Multiplatform.
+- `launch` is the first page of the website. It runs `engine` compiled to WebAssembly and draws the futures on the graphics card, so a visitor loads 0.2 MB before the first future appears, and the app only on request.
 - `androidApp` and `iosApp` are thin shells around them.
+
+## The family
+
+Cucer Bank comes from the house of [CUCER](https://github.com/1cucer).
+
+| | |
+| :-- | :-- |
+| [Cucer Intelligence](https://github.com/1cucer/cucer-intelligence) | The app and the website of the house, in red on black. The page shows them; the code is private. |
+| **Cucer Bank** | One account, 2,000 futures. |
+| [Red Blocks](https://github.com/1cucer/red-blocks) | A falling blocks game in one colour. |
 
 Fonts: Italiana and Instrument Sans, both under the SIL Open Font License (see `licenses`).

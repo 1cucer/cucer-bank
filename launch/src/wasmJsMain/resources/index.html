@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cucer Bank · See what a payment does to 2,000 futures</title>
+<meta name="description" content="One account, simulated 2,000 times. Name a price and watch which futures fall. A demo with invented money, not a bank.">
+<meta name="theme-color" content="#db1217">
+<meta property="og:title" content="Cucer Bank · One account, 2,000 futures">
+<meta property="og:description" content="Name a price and watch which futures fall. A demo with invented money, not a bank.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23e71419'/%3E%3C/svg%3E">
+<link rel="preload" href="font/italiana.ttf" as="font" crossorigin>
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<main>
+  <canvas id="futures" aria-hidden="true"></canvas>
+  <section id="sky" aria-label="Simulated futures of the account. The horizon is a balance of zero.">
+    <div id="marks" aria-hidden="true"></div>
+    <header id="top">
+      <h1>Cucer Bank</h1>
+      <a href="https://github.com/1cucer/cucer-bank">Code on GitHub</a>
+    </header>
+    <div id="sun" role="slider" tabindex="0" aria-label="Day of the payment" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M14 14l-5 6 5 6M26 14l5 6-5 6" fill="none" stroke="#db1217" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+  </section>
+  <section id="ground">
+    <p id="story">One account.</p>
+    <p id="count"><strong id="number">2,000</strong> <span id="what">possible futures</span></p>
+    <form id="try">
+      <label for="price">Price <output id="amount" for="price">€0</output></label>
+      <input id="price" type="range" min="0" max="3000" step="10" value="0">
+      <div id="ideas"></div>
+      <div class="doors">
+        <button type="button" id="safe">Find a good day</button>
+        <a class="door" id="open" href="app/">Open the full app</a>
+      </div>
+    </form>
+    <footer>
+      <p>A demo, not a bank. The person, the account and the money are invented, and nothing here is financial advice. The app's own Kotlin engine runs in this page, and it sends nothing anywhere.</p>
+      <p>From the house of <a href="https://github.com/1cucer">CUCER</a>: <a href="https://github.com/1cucer/cucer-intelligence">Cucer Intelligence</a>, <a href="https://github.com/1cucer/red-blocks">Red Blocks</a></p>
+    </footer>
+  </section>
+</main>
+<script src="engine.js" defer></script>
+<script src="page.js" defer></script>
+</body>
+</html>

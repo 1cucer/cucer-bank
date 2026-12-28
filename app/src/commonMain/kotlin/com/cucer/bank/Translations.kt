@@ -4,6 +4,8 @@
  */
 package com.cucer.bank
 
+import com.cucer.bank.engine.Demo
+
 internal val TRANSLATIONS: Map<String, Translation> = mapOf(
     ", and between {0} and {1} in 9 of 10 futures." to Translation(
         ", und in 9 von 10 Verläufen zwischen {0} und {1}.",

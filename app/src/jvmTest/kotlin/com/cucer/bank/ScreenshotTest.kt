@@ -1,5 +1,6 @@
 package com.cucer.bank
 
+import com.cucer.bank.engine.Demo
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import com.cucer.bank.engine.Goal
@@ -19,7 +20,7 @@ import kotlinx.datetime.LocalDate
 class ScreenshotTest {
     /** Draws the app at this size in pixels, after [setup] has brought it to the moment that is wanted. */
     private fun shoot(name: String, width: Int, height: Int, density: Float, tab: Tab = Tab.Simulate, setup: BankState.() -> Unit = {}) {
-        val state = BankState(LocalDate(2026, 12, 26)).apply(setup)
+        val state = BankState(LocalDate(2026, 12, 28)).apply(setup)
         println("$name: ${verdict(state.outlook, state.amount, state.day, state.risk, state.betterDay)}")
         val scene = ImageComposeScene(width, height, Density(density)) { App(state, Drawing(calm = true), first = tab) }
         try {
