@@ -1,10 +1,7 @@
 # Builds the website, the first page with the app below it, and publishes it on GitHub Pages. It needs one setting in the
-# repository first: Settings, Pages, Source, "GitHub Actions".
+# repository first: Settings, Pages, Source, "GitHub Actions". Until then it runs only when somebody starts it by hand.
 name: Website
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
+on: workflow_dispatch
 permissions:
   contents: read
   pages: write

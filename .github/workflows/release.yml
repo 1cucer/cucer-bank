@@ -1,0 +1,73 @@
+# Publishes a version. Pushing a tag such as v1.0.0 runs the tests, builds the files for Mac, Android and the web, and
+# opens a page under Releases with the notes from docs/releases. Started by hand, it only builds and publishes nothing.
+name: Release
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  # The tag, the notes and the numbers inside the apps must agree, and every test must pass.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - if: github.ref_type == 'tag'
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          test -f "docs/releases/$GITHUB_REF_NAME.md"
+          grep -qF "versionName = \"$version\"" androidApp/build.gradle.kts
+          grep -qF "packageVersion = \"$version\"" app/build.gradle.kts
+          grep -qF "MARKETING_VERSION = $version;" iosApp/iosApp.xcodeproj/project.pbxproj
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew :engine:jvmTest :app:jvmTest
+      - run: node --test launch/check/
+  # The Android app, and the whole website in one archive.
+  android-and-web:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew :androidApp:assembleRelease :launch:site
+      - run: |
+          mkdir files
+          cp androidApp/build/outputs/apk/release/androidApp-release.apk files/Cucer-Bank-Android.apk
+          cp LICENSE launch/build/site/
+          (cd launch/build/site && zip -qr "$GITHUB_WORKSPACE/files/Cucer-Bank-Website.zip" .)
+      - uses: actions/upload-artifact@v7
+        with: { name: android-and-web, path: files }
+  # A Mac app can only be packed on a Mac.
+  mac:
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew :app:packageDmg
+      - run: |
+          mkdir files
+          cp app/build/compose/binaries/main/dmg/*.dmg files/Cucer-Bank-Mac.dmg
+      - uses: actions/upload-artifact@v7
+        with: { name: mac, path: files }
+  publish:
+    if: github.ref_type == 'tag'
+    needs: [android-and-web, mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { path: files, merge-multiple: true }
+      # With the checksums a person can tell that a download is complete and unchanged.
+      - run: cd files && sha256sum -- * > SHA256SUMS.txt
+      - run: gh release create "$GITHUB_REF_NAME" files/* --verify-tag --title "Cucer Bank ${GITHUB_REF_NAME#v}" --notes-file "docs/releases/$GITHUB_REF_NAME.md"
+        env: { GH_TOKEN: "${{ github.token }}" }
