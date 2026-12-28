@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://1cucer.github.io/cucer-bank/">
+  <a href="https://github.com/1cucer/cucer-bank/releases/latest">
     <picture>
       <source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="docs/film-narrow.webp">
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/film-wide.webp">
@@ -14,11 +14,11 @@
 
 **One account. 2,000 futures. See which ones a payment brings down, before you make it.**
 
-### [Try it in your browser](https://1cucer.github.io/cucer-bank/)
+### [Download the latest version](https://github.com/1cucer/cucer-bank/releases/latest)
 
-Nothing to install and no account to open. Name a price, drag the sun to a day, and watch.
+For Mac and Android, and as a website that you can run yourself. No account to open. Name a price, drag the sun to a day, and watch.
 
-The film above is that page, filmed frame by frame on 28 December 2026. Every line is one simulated future, and the figures come from the app's own engine: buy an €890 camera lens that day and 1,547 of 2,000 futures fall below zero. Wait until 15 March and 31 do. A test keeps these figures true.
+The film above is the first page of that website, filmed frame by frame on 28 December 2026. Every line is one simulated future, and the figures come from the app's own engine: buy an €890 camera lens that day and 1,547 of 2,000 futures fall below zero. Wait until 15 March and 31 do. A test keeps these figures true.
 
 > **A demo, not a bank.** There is no bank behind it and no banking licence. It connects to no real account and moves no real money. The demo customer is invented, and so are its spending habits. It is not financial advice.
 
@@ -130,4 +130,12 @@ Cucer Bank comes from the house of [CUCER](https://github.com/1cucer).
 
 One red thread joins them, in the app under The House and at the foot of the first page. When a visitor arrives from the house, a red spark flies in and the futures grow from it. The apps open each other through `cucerbank://open?from=house`, which carries only that one word and no figures.
 
-Fonts: Italiana and Instrument Sans, both under the SIL Open Font License (see `licenses`).
+## Versions
+
+Every version has a number of the form major.minor.patch, a tag in this repository, and [a page](https://github.com/1cucer/cucer-bank/releases) that says what changed for you. The notes are kept in `docs/releases`. Pushing a tag such as `v1.0.0` runs all tests, builds the files and publishes the page.
+
+## Licence
+
+The code is under the [GNU Affero General Public License, version 3](LICENSE). You may use, study, change and share it. Whoever passes on a changed version, or lets others use one over a network, must offer its source code under the same licence.
+
+The fonts Italiana and Instrument Sans are under the SIL Open Font License (see `licenses`).
