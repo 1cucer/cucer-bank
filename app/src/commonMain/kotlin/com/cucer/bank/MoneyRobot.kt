@@ -55,8 +55,8 @@ fun BankState.tryFor(arguments: JsonObject): Tried {
 fun BankState.tryFor(amount: Cents, date: LocalDate, parts: Int = 1): Tried {
     val day = today.daysUntil(date)
     val last = outlookNow.date(outlookNow.lastDay)
-    require(day >= 0) { "$date has passed. Today is $today." }
-    require(day <= outlookNow.lastDay) { "Only days until ${last.inFull()} can be simulated." }
+    require(day >= 0) { say("{0} has passed. Today is {1}.", date, today) }
+    require(day <= outlookNow.lastDay) { say("Only days until {0} can be simulated.", last.inFull()) }
     val split = parts > 1 && amount.value >= parts
     val risk = if (split) outlookNow.risk(instalments(amount, parts, today)) else outlookNow.risk(amount, day)
     val better = if (split || risk <= Outlook.ACCEPTED_RISK) null else outlookNow.firstGoodDay(amount)
@@ -72,26 +72,32 @@ fun BankState.show(tried: Tried) {
 /** Names come from bank statements, where anybody can write anything. They are shortened and put in quotes. */
 private fun quoted(name: String) = "\"" + name.filter { it != '"' && !it.isISOControl() }.take(40) + "\""
 
-/** Everything the money robot knows, one fact on each line. All of it is worked out by the app. */
-fun BankState.facts(): String = buildString {
+/** What a fact is about. An answer without a model is put together from the facts of one kind. */
+enum class About { Whose, Account, Free, Risk, NextIncome, Daily, Income, Bill, Planned, Goal }
+
+/** Everything the money robot knows, one sentence each. All of it is worked out by the app. */
+fun BankState.facts(): List<Pair<About, String>> = buildList {
+    fun fact(about: About, text: String, vararg parts: Any) = add(about to say(text, *parts))
     val outlook = outlookNow
-    appendLine("Whose money: ${if (showsOwn) "the person's own figures" else "an invented demo customer"}.")
-    appendLine("Selected account: ${quoted(selected.name)}, balance ${balance.format()}.")
-    for (other in bank.accounts - selected) appendLine("Other account: ${quoted(other.name)}, balance ${bank.balance(other).format()}.")
-    appendLine("Free to spend: ${outlook.freeToSpend().format(false)}. It is the largest payment today that leaves at most 3 of 100 simulated futures below zero.")
-    appendLine("Without any new payment, ${outOf100(outlook.risk())} of 100 futures fall below zero before ${outlook.date(outlook.days).inFull()}.")
-    nextIncome?.let { appendLine("Next income: ${outlook.date(it).inFull()}.") } ?: appendLine("No income is planned.")
-    appendLine("Usual daily spending: ${holding.spending.daily.format(false)}.")
+    if (showsOwn) fact(About.Whose, "These are the person's own figures.") else fact(About.Whose, "These figures belong to an invented demo customer.")
+    fact(About.Account, "Selected account: {0}, balance {1}.", quoted(selected.name), balance.format())
+    if (likely != balance) fact(About.Account, "After the usual spending since then, about {0} should be left.", likely.format(false))
+    for (other in bank.accounts - selected) fact(About.Account, "Other account: {0}, balance {1}.", quoted(other.name), bank.balance(other).format())
+    fact(About.Free, "Free to spend: {0}. It is the largest payment today that leaves at most 3 of 100 simulated futures below zero.", outlook.freeToSpend().format(false))
+    fact(About.Risk, "Without any new payment, {0} of 100 futures fall below zero before {1}.", outOf100(outlook.risk()), outlook.date(outlook.days).inFull())
+    nextIncome?.let { fact(About.NextIncome, "Next income: {0}.", outlook.date(it).inFull()) } ?: fact(About.NextIncome, "No income is planned.")
+    fact(About.Daily, "Usual daily spending: {0}.", holding.spending.daily.format(false))
     danger?.let { danger ->
-        appendLine("Warning: ${outOf100(danger.risk)} of 100 futures fall below zero, starting around ${outlook.date(danger.day).inFull()}.")
-        for (remedy in danger.remedies) appendLine("Possible remedy: ${words(remedy)}. Then it is ${outOf100(remedy.risk)} of 100.")
+        fact(About.Risk, "Warning: {0} of 100 futures fall below zero, starting around {1}.", outOf100(danger.risk), outlook.date(danger.day).inFull())
+        for (remedy in danger.remedies) fact(About.Risk, "Possible remedy: {0}. Then it is {1} of 100.", words(remedy), outOf100(remedy.risk))
     }
     for (item in expected.recurring.take(MOST_LINES)) {
-        appendLine("${if (item.amount > Cents.Zero) "Income" else "Bill"}: ${quoted(item.label)}, ${item.amount.format()}, ${item.spoken(today)}.")
+        if (item.amount > Cents.Zero) fact(About.Income, "Income: {0}, {1}, {2}.", quoted(item.label), item.amount.format(), item.spoken(today))
+        else fact(About.Bill, "Bill: {0}, {1}, {2}.", quoted(item.label), item.amount.format(), item.spoken(today))
     }
-    for (payment in holding.scheduled.take(MOST_LINES)) appendLine("Planned payment: ${quoted(payment.label)}, ${payment.amount.format()}, on ${payment.date.inFull()}.")
+    for (payment in holding.scheduled.take(MOST_LINES)) fact(About.Planned, "Planned payment: {0}, {1}, on {2}.", quoted(payment.label), payment.amount.format(), payment.date.inFull())
     for (goal in holding.goals.take(MOST_LINES)) reach(goal)?.let {
-        appendLine("Goal: ${quoted(goal.label)}, ${goal.target.format(false)} by ${goal.by.inFull()}. It is reached in ${outOf100(it.odds)} of 100 futures.")
+        fact(About.Goal, "Goal: {0}, {1} by {2}. It is reached in {3} of 100 futures.", quoted(goal.label), goal.target.format(false), goal.by.inFull(), outOf100(it.odds))
     }
 }
 
@@ -114,7 +120,7 @@ fun BankState.moneyRules(): String = """
         }
     }
     Facts:
-""".trimIndent() + "\n" + facts()
+""".trimIndent() + "\n" + facts().joinToString("\n") { it.second }
 
 /**
  * Answers without a model, by looking for an amount and for a few words. It is less clever and never wrong
@@ -133,30 +139,29 @@ fun BankState.plainAnswer(question: String): Pair<String, Tried?> {
             reason.message.orEmpty() to null
         }
     }
-    val facts = facts().lines()
-    fun about(vararg starts: String) = facts.filter { line -> starts.any(line::startsWith) }.joinToString("\n")
+    fun about(vararg kinds: About) = facts().filter { it.first in kinds }.joinToString("\n") { it.second }
     val found = when {
-        has("bill", "rent", "factur", "chiri") -> about("Bill")
-        has("goal", "saving", "obiectiv") -> about("Goal")
-        has("income", "salary", "wage", "salari", "venit") -> about("Next income", "Income")
-        has("danger", "risk", "warn", "zero", "pericol", "risc") -> about("Without", "Warning", "Possible")
-        has("balance", "have", "account", "sold", "cont") -> about("Selected", "Other")
-        has("free", "spend", "afford", "liber", "cheltui") -> about("Free", "Next income", "Usual")
+        has("bill", "rent", "factur", "chiri", "rechnung", "miete") -> about(About.Bill)
+        has("goal", "saving", "obiectiv", "ziel", "spar") -> about(About.Goal)
+        has("income", "salary", "wage", "salari", "venit", "gehalt", "lohn", "einkommen") -> about(About.NextIncome, About.Income)
+        has("danger", "risk", "warn", "zero", "pericol", "risc", "gefahr", "risiko", "minus") -> about(About.Risk)
+        has("balance", "have", "account", "sold", "cont", "kontostand", "konto", "habe") -> about(About.Account)
+        has("free", "spend", "afford", "liber", "cheltui", "frei", "ausgeben", "leisten") -> about(About.Free, About.NextIncome, About.Daily)
         else -> ""
     }
-    return found.ifEmpty { "Ask me about an amount, such as “Can I pay 300 tomorrow?”, or about your balance, bills, income, goals or risk." } to null
+    return found.ifEmpty { say("Ask me about an amount, such as “Can I pay 300 tomorrow?”, or about your balance, bills, income, goals or risk.") } to null
 }
 
 /** An amount as people type it, with or without cents. */
 private val AMOUNT = Regex("""\d+(?:[.,]\d+)*""")
 
-/** The months by the first three letters, in English and in Romanian. */
-private val MONTHS = listOf("jan|ian", "feb", "mar", "apr", "may|mai", "jun|iun", "jul|iul", "aug", "sep", "oct", "nov|noi", "dec")
-private val DAY_AND_MONTH = Regex("""\b(\d{1,2})(?:st|nd|rd|th)? (${MONTHS.joinToString("|")})\p{L}*""")
+/** The months by the first three letters, in English, German and Romanian. */
+private val MONTHS = listOf("jan|ian", "feb", "mar|mär", "apr", "may|mai", "jun|iun", "jul|iul", "aug", "sep", "oct|okt", "nov|noi", "dec|dez")
+private val DAY_AND_MONTH = Regex("""\b(\d{1,2})(?:st|nd|rd|th|\.)? (${MONTHS.joinToString("|")})\p{L}*""")
 
 /** The next day that [asked] names, such as "tomorrow" or "15 February", or null when it names none. */
 private fun spokenDate(asked: String, today: LocalDate): LocalDate? {
-    if ("tomorrow" in asked || "mâine" in asked || "maine" in asked) return today.plus(1, DateTimeUnit.DAY)
+    if ("tomorrow" in asked || "mâine" in asked || "maine" in asked || "morgen" in asked) return today.plus(1, DateTimeUnit.DAY)
     val (day, name) = DAY_AND_MONTH.find(asked)?.destructured ?: return null
     val month = MONTHS.indexOfFirst { name in it.split("|") } + 1
     return (today.year..today.year + 1).firstNotNullOfOrNull { year ->

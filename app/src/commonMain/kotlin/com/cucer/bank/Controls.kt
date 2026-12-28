@@ -249,7 +249,7 @@ fun Field(
                 }
             },
         )
-        if (wrong) BasicText("Write it like 1234.56", Modifier.padding(top = 4.dp), type.body(14.sp))
+        if (wrong) BasicText(say("Write it like 1234.56"), Modifier.padding(top = 4.dp), type.body(14.sp))
     }
 }
 

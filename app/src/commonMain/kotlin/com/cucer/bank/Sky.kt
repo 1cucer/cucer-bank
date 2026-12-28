@@ -141,7 +141,7 @@ fun Sky(state: BankState, trying: Boolean, alive: () -> Boolean, modifier: Modif
     Box(
         modifier
             .clipToBounds()
-            .semantics { contentDescription = "Simulated futures of the ${state.selected.name} balance. The horizon is zero." }
+            .semantics { contentDescription = say("Simulated futures of the {0} balance. The horizon is zero.", state.selected.name) }
             .pointerInput(Unit) { life.follow(this) }
             .pointerInput(Unit) { detectTapGestures { drag(it.x, size.width.toFloat()) } }
             .pointerInput(Unit) {

@@ -41,11 +41,11 @@ fun notesFor(state: BankState): List<Note> {
     val tomorrow = state.today.plus(1, DateTimeUnit.DAY)
     val checked = state.holding.checkedOn ?: state.today
     val questions = (1..WEEKS_AHEAD).map { week ->
-        Note(maxOf(tomorrow, checked.plus(week * BankState.CHECK_AFTER_DAYS, DateTimeUnit.DAY)), "Is your balance still right?", "One look at your bank keeps the forecast honest.")
+        Note(maxOf(tomorrow, checked.plus(week * BankState.CHECK_AFTER_DAYS, DateTimeUnit.DAY)), say("Is your balance still right?"), say("One look at your bank keeps the forecast honest."))
     }.distinctBy { it.on }
     val warning = state.danger?.let { danger ->
         val date = state.outlookNow.date(danger.day)
-        Note(maxOf(tomorrow, date.plus(-WARNING_DAYS, DateTimeUnit.DAY)), "${state.selected.name} may run low", "It could happen around ${date.spoken()}. The app shows what would help.")
+        Note(maxOf(tomorrow, date.plus(-WARNING_DAYS, DateTimeUnit.DAY)), say("{0} may run low", state.selected.name), say("It could happen around {0}. The app shows what would help.", date.spoken()))
     }
     return (questions + listOfNotNull(warning)).sortedBy { it.on }
 }
@@ -85,12 +85,11 @@ class Nudges(private val device: Device) {
 fun NudgeSetting(nudges: Nudges, state: BankState) {
     if (!nudges.isOffered) return
     val scope = rememberCoroutineScope()
-    Title("Notifications", Modifier.padding(top = 36.dp))
-    Setting("Remind me") { Chip(if (nudges.isOn) "On" else "Off", { scope.launch { nudges.turn(!nudges.isOn, state) } }) }
+    Title(say("Notifications"), Modifier.padding(top = 36.dp))
+    Setting(say("Remind me")) { Chip(if (nudges.isOn) say("On") else say("Off"), { scope.launch { nudges.turn(!nudges.isOn, state) } }) }
     Small(
-        if (nudges.wasRefused) "This device does not allow it yet. Turn notifications on for Cucer Bank in the settings of the device."
-        else "Once a week it asks for your balance, and it warns you a few days before your own account may run low. Amounts are never shown. " +
-            "Your device does this itself, and there are none for the demo.",
+        if (nudges.wasRefused) say("This device does not allow it yet. Turn notifications on for Cucer Bank in the settings of the device.")
+        else say("Once a week it asks for your balance, and it warns you a few days before your own account may run low. Amounts are never shown. Your device does this itself, and there are none for the demo."),
         Modifier.padding(top = 8.dp),
     )
 }

@@ -19,19 +19,19 @@ class Known(val question: String, val words: String, val answer: String)
 /** All the help desk knows. The robot answers from it, and without a model it is shown as it stands. */
 val GUIDE = listOf(
     Known("What is Cucer Bank?", "demo bank real cucer ce este", "Cucer Bank is a demo that simulates 2,000 ways an account could go over the next five months. It is not a bank, connects to no real account and moves no real money. It is made by CUCER INTELLIGENCE."),
-    Known("Where are my figures kept?", "privacy private data stored save kept cloud send secure date sigur", "On this device only, encrypted with a key that the device guards. The app sends them nowhere."),
-    Known("How do I use my own figures?", "own mine figures start import statement csv file bank extras propriile", "Press “Use my own figures” on Today and fill in five fields, or open a CSV statement from your bank under Habits. They never mix with the demo. Amounts must be in euros."),
+    Known("Where are my figures kept?", "wo daten zahlen privacy private data stored save kept cloud send secure date sigur", "On this device only, and the app sends them nowhere. On an iPhone, on Android, on a Mac and in a browser they are encrypted with a key that the device keeps. On Windows and Linux they are not. In a browser the key lies in the same browser, so anybody who uses it can open the app and see them."),
+    Known("How do I use my own figures?", "eigene kontoauszug own mine figures start import statement csv file bank extras propriile", "Press “Use my own figures” on Today and fill in five fields, or open a CSV statement from your bank under Habits. They never mix with the demo. Amounts must be in euros."),
     Known("What does “Free to spend” mean?", "free spend mean 95 liber", "It is the largest payment today that leaves at most 3 of 100 simulated futures below zero. The aim is that it really holds for 95 of 100 people. It did in tests with invented people, and nobody has tested it with real ones yet."),
-    Known("How do I read the red sky?", "sky red lines sun chart graph read cer linii soare", "Each line is one simulated future. Above the horizon there is money, below it there is debt. Drag the sun to change the day of a payment on Simulate."),
+    Known("How do I read the red sky?", "himmel rote sky red lines sun chart graph read cer linii soare", "Each line is one simulated future. Above the horizon there is money, below it there is debt. Drag the sun to change the day of a payment on Simulate."),
     Known("How good are the forecasts?", "forecast accurate right wrong good trust prognoza corect", "Habits goes back in time, forecasts with what was known then, and compares that with what happened. So you see the score for your own account. No real person's data has been tested by the makers yet."),
-    Known("How do I add a bill or an income?", "add bill income rent salary yearly monthly factura venit adaug", "Open Month, under More, and fill in the form. Bills can come every month, every 3 or 6 months, or every year."),
+    Known("How do I add a bill or an income?", "rechnung einkommen add bill income rent salary yearly monthly factura venit adaug", "Open Month, under More, and fill in the form. Bills can come every month, every 3 or 6 months, or every year."),
     Known("How do I set a goal?", "goal save target obiectiv economii", "Open Goals, under More, and fill in New goal with a name, an amount and a day. The app says how many of 100 futures get there."),
-    Known("How do I undo something?", "undo mistake back wrong delete reset anulez greseala", "Press Undo on Today. It takes back the last change, one at a time, until the app is closed."),
+    Known("How do I undo something?", "rückgängig fehler undo mistake back wrong delete reset anulez greseala", "Press Undo on Today. It takes back the last change, one at a time, until the app is closed."),
     Known("Can the app remind me?", "remind notification alert notify anunt notificare", "Yes, on a phone, under Accounts. Once a week it asks for your balance, and it warns you a few days before your account may run low. On a computer or on the web it asks on Today when you open the app."),
     Known("Why is my savings transfer not spending?", "savings transfer spending category categories aside economii categorie", "Money you put aside leaves this account, so the forecast counts it, but it is still yours. Habits shows it apart from spending. If the app guessed a category wrong, change it there."),
-    Known("Can I lock the app?", "lock face fingerprint code password blocare", "Yes, under Accounts, on iPhone and on Android 11 or later, with Face ID, a fingerprint or the device code. There is no lock on a computer or on the web."),
-    Known("What can the robots do?", "robot ai assistant model qwen ollama think", "One explains your figures and tries payments in the simulation, the other answers questions about the app and writes down what you want from us. They cannot pay, move money or change your plan. A language model on your own device answers if there is one: Apple Intelligence on newer iPhones, Gemini Nano on some Android phones, the one in Chrome on a computer, or Qwen 3 through Ollama on a Mac. Elsewhere you get prepared answers."),
-    Known("What does it cost?", "cost price pay free subscription pret costa gratis", "The makers have not announced a price. I can write down a question about it for them."),
+    Known("Can I lock the app?", "sperren lock face fingerprint code password blocare", "Yes, under Accounts, on iPhone and on Android 11 or later, with Face ID, a fingerprint or the device code. There is no lock on a computer or on the web."),
+    Known("What can the robots do?", "roboter ki robot ai assistant model qwen ollama think", "One explains your figures and tries payments in the simulation, the other answers questions about the app and writes down what you want from us. They cannot pay, move money or change your plan. A language model on your own device answers if there is one: Apple Intelligence on newer iPhones, Gemini Nano on some Android phones, the one in Chrome on a computer, or Qwen 3 through Ollama on a Mac. Elsewhere you get prepared answers."),
+    Known("What does it cost?", "kostet preis cost price pay free subscription pret costa gratis", "The makers have not announced a price. I can write down a question about it for them."),
 )
 
 /** What a person wants from the makers of the app, in their own words or summed up by the robot. */
@@ -93,6 +93,7 @@ const val SORTING = "Sort the last message of a person who uses the app Cucer Ba
 
 /** The part of the guide that shares the most words with the question, or null when nothing fits. */
 fun fromGuide(question: String): Known? {
+    GUIDE.find { say(it.question) == question }?.let { return it }
     val asked = question.lowercase().split(Regex("""[^\p{L}\p{N}]+""")).filter { it.length > 2 }.toSet()
     return GUIDE.map { it to it.words.split(" ").count { word -> asked.any { said -> said == word || word.length > 3 && said.startsWith(word) } } }.maxBy { it.second }.takeIf { it.second > 0 }?.first
 }

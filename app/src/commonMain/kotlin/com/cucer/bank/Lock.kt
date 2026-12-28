@@ -114,11 +114,11 @@ class Lock(private val device: Device) {
 fun LockSetting(lock: Lock) {
     val label = lock.label ?: return
     val scope = rememberCoroutineScope()
-    Title("Privacy", Modifier.padding(top = 36.dp))
-    Setting("Open the app with $label") {
-        Chip(if (lock.isOn) "On" else "Off", { scope.launch { lock.turn(!lock.isOn) } })
+    Title(say("Privacy"), Modifier.padding(top = 36.dp))
+    Setting(say("Open the app with {0}", say(label))) {
+        Chip(if (lock.isOn) say("On") else say("Off"), { scope.launch { lock.turn(!lock.isOn) } })
     }
-    Small("It hides your figures from other people who use this device. It locks again whenever you leave the app.", Modifier.padding(top = 8.dp))
+    Small(say("It hides your figures from other people who use this device. It locks again whenever you leave the app."), Modifier.padding(top = 8.dp))
 }
 
 /** Shown in the place of the figures while the app is locked. It asks once by itself, and again on a press. */
@@ -130,7 +130,7 @@ fun LockedScreen(lock: Lock) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { lock.greet() } }
     Column(Modifier.fillMaxSize().background(Palette.Red).padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
         BasicText("Cucer Bank", style = type.title(44.sp))
-        BasicText("Locked", Modifier.padding(top = 8.dp, bottom = 24.dp), type.body())
-        Chip("Open with ${lock.label}", { scope.launch { lock.open() } }, look = Look.OnRed, selected = null)
+        BasicText(say("Locked"), Modifier.padding(top = 8.dp, bottom = 24.dp), type.body())
+        Chip(say("Open with {0}", say(lock.label.orEmpty())), { scope.launch { lock.open() } }, look = Look.OnRed, selected = null)
     }
 }

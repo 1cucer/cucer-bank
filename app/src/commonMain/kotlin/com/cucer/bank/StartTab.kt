@@ -32,9 +32,9 @@ fun Start(state: BankState, files: Files?, open: (Tab) -> Unit) {
     if (state.asksForBalance) BalanceCheck(state)
     CanIPay(state) { open(Tab.Simulate) }
     if (!state.showsOwn) {
-        Title(if (state.hasOwn) "Your own figures" else "Now with your money", Modifier.padding(top = 36.dp))
-        Small("What you see belongs to an invented customer. Your own figures take a minute, and stay on this device.", Modifier.padding(top = 8.dp))
-        Buttons { Pill(if (state.hasOwn) "Back to my figures" else "Use my own figures", { state.showOwn() }) }
+        Title(if (state.hasOwn) say("Your own figures") else say("Now with your money"), Modifier.padding(top = 36.dp))
+        Small(say("What you see belongs to an invented customer. Your own figures take a minute, and stay on this device."), Modifier.padding(top = 8.dp))
+        Buttons { Pill(if (state.hasOwn) say("Back to my figures") else say("Use my own figures"), { state.showOwn() }) }
     }
 }
 
@@ -43,19 +43,19 @@ fun Start(state: BankState, files: Files?, open: (Tab) -> Unit) {
 private fun CanIPay(state: BankState, onShow: () -> Unit) = key(state.selected, state.showsOwn) {
     val type = LocalType.current
     var amount by remember { mutableStateOf<Cents?>(if (state.showsOwn) Cents.Zero else 890.euros) }
-    Title("Can I pay for it?")
-    MoneyField("What it costs", amount, { amount = it }, Modifier.padding(top = 14.dp))
+    Title(say("Can I pay for it?"))
+    MoneyField(say("What it costs"), amount, { amount = it }, Modifier.padding(top = 14.dp))
     val asked = amount?.takeIf { it > Cents.Zero }
     if (asked == null) {
-        Small("Type a price. The app plays it through ${state.outlookNow.count} possible futures of this account.", Modifier.padding(top = 12.dp))
+        Small(say("Type a price. The app plays it through {0} possible futures of this account.", state.outlookNow.count), Modifier.padding(top = 12.dp))
     } else {
         val tried = remember(asked, state.outlookNow) { state.tryFor(asked, state.today) }
         BasicText(
-            if (tried.isFine) "Yes." else if (asked > state.balance) "No, it is more than you have." else "Better not today.",
+            if (tried.isFine) say("Yes.") else if (asked > state.balance) say("No, it is more than you have.") else say("Better not today."),
             Modifier.padding(top = 16.dp).semantics { liveRegion = LiveRegionMode.Polite }, type.title(36.sp),
         )
         BasicText(tried.sentence, Modifier.padding(top = 6.dp), type.body(18.sp))
-        Buttons { Pill("See it on the sky", { state.show(tried); onShow() }, primary = true) }
+        Buttons { Pill(say("See it on the sky"), { state.show(tried); onShow() }, primary = true) }
     }
 }
 
@@ -71,20 +71,20 @@ private fun FirstFigures(state: BankState, files: Files?, open: (Tab) -> Unit) {
     val ready = balance != null && income != null && bills != null && daily != null && day != null &&
         (balance!! > Cents.Zero || income!! > Cents.Zero)
     fun begin() { if (ready) state.begin(balance!!, income!!, day!!, bills!!, daily!!) }
-    Title("Your money in one minute")
-    Small("Rough figures will do. You can change them at any time.", Modifier.padding(top = 8.dp))
-    MoneyField("In your account now", balance, { balance = it }, Modifier.padding(top = 14.dp))
+    Title(say("Your money in one minute"))
+    Small(say("Rough figures will do. You can change them at any time."), Modifier.padding(top = 8.dp))
+    MoneyField(say("In your account now"), balance, { balance = it }, Modifier.padding(top = 14.dp))
     Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(12.dp)) {
-        MoneyField("Comes in each month", income, { income = it }, Modifier.weight(1.4f))
-        Field("On day, 1 to 31", payday, { payday = it.filter(Char::isDigit).take(2) }, Modifier.weight(1f), keyboard = KeyboardType.Number)
+        MoneyField(say("Comes in each month"), income, { income = it }, Modifier.weight(1.4f))
+        Field(say("On day, 1 to 31"), payday, { payday = it.filter(Char::isDigit).take(2) }, Modifier.weight(1f), keyboard = KeyboardType.Number)
     }
-    MoneyField("Rent and other bills each month", bills, { bills = it }, Modifier.padding(top = 12.dp))
-    MoneyField("Food and everything else on a usual day", daily, { daily = it }, Modifier.padding(top = 12.dp), onDone = { begin() })
-    Buttons { Pill("Show my futures", { begin() }, primary = true, enabled = ready) }
+    MoneyField(say("Rent and other bills each month"), bills, { bills = it }, Modifier.padding(top = 12.dp))
+    MoneyField(say("Food and everything else on a usual day"), daily, { daily = it }, Modifier.padding(top = 12.dp), onDone = { begin() })
+    Buttons { Pill(say("Show my futures"), { begin() }, primary = true, enabled = ready) }
     if (files != null) {
-        Title("Or let your bank tell it", Modifier.padding(top = 36.dp))
-        Small("A CSV file from your bank teaches the app what comes back every month and how you really spend.", Modifier.padding(top = 8.dp))
-        Buttons { Pill("Open a CSV file", { files.import(state); open(Tab.Habits) }) }
+        Title(say("Or let your bank tell it"), Modifier.padding(top = 36.dp))
+        Small(say("A CSV file from your bank teaches the app what comes back every month and how you really spend."), Modifier.padding(top = 8.dp))
+        Buttons { Pill(say("Open a CSV file"), { files.import(state); open(Tab.Habits) }) }
     }
 }
 
@@ -95,22 +95,24 @@ private fun BalanceCheck(state: BankState) = key(state.selected, state.balance) 
     val likely = state.likely
     var now by remember { mutableStateOf<Cents?>(likely) }
     fun set() { now?.let(state::setBalance) }
-    Title("Is this still right?")
+    Title(say("Is this still right?"))
     Small(
-        if (since == null) "The app has ${state.balance.format()} for ${state.selected.name}. What does your bank show?"
-        else "You last confirmed it on ${since.spoken()}. After your usual spending since then about ${likely.format(false)} should be there, and the forecast reckons with that.",
+        if (since == null) say("The app has {0} for {1}. What does your bank show?", state.balance.format(), state.selected.name)
+        else say("You last confirmed it on {0}. After your usual spending since then about {1} should be there, and the forecast reckons with that.", since.spoken(), likely.format(false)),
         Modifier.padding(top = 8.dp),
     )
-    MoneyField("${state.selected.name} today, as your bank shows it", now, { now = it }, Modifier.padding(top = 14.dp), onDone = { set() })
-    Buttons { Pill("That is right", { set() }, primary = true, enabled = now != null) }
+    MoneyField(say("{0} today, as your bank shows it", state.selected.name), now, { now = it }, Modifier.padding(top = 14.dp), onDone = { set() })
+    Buttons { Pill(say("That is right"), { set() }, primary = true, enabled = now != null) }
     Spacer(Modifier.height(36.dp))
 }
 
 /** The sections that are one step further away, each with what it is good for. */
 @Composable
-fun More(open: (Tab) -> Unit) {
-    Title("More")
-    for ((tab, about) in SECTIONS) Line(tab.name, about, "") { Pill("Open ${tab.name}", { open(tab) }) }
+fun More(vault: Vault, open: (Tab) -> Unit) {
+    Title(say("Language"))
+    Choices(Language.entries, Speech.language, { it.title }, { Speech.choose(it, vault) })
+    Title(say("More"), Modifier.padding(top = 36.dp))
+    for ((tab, about) in SECTIONS) Line(say(tab.name), say(about), "") { Pill(say("Open {0}", say(tab.name)), { open(tab) }) }
 }
 
 private val SECTIONS = listOf(

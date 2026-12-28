@@ -69,7 +69,7 @@ class Talk(private val scope: CoroutineScope, private val state: BankState, priv
         if (isFetching) return
         isFetching = true
         scope.launch {
-            try { mind?.fetch() } catch (stop: CancellationException) { throw stop } catch (_: Exception) { news = "The model could not be downloaded. Try again later." } finally { isFetching = false }
+            try { mind?.fetch() } catch (stop: CancellationException) { throw stop } catch (_: Exception) { news = say("The model could not be downloaded. Try again later.") } finally { isFetching = false }
             look()
         }
     }
@@ -157,9 +157,9 @@ class Talk(private val scope: CoroutineScope, private val state: BankState, priv
             val reply = requireNotNull(mind).answer(said, tools)
             if (reply.calls.isEmpty()) {
                 // The app says this itself. A model likes to add that somebody will get in touch.
-                written?.let { draft = it; return Exchange(question, robot, WRITTEN, prepared = true) }
+                written?.let { draft = it; return Exchange(question, robot, say(WRITTEN), prepared = true) }
                 // A request must not get lost because the model only talked about it.
-                if (subject == Subject.Request) { writeDown(question); return Exchange(question, robot, WRITTEN, prepared = true) }
+                if (subject == Subject.Request) { writeDown(question); return Exchange(question, robot, say(WRITTEN), prepared = true) }
                 val text = reply.text.trim()
                 if (text.isNotEmpty() && onlyKnownNumbers(text, said.map { it.text })) return Exchange(question, robot, text, tried)
                 tried?.let { return Exchange(question, robot, it.sentence, it, prepared = true) }
@@ -181,7 +181,7 @@ class Talk(private val scope: CoroutineScope, private val state: BankState, priv
                 } + "\n\n(Now answer in the language of this question: $question)")
             }
         }
-        written?.let { draft = it; return Exchange(question, robot, WRITTEN, prepared = true) }
+        written?.let { draft = it; return Exchange(question, robot, say(WRITTEN), prepared = true) }
         return tried?.let { Exchange(question, robot, it.sentence, it, prepared = true) } ?: prepared(question, robot)
     }
 
@@ -193,7 +193,7 @@ class Talk(private val scope: CoroutineScope, private val state: BankState, priv
         }
         val known = fromGuide(question)
         if (known == null) draft = Request("Question", question, state.today.toString())
-        return Exchange(question, robot, known?.answer ?: "I have no answer to that. $WRITTEN", prepared = true)
+        return Exchange(question, robot, known?.let { say(it.answer) } ?: (say("I have no answer to that.") + " " + say(WRITTEN)), prepared = true)
     }
 
     /** Writes the person's own words down as a request, whatever the robot made of them. */
@@ -202,7 +202,7 @@ class Talk(private val scope: CoroutineScope, private val state: BankState, priv
     /** Keeps the request on this device. */
     fun keepDraft() {
         val request = draft ?: return
-        if (store(requests + request)) { draft = null; news = "Kept on this device. It was not sent." }
+        if (store(requests + request)) { draft = null; news = say("Kept on this device. It was not sent.") }
     }
 
     /** Forgets the request that was written down. */
@@ -216,7 +216,7 @@ class Talk(private val scope: CoroutineScope, private val state: BankState, priv
         requests = next
         true
     } catch (_: Exception) {
-        news = BankState.CANNOT_SAVE
+        news = say(BankState.CANNOT_SAVE)
         false
     }
 

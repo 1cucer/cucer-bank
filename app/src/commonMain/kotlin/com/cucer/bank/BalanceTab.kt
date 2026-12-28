@@ -51,10 +51,10 @@ fun MonthlyScale(state: BankState) {
     val type = LocalType.current
     val month = state.expected.month
     val spending = state.holding.spending
-    Title("An average month")
+    Title(say("An average month"))
     Scales(month)
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-        for ((label, amount) in listOf("Comes in" to month.income, "Goes out" to month.out)) {
+        for ((label, amount) in listOf(say("Comes in") to month.income, say("Goes out") to month.out)) {
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 BasicText(label, style = type.body())
                 BasicText(type.money(amount), style = type.title(28.sp))
@@ -63,31 +63,30 @@ fun MonthlyScale(state: BankState) {
     }
     BasicText(
         when {
-            month.income == Cents.Zero && month.out == Cents.Zero -> "Nothing on the scale yet. Add your income and your bills."
+            month.income == Cents.Zero && month.out == Cents.Zero -> say("Nothing on the scale yet. Add your income and your bills.")
             month.left > Cents.Zero && month.saved > Cents.Zero ->
-                "About ${month.left.format(false)} is not spent each month. You put ${month.saved.format(false)} of it aside."
-            month.left > Cents.Zero -> "About ${month.left.format(false)} stays with you each month."
-            month.left < Cents.Zero -> "About ${(-month.left).format(false)} more goes out than comes in each month."
-            else -> "What comes in goes out again. Nothing stays."
+                say("About {0} is not spent each month. You put {1} of it aside.", month.left.format(false), month.saved.format(false))
+            month.left > Cents.Zero -> say("About {0} stays with you each month.", month.left.format(false))
+            month.left < Cents.Zero -> say("About {0} more goes out than comes in each month.", (-month.left).format(false))
+            else -> say("What comes in goes out again. Nothing stays.")
         },
         Modifier.padding(top = 18.dp), type.body(18.sp),
     )
-    Setting("Usual spending on a day") { BasicText(type.money(spending.daily), style = type.title(24.sp)) }
+    Setting(say("Usual spending on a day")) { BasicText(type.money(spending.daily), style = type.title(24.sp)) }
     StepSlider(
-        (spending.daily.value / 100).coerceAtMost(DAILY_STEPS.toLong()).toInt(), DAILY_STEPS, "Usual spending on a day", spending.daily.format(false),
+        (spending.daily.value / 100).coerceAtMost(DAILY_STEPS.toLong()).toInt(), DAILY_STEPS, say("Usual spending on a day"), spending.daily.format(false),
         { state.setSpending(spending.copy(daily = it.euros)) },
     )
     if (spending.rhythm != null) {
-        Small("Learned from your statements: the days in the simulation are days you really had, large costs included.", Modifier.padding(top = 8.dp))
-    } else Setting("Rare surprises, €150 to €500") {
-        Chip(if (spending.surprises) "On" else "Off", { state.setSpending(spending.copy(surprises = !spending.surprises)) })
+        Small(say("Learned from your statements: the days in the simulation are days you really had, large costs included."), Modifier.padding(top = 8.dp))
+    } else Setting(say("Rare surprises, €150 to €500")) {
+        Chip(if (spending.surprises) say("On") else say("Off"), { state.setSpending(spending.copy(surprises = !spending.surprises)) })
     }
     Small(
-        "Food, transport, going out: everything that is not a regular bill. Bills are ${month.bills.format(false)} of what goes out, " +
-            "daily spending and surprises ${month.spending.format(false)}.",
+        say("Food, transport, going out: everything that is not a regular bill. Bills are {0} of what goes out, daily spending and surprises {1}.", month.bills.format(false), month.spending.format(false)),
         Modifier.padding(top = 8.dp),
     )
-    Buttons { Pill("Undo", state::undo, enabled = state.canUndo) }
+    Buttons { Pill(say("Undo"), state::undo, enabled = state.canUndo) }
 }
 
 /**
@@ -102,7 +101,7 @@ private fun Scales(month: MonthlyBalance) {
     val out by animateFloatAsState(sqrt(month.out.value / most), tween(500))
     Canvas(
         Modifier.fillMaxWidth().height(170.dp).semantics {
-            contentDescription = "A scale: ${month.income.format(false)} comes in, ${month.out.format(false)} goes out"
+            contentDescription = say("A scale: {0} comes in, {1} goes out", month.income.format(false), month.out.format(false))
         },
     ) {
         val line = 3.dp.toPx()
@@ -142,11 +141,11 @@ fun MonthlyItems(state: BankState) {
     // Another account means another list, so an item half edited must not travel along.
     key(state.selected, state.showsOwn) {
         var editing by remember { mutableStateOf<Recurring?>(null) }
-        Title("Regular items")
+        Title(say("Regular items"))
         for (item in state.holding.recurring.sortedBy { it.dayOfMonth }) {
             Line(item.label, item.spoken(state.today), (if (item.amount > Cents.Zero) "+" else "") + item.amount.format()) {
-                Pill("Change", { editing = item })
-                Pill("Remove", { state.removeRecurring(item); if (editing == item) editing = null })
+                Pill(say("Change"), { editing = item })
+                Pill(say("Remove"), { state.removeRecurring(item); if (editing == item) editing = null })
             }
         }
         key(editing) { ItemForm(editing, state.today, { editing = null }, { state.putRecurring(editing, it); editing = null }) }
@@ -183,20 +182,20 @@ private fun ItemForm(old: Recurring?, today: LocalDate, onCancel: () -> Unit, on
         round++
     }
 
-    Title(if (old == null) "Add income or a bill" else "Change ${old.label}", Modifier.padding(top = 32.dp))
-    Choices(listOf(true, false), comesIn, { if (it) "Comes in" else "Goes out" }, { comesIn = it })
+    Title(if (old == null) say("Add income or a bill") else say("Change {0}", old.label), Modifier.padding(top = 32.dp))
+    Choices(listOf(true, false), comesIn, { if (it) say("Comes in") else say("Goes out") }, { comesIn = it })
     Choices(Recurring.RHYTHMS, every, ::rhythm, { every = it })
-    Field("Name", label, { label = it }, Modifier.padding(top = 14.dp), hint = if (comesIn) "For example Salary" else "For example Rent")
+    Field(say("Name"), label, { label = it }, Modifier.padding(top = 14.dp), hint = if (comesIn) say("For example Salary") else say("For example Rent"))
     Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(12.dp)) {
-        key(round) { MoneyField("Amount", amount, { amount = it }, Modifier.weight(1.4f), onDone = { save() }) }
-        Field("Day, 1 to 31", day, { day = it.filter(Char::isDigit).take(2) }, Modifier.weight(1f), keyboard = KeyboardType.Number, onDone = { save() })
+        key(round) { MoneyField(say("Amount"), amount, { amount = it }, Modifier.weight(1.4f), onDone = { save() }) }
+        Field(say("Day, 1 to 31"), day, { day = it.filter(Char::isDigit).take(2) }, Modifier.weight(1f), keyboard = KeyboardType.Number, onDone = { save() })
     }
     if (every > 1) {
-        Small("In which month does it come next?", Modifier.padding(top = 14.dp))
+        Small(say("In which month does it come next?"), Modifier.padding(top = 14.dp))
         Choices((1..12).toList(), month, { Month(it).name.take(3).lowercase().replaceFirstChar(Char::uppercase) }, { month = it })
     }
     Buttons {
-        Pill(if (old == null) "Add" else "Save", { save() }, primary = true, enabled = item() != null)
-        if (old != null) Pill("Cancel", onCancel)
+        Pill(if (old == null) say("Add") else say("Save"), { save() }, primary = true, enabled = item() != null)
+        if (old != null) Pill(say("Cancel"), onCancel)
     }
 }

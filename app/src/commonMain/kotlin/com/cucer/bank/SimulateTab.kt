@@ -37,11 +37,11 @@ fun Payment(state: BankState) {
     val type = LocalType.current
     val outlook = state.outlook
     val words = verdict(outlook, state.amount, state.day, state.risk, state.betterDay, state.parts)
-    val day = if (state.day == 0) "Today" else outlook.date(state.day).spoken()
+    val day = if (state.day == 0) say("Today") else outlook.date(state.day).spoken()
     val amount = state.amount.format(decimals = state.amount.value % 100 != 0L)
     BasicText(
         buildAnnotatedString {
-            if (state.whatIf.isOn) append("What if: ")
+            if (state.whatIf.isOn) append(say("What if") + ": ")
             append(words.before)
             withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(words.strong) }
             append(words.after)
@@ -50,56 +50,59 @@ fun Payment(state: BankState) {
         Modifier.heightIn(min = 78.dp).semantics { liveRegion = LiveRegionMode.Polite },
         type.body(18.sp),
     )
-    Setting("Payment") {
-        if (state.amount == Cents.Zero) BasicText("None", style = type.title(24.sp))
+    Setting(say("Payment")) {
+        if (state.amount == Cents.Zero) BasicText(say("None"), style = type.title(24.sp))
         else BasicText(type.money(state.amount, decimals = state.amount.value % 100 != 0L), style = type.title(24.sp))
     }
     StepSlider(
-        (state.amount.value / AmountStep.value).coerceAtMost(AMOUNT_STEPS.toLong()).toInt(), AMOUNT_STEPS, "Payment", amount,
+        (state.amount.value / AmountStep.value).coerceAtMost(AMOUNT_STEPS.toLong()).toInt(), AMOUNT_STEPS, say("Payment"), amount,
         { state.tryAmount(Cents(it * AmountStep.value)) },
     )
-    Setting("Day, or drag the sun") { BasicText(day, style = type.title(24.sp)) }
-    StepSlider(state.day, outlook.lastDay, "Payment day", day, state::tryDay)
+    Setting(say("Day, or drag the sun")) { BasicText(day, style = type.title(24.sp)) }
+    StepSlider(state.day, outlook.lastDay, say("Payment day"), day, state::tryDay)
 
     if (state.riskByParts.isNotEmpty()) {
-        Setting("At once or in monthly parts") {}
+        Setting(say("At once or in monthly parts")) {}
         // Each choice carries its own answer, so that nobody has to try them one by one.
         Choices(BankState.PARTS.toList(), state.parts.takeIf { state.day == 0 }, { parts ->
-            "${if (parts == 1) "At once" else "$parts parts"}: ${outOf100(state.riskByParts.getValue(parts))}"
+            (if (parts == 1) say("At once") else say("{0} parts", parts)) + ": " + outOf100(state.riskByParts.getValue(parts))
         }, state::tryParts)
-        Small("The number is how many of 100 futures fall below zero when the first part is paid today.", Modifier.padding(top = 8.dp))
+        Small(say("The number is how many of 100 futures fall below zero when the first part is paid today."), Modifier.padding(top = 8.dp))
     }
 
     if (state.asksToConfirm) {
         BasicText(
-            "Below zero in ${outOf100(state.risk)} of 100 futures. Sure?",
+            say("Below zero in {0} of 100 futures. Sure?", outOf100(state.risk)),
             Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Assertive }, type.body(weight = FontWeight.SemiBold),
         )
     }
     Buttons {
-        val verb = if (state.day == 0) "Pay" else "Schedule"
-        val paid = if (state.parts == 1) amount else "${state.firstPart.format(decimals = state.firstPart.value % 100 != 0L)} now, ${state.parts - 1} more later"
+        val first = state.firstPart.format(decimals = state.firstPart.value % 100 != 0L)
         if (state.asksToConfirm) {
-            Pill("$verb ${if (state.parts == 1) amount else "in ${state.parts} parts"} anyway", state::commit, primary = true)
-            Pill("Cancel", state::cancelConfirm)
+            Pill(when {
+                state.parts > 1 -> say("Pay in {0} parts anyway", state.parts)
+                state.day == 0 -> say("Pay {0} anyway", amount)
+                else -> say("Schedule {0} anyway", amount)
+            }, state::commit, primary = true)
+            Pill(say("Cancel"), state::cancelConfirm)
         } else {
             Pill(
                 when {
-                    state.amount == Cents.Zero -> "Set an amount"
-                    state.day > 0 -> "Schedule for $day"
-                    state.canCommit -> if (state.parts == 1) "Pay $amount now" else "Pay $paid"
-                    else -> "Not enough today"
+                    state.amount == Cents.Zero -> say("Set an amount")
+                    state.day > 0 -> say("Schedule for {0}", day)
+                    state.canCommit -> if (state.parts == 1) say("Pay {0} now", amount) else say("Pay {0} now, {1} more later", first, state.parts - 1)
+                    else -> say("Not enough today")
                 },
                 state::commit, primary = true, enabled = state.canCommit,
             )
         }
-        state.betterDay?.let { better -> Pill("Move to ${outlook.date(better).spoken()}", { state.tryDay(better) }) }
-        state.helper?.let { Pill("Move ${BankState.TopUp.format(decimals = false)} from ${it.name}", state::topUp) }
-        Pill("Undo", state::undo, enabled = state.canUndo)
+        state.betterDay?.let { better -> Pill(say("Try {0}", outlook.date(better).spoken()), { state.tryDay(better) }) }
+        state.helper?.let { Pill(say("Move {0} from {1}", BankState.TopUp.format(decimals = false), it.name), state::topUp) }
+        Pill(say("Undo"), state::undo, enabled = state.canUndo)
     }
     Row(Modifier.padding(top = 18.dp), Arrangement.spacedBy(12.dp)) {
-        MoneyField("Exact amount", state.amount, { it?.let { typed -> state.tryAmount(typed) } }, Modifier.weight(1f))
-        Field("What for", state.label, state::name, Modifier.weight(1f), hint = "Payment")
+        MoneyField(say("Exact amount"), state.amount, { it?.let { typed -> state.tryAmount(typed) } }, Modifier.weight(1f))
+        Field(say("What for"), state.label, state::name, Modifier.weight(1f), hint = say("Payment"))
     }
     if (!state.showsOwn) Buttons {
         for (idea in Demo.ideas) Pill("${idea.label}, ${idea.amount.format(decimals = false)}", { state.tryAmount(idea.amount, idea.label) })
@@ -126,12 +129,12 @@ fun WhatIfPanel(state: BankState) {
     val now = state.outlookNow
     val then = state.outlookThen
     val whatIf = state.whatIf
-    Title("What if")
+    Title(say("What if"))
     if (state.expected.recurring.isEmpty() && state.holding.spending.daily == Cents.Zero) {
-        Small("Nothing regular happens on ${state.selected.name} yet. Add income, bills or daily spending under Month.", Modifier.padding(top = 10.dp))
+        Small(say("Nothing regular happens on {0} yet. Add income, bills or daily spending under Month.", state.selected.name), Modifier.padding(top = 10.dp))
         return
     }
-    Choices(questions, questions.find { it.second == whatIf }, { it.first }, { state.tryWhatIf(it.second) })
+    Choices(questions, questions.find { it.second == whatIf }, { say(it.first) }, { state.tryWhatIf(it.second) })
     @Composable
     // One slider of the what-if. It changes its own share and leaves the other two alone.
     fun percent(label: String, value: Int, set: (Int) -> WhatIf) {
@@ -140,9 +143,9 @@ fun WhatIfPanel(state: BankState) {
             state.tryWhatIf(set(LOWEST_PERCENT + it * PERCENT_STEP))
         })
     }
-    percent("Income", whatIf.income) { whatIf.copy(income = it) }
-    percent("Bills", whatIf.bills) { whatIf.copy(bills = it) }
-    percent("Daily spending", whatIf.spending) { whatIf.copy(spending = it) }
+    percent(say("Income"), whatIf.income) { whatIf.copy(income = it) }
+    percent(say("Bills"), whatIf.bills) { whatIf.copy(bills = it) }
+    percent(say("Daily spending"), whatIf.spending) { whatIf.copy(spending = it) }
 
     @Composable
     // One line of the comparison: what is measured, the plan as it is, and the plan under the what-if.
@@ -152,12 +155,12 @@ fun WhatIfPanel(state: BankState) {
             BasicText(first, Modifier.weight(1f), type.body(15.sp))
             BasicText(second, Modifier.weight(1f), type.body(15.sp, weight = weight))
         }
-    fun Outlook.futures() = "${outOf100(risk(state.trial))} of 100"
+    fun Outlook.futures() = say("{0} of 100", outOf100(risk(state.trial)))
     fun Outlook.end() = (band(days).middle - state.amount).format(decimals = false)
-    row("", "Now", if (whatIf.isOn) "What if" else "")
-    row("Fall below zero", now.futures(), if (whatIf.isOn) then.futures() else "", FontWeight.SemiBold)
-    row("Free to spend", now.freeToSpend().format(false), if (whatIf.isOn) then.freeToSpend().format(false) else "", FontWeight.SemiBold)
-    row("Likely on ${now.date(now.days).spoken()}", now.end(), if (whatIf.isOn) then.end() else "", FontWeight.SemiBold)
-    Buttons { Pill("Back to now", { state.tryWhatIf(WhatIf.None) }, enabled = whatIf.isOn) }
-    Small("Both columns include the payment you are trying, and use the same simulated luck. A what-if never changes your plan.", Modifier.padding(top = 12.dp))
+    row("", say("Now"), if (whatIf.isOn) say("What if") else "")
+    row(say("Fall below zero"), now.futures(), if (whatIf.isOn) then.futures() else "", FontWeight.SemiBold)
+    row(say("Free to spend"), now.freeToSpend().format(false), if (whatIf.isOn) then.freeToSpend().format(false) else "", FontWeight.SemiBold)
+    row(say("Likely on {0}", now.date(now.days).spoken()), now.end(), if (whatIf.isOn) then.end() else "", FontWeight.SemiBold)
+    Buttons { Pill(say("Back to now"), { state.tryWhatIf(WhatIf.None) }, enabled = whatIf.isOn) }
+    Small(say("Both columns include the payment you are trying, and use the same simulated luck. A what-if never changes your plan."), Modifier.padding(top = 12.dp))
 }

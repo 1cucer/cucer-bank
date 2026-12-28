@@ -24,7 +24,7 @@ class Files(private val scope: CoroutineScope, private val documents: Documents)
             try {
                 documents.open()?.let(state::read)
             } catch (_: Exception) {
-                state.tellAboutFile("This file could not be opened.")
+                state.tellAboutFile(say("This file could not be opened."))
             }
         }
     }
@@ -46,9 +46,9 @@ class Files(private val scope: CoroutineScope, private val documents: Documents)
         val text = state.statementAsCsv()
         scope.launch {
             try {
-                if (documents.save(name, text)) state.tellAboutFile("Saved as $name.")
+                if (documents.save(name, text)) state.tellAboutFile(say("Saved as {0}.", name))
             } catch (_: Exception) {
-                state.tellAboutFile("The file could not be saved.")
+                state.tellAboutFile(say("The file could not be saved."))
             }
         }
     }

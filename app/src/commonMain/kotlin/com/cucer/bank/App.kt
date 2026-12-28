@@ -96,7 +96,7 @@ private fun today() = Clock.System.todayIn(TimeZoneContext.System.currentTimeZon
 fun App(device: Device) {
     val lock = remember { Lock(device) }
     // Leaving the app locks it, so that the figures are hidden when somebody else opens it next.
-    val state = remember { BankState(today(), device.vault) }
+    val state = remember { Speech.open(device.vault); BankState(today(), device.vault) }
     val nudges = remember { Nudges(device) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { lock.close(); state.keep(); nudges.refresh(state) }
     // A slider that is still moving is not written down. Once it has rested this long, it is.
@@ -145,18 +145,18 @@ fun App(state: BankState, drawing: Drawing = Drawing(), first: Tab = Tab.Today, 
                 Page {
                     Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(6.dp)) {
                         for (each in Tab.entries.filterNot { it.isFurther }) {
-                            Chip(each.name, { tab = each }, selected = each == tab || each == Tab.More && tab.isFurther, margin = 14.dp)
+                            Chip(say(each.name), { tab = each }, selected = each == tab || each == Tab.More && tab.isFurther, margin = 14.dp)
                         }
                     }
                     if (tab.isFurther) Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(6.dp)) {
-                        for (each in Tab.entries.filter { it.isFurther }) Chip(each.name, { tab = each }, selected = each == tab, margin = 14.dp)
+                        for (each in Tab.entries.filter { it.isFurther }) Chip(say(each.name), { tab = each }, selected = each == tab, margin = 14.dp)
                     }
                     state.notice?.let { Small(it, Modifier.padding(top = 14.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
-                    if (state.isLocked) Buttons { Pill("Give up on them and start afresh", state::startAfresh) }
+                    if (state.isLocked) Buttons { Pill(say("Give up on them and start afresh"), state::startAfresh) }
                     Spacer(Modifier.height(if (wide) 32.dp else 18.dp))
                     Arriving(tab) { when (tab) {
                         Tab.Today -> if (state.needsFigures) Start(state, files) { tab = it } else Columns(wide, { Start(state, files) { tab = it } }, { Attention(state) })
-                        Tab.More -> More { tab = it }
+                        Tab.More -> More(vault) { tab = it }
                         Tab.Goals -> Goals(state)
                         Tab.Ask -> Columns(wide, { Conversation(talk, state) { tab = Tab.Simulate } }, { RequestList(talk, files) })
                         Tab.Simulate -> Columns(wide, { Payment(state) }, { WhatIfPanel(state) })
@@ -226,7 +226,7 @@ private fun Header(state: BankState, wide: Boolean) {
     val type = LocalType.current
     Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         BasicText("Cucer Bank", Modifier.semantics { heading() }, type.title(28.sp))
-        BasicText(if (state.showsOwn) "Your figures, simulated" else "Demo, fictional money", style = type.body())
+        BasicText(if (state.showsOwn) say("Your figures, simulated") else say("Demo, fictional money"), style = type.body())
     }
     Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
         for (account in state.bank.accounts) {
@@ -238,11 +238,11 @@ private fun Header(state: BankState, wide: Boolean) {
         horizontalArrangement = Arrangement.spacedBy(if (wide) 64.dp else 28.dp), itemVerticalAlignment = Alignment.Bottom,
     ) {
         Column {
-            BasicText(if (state.likely == state.balance) "${state.selected.name} balance" else "${state.selected.name} balance, estimated", style = type.body())
+            BasicText(if (state.likely == state.balance) say("{0} balance", state.selected.name) else say("{0} balance, estimated", state.selected.name), style = type.body())
             BasicText(type.money(state.likely, decimals = true), style = type.title(if (wide) 72.sp else 38.sp))
         }
         Column {
-            BasicText("Free to spend", style = type.body())
+            BasicText(say("Free to spend"), style = type.body())
             BasicText(type.money(state.free), style = type.title(if (wide) 48.sp else 38.sp))
         }
     }
@@ -254,11 +254,10 @@ private fun Header(state: BankState, wide: Boolean) {
  */
 @Composable
 private fun Footer(state: BankState) {
-    val whose = if (state.showsOwn) "A simulation of the figures you gave it. The app keeps them on this device and sends them nowhere."
-    else "A demo, not a bank: no real accounts, people or payments."
+    val whose = if (state.showsOwn) say("A simulation of the figures you gave it. The app keeps them on this device and sends them nowhere.")
+    else say("A demo, not a bank: no real accounts, people or payments.")
     Small(
-        "$whose “Free to spend” is the largest payment today that leaves at most ${(Outlook.ACCEPTED_RISK * 100).toInt()}% of " +
-            "${state.outlook.count} simulated futures below zero within ${state.outlook.days} days. It is not financial advice.",
+        whose + " " + say("“Free to spend” is the largest payment today that leaves at most {0}% of {1} simulated futures below zero within {2} days. It is not financial advice.", (Outlook.ACCEPTED_RISK * 100).toInt(), state.outlook.count, state.outlook.days),
         Modifier.padding(top = 40.dp, bottom = 32.dp).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
     )
 }

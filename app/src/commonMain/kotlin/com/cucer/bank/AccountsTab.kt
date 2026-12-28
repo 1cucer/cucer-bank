@@ -45,8 +45,8 @@ private const val DOORS_PER_ROW = 3
 fun Accounts(state: BankState) {
     val balances = state.bank.accounts.associateWith(state.bank::balance)
     val most = balances.values.max()
-    Title("Accounts")
-    Small("Together ${balances.values.sum().format()}. Choose one to simulate it.", Modifier.padding(top = 6.dp))
+    Title(say("Accounts"))
+    Small(say("Together {0}. Choose one to simulate it.", balances.values.sum().format()), Modifier.padding(top = 6.dp))
     for (row in balances.entries.chunked(DOORS_PER_ROW)) {
         Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(14.dp)) {
             for ((account, balance) in row) {
@@ -59,12 +59,12 @@ fun Accounts(state: BankState) {
     key(state.selected, state.showsOwn, state.balance) {
         var target by remember { mutableStateOf<Cents?>(state.balance) }
         fun set() { target?.let(state::setBalance) }
-        MoneyField("Balance of ${state.selected.name}", target, { target = it }, Modifier.padding(top = 22.dp), onDone = { set() })
+        MoneyField(say("Balance of {0}", state.selected.name), target, { target = it }, Modifier.padding(top = 22.dp), onDone = { set() })
         Buttons {
-            Pill("Set balance", { set() }, primary = true, enabled = target != null && target != state.balance)
-            Pill("Undo", state::undo, enabled = state.canUndo)
+            Pill(say("Set balance"), { set() }, primary = true, enabled = target != null && target != state.balance)
+            Pill(say("Undo"), state::undo, enabled = state.canUndo)
         }
-        Small("The difference is added to the ledger as a correction. Nothing in the history is changed.", Modifier.padding(top = 10.dp))
+        Small(say("The difference is added to the ledger as a correction. Nothing in the history is changed."), Modifier.padding(top = 10.dp))
     }
     WhoseMoney(state)
 }
@@ -95,18 +95,18 @@ private fun Doorway(account: Account, balance: Cents, most: Cents, selected: Boo
 @Composable
 private fun WhoseMoney(state: BankState) {
     var sure by remember(state.showsOwn) { mutableStateOf(false) }
-    Title("Whose money", Modifier.padding(top = 36.dp))
-    Choices(listOf(false, true), state.showsOwn, { if (it) "My own figures" else "The demo" }, { if (it) state.showOwn() else state.showDemo() })
+    Title(say("Whose money"), Modifier.padding(top = 36.dp))
+    Choices(listOf(false, true), state.showsOwn, { if (it) say("My own figures") else say("The demo") }, { if (it) state.showOwn() else state.showDemo() })
     Small(
-        if (state.showsOwn) "You type the figures yourself or open a statement. Nothing here is connected to a real bank account."
-        else "The demo is an invented customer. Choose “My own figures” to start with an empty account of your own.",
+        if (state.showsOwn) say("You type the figures yourself or open a statement. Nothing here is connected to a real bank account.")
+        else say("The demo is an invented customer. Choose “My own figures” to start with an empty account of your own."),
         Modifier.padding(top = 10.dp),
     )
     Buttons {
-        if (!sure) Pill(if (state.showsOwn) "Erase my figures" else "Restart the demo", { sure = true })
+        if (!sure) Pill(if (state.showsOwn) say("Erase my figures") else say("Restart the demo"), { sure = true })
         else {
-            Pill(if (state.showsOwn) "Erase them for good" else "Restart it", { state.startOver(); sure = false }, primary = true)
-            Pill("Keep everything", { sure = false })
+            Pill(if (state.showsOwn) say("Erase them for good") else say("Restart it"), { state.startOver(); sure = false }, primary = true)
+            Pill(say("Keep everything"), { sure = false })
         }
     }
 }
@@ -126,22 +126,22 @@ fun MoveAndOpen(state: BankState) {
         fun move() {
             val money = amount
             if (money == null || !ready()) return
-            if (monthly) state.repeat(Standing(dayOfMonth ?: return, "To ${to.name}", state.selected, to, money)) else state.move(state.selected, to, money)
+            if (monthly) state.repeat(Standing(dayOfMonth ?: return, say("To {0}", to.name), state.selected, to, money)) else state.move(state.selected, to, money)
             amount = Cents.Zero
         }
-        Title("Move money")
-        Small("From ${state.selected.name} to", Modifier.padding(top = 6.dp))
+        Title(say("Move money"))
+        Small(say("From {0} to", state.selected.name), Modifier.padding(top = 6.dp))
         Choices(others, to, Account::name, { to = it })
-        Choices(listOf(false, true), monthly, { if (it) "Every month" else "Once" }, { monthly = it })
+        Choices(listOf(false, true), monthly, { if (it) say("Every month") else say("Once") }, { monthly = it })
         Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(12.dp)) {
-            MoneyField("Amount", amount, { amount = it }, Modifier.weight(1.4f), onDone = { move() })
-            if (monthly) Field("Day, 1 to 31", day, { day = it.filter(Char::isDigit).take(2) }, Modifier.weight(1f), keyboard = KeyboardType.Number, onDone = { move() })
+            MoneyField(say("Amount"), amount, { amount = it }, Modifier.weight(1.4f), onDone = { move() })
+            if (monthly) Field(say("Day, 1 to 31"), day, { day = it.filter(Char::isDigit).take(2) }, Modifier.weight(1f), keyboard = KeyboardType.Number, onDone = { move() })
         }
         val short = !monthly && (amount ?: Cents.Zero) > state.balance
-        Buttons { Pill(if (short) "Not enough on ${state.selected.name}" else "Move to ${to.name}", { move() }, primary = true, enabled = ready()) }
+        Buttons { Pill(if (short) say("Not enough on {0}", state.selected.name) else say("Move to {0}", to.name), { move() }, primary = true, enabled = ready()) }
         for (transfer in state.bank.standing) {
-            Line("${transfer.from.name} to ${transfer.to.name}", "${transfer.label}, ${monthDay(transfer.dayOfMonth)}", transfer.amount.format()) {
-                Pill("Stop", { state.stop(transfer) })
+            Line(say("{0} to {1}", transfer.from.name, transfer.to.name), "${transfer.label}, ${monthDay(transfer.dayOfMonth)}", transfer.amount.format()) {
+                Pill(say("Stop"), { state.stop(transfer) })
             }
         }
     }
@@ -151,11 +151,11 @@ fun MoveAndOpen(state: BankState) {
         val taken = name.isNotBlank() && !state.bank.canOpen(name)
         val ready = state.bank.canOpen(name) && opening != null
         fun open() { opening?.let { state.open(name, it) } }
-        Title("New account", Modifier.padding(top = if (others.isEmpty()) 0.dp else 36.dp))
+        Title(say("New account"), Modifier.padding(top = if (others.isEmpty()) 0.dp else 36.dp))
         Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(12.dp)) {
-            Field("Name", name, { name = it.take(18) }, Modifier.weight(1f), hint = "For example Savings", onDone = { open() })
-            MoneyField("Balance", opening, { opening = it }, Modifier.weight(1f), onDone = { open() })
+            Field(say("Name"), name, { name = it.take(18) }, Modifier.weight(1f), hint = say("For example Savings"), onDone = { open() })
+            MoneyField(say("Balance"), opening, { opening = it }, Modifier.weight(1f), onDone = { open() })
         }
-        Buttons { Pill(if (taken) "That name is taken" else "Open account", { open() }, primary = true, enabled = ready) }
+        Buttons { Pill(if (taken) say("That name is taken") else say("Open account"), { open() }, primary = true, enabled = ready) }
     }
 }

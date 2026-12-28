@@ -39,45 +39,44 @@ fun Attention(state: BankState) {
     val type = LocalType.current
     val danger = state.danger
     val outlook = state.outlookNow
-    Title("Day by day")
+    Title(say("Day by day"))
     BasicText(allowance(state), Modifier.padding(top = 10.dp), type.body(18.sp))
 
     if (danger == null) {
         BasicText(
-            "No danger in sight. ${state.selected.name} stays above zero in at least ${((1 - Outlook.ACCEPTED_RISK) * 100).toInt()} of 100 futures until " +
-                "${outlook.date(outlook.days).spoken()}, if you make no large payment.",
+            say("No danger in sight. {0} stays above zero in at least {1} of 100 futures until {2}, if you make no large payment.", state.selected.name, ((1 - Outlook.ACCEPTED_RISK) * 100).toInt(), outlook.date(outlook.days).spoken()),
             Modifier.padding(top = 14.dp), type.body(),
         )
     } else {
-        Title("Watch out", Modifier.padding(top = 28.dp))
+        Title(say("Watch out"), Modifier.padding(top = 28.dp))
         BasicText(
-            "${outOf100(danger.risk)} of 100 futures of ${state.selected.name} fall below zero, " +
-                (if (danger.day == 0) "and it starts today." else "and it starts around ${outlook.date(danger.day).spoken()}."),
+            if (danger.day == 0) say("{0} of 100 futures of {1} fall below zero, and it starts today.", outOf100(danger.risk), state.selected.name)
+            else say("{0} of 100 futures of {1} fall below zero, and it starts around {2}.", outOf100(danger.risk), state.selected.name, outlook.date(danger.day).spoken()),
             Modifier.padding(top = 10.dp), type.body(),
         )
-        if (danger.remedies.isEmpty()) Small("No single step makes a real difference. Look at income and bills under Month.", Modifier.padding(top = 10.dp))
+        if (danger.remedies.isEmpty()) Small(say("No single step makes a real difference. Look at income and bills under Month."), Modifier.padding(top = 10.dp))
         for (remedy in danger.remedies) {
-            Line(words(remedy), "Then ${outOf100(remedy.risk)} of 100 futures fall below zero.", "") {
+            Line(words(remedy), say("Then {0} of 100 futures fall below zero.", outOf100(remedy.risk)), "") {
                 // Only a move of money can be done from here. The others change the plan, and the rest is up to the person.
-                Pill(if (remedy is Remedy.Move) "Move it" else "Put it in my plan", { state.apply(remedy) })
+                Pill(if (remedy is Remedy.Move) say("Move it") else say("Put it in my plan"), { state.apply(remedy) })
             }
         }
     }
 
     val habits = state.habits
     val changes = habits?.priceChanges.orEmpty().filter { it.since.daysUntil(state.today) <= NEWS_DAYS }
-    if (changes.isNotEmpty()) Title("Prices that changed", Modifier.padding(top = 28.dp))
+    if (changes.isNotEmpty()) Title(say("Prices that changed"), Modifier.padding(top = 28.dp))
     for (change in changes) {
         val more = change.now - change.before
         Line(
-            change.label, "${change.before.format()} before, ${change.now.format()} since ${change.since.spoken()}",
-            (if (more > Cents.Zero) "+" else "") + more.format() + if (change.every == 1) " a month" else " each time",
+            change.label, say("{0} before, {1} since {2}", change.before.format(), change.now.format(), change.since.spoken()),
+            (if (more > Cents.Zero) "+" else "") + more.format() + " " + if (change.every == 1) say("a month") else say("each time"),
         )
     }
     if (habits != null && habits.to.daysUntil(state.today) > STALE_DAYS) {
-        BasicText("Your last statement ends on ${habits.to.spoken()}. Add a newer one under Habits to keep the forecast honest.", Modifier.padding(top = 24.dp), type.body())
+        BasicText(say("Your last statement ends on {0}. Add a newer one under Habits to keep the forecast honest.", habits.to.spoken()), Modifier.padding(top = 24.dp), type.body())
     }
-    Buttons { Pill("Undo", state::undo, enabled = state.canUndo) }
+    Buttons { Pill(say("Undo"), state::undo, enabled = state.canUndo) }
 }
 
 /**
@@ -86,22 +85,22 @@ fun Attention(state: BankState) {
  */
 private fun allowance(state: BankState): String {
     val free = state.outlookNow.freeToSpend()
-    val days = state.nextIncome ?: return "${free.format(false)} is free to spend. Add your income under Month to see what that means for each day."
+    val days = state.nextIncome ?: return say("{0} is free to spend. Add your income under Month to see what that means for each day.", free.format(false))
     val date = state.outlookNow.date(days).spoken()
     val extra = Cents(free.value / days)
     val usual = state.holding.spending.daily
     return when {
-        extra.value < 100 -> "Money comes in on $date. Until then there is nothing to spare on top of your usual ${usual.format(false)} a day."
-        usual == Cents.Zero -> "Money comes in on $date. Until then you can spend ${extra.format(false)} a day."
-        else -> "Money comes in on $date. Until then you can spend ${extra.format(false)} a day on top of your usual ${usual.format(false)}."
+        extra.value < 100 -> say("Money comes in on {0}. Until then there is nothing to spare on top of your usual {1} a day.", date, usual.format(false))
+        usual == Cents.Zero -> say("Money comes in on {0}. Until then you can spend {1} a day.", date, extra.format(false))
+        else -> say("Money comes in on {0}. Until then you can spend {1} a day on top of your usual {2}.", date, extra.format(false), usual.format(false))
     }
 }
 
 /** A remedy as a request to the person, such as "Move €300 from Reserve". */
 internal fun words(remedy: Remedy): String = when (remedy) {
-    is Remedy.Move -> "Move ${remedy.amount.format(false)} from ${remedy.from.name}"
-    is Remedy.SpendLess -> "Spend ${remedy.percent}% less, ${remedy.daily.format(false)} on a usual day"
-    is Remedy.Shift -> "Have ${remedy.item.label} collected on the ${monthDay(remedy.dayOfMonth)}"
+    is Remedy.Move -> say("Move {0} from {1}", remedy.amount.format(false), remedy.from.name)
+    is Remedy.SpendLess -> say("Spend {0}% less, {1} on a usual day", remedy.percent, remedy.daily.format(false))
+    is Remedy.Shift -> say("Have {0} collected on the {1} of the month", remedy.item.label, ordinal(remedy.dayOfMonth))
 }
 
 /** The furthest goal lies a year ahead, because that is as far as goals are simulated. */
@@ -110,9 +109,9 @@ private const val GOAL_MONTHS = 12
 /** What the person is saving for on the selected account, and how likely each goal is. */
 @Composable
 fun Goals(state: BankState) {
-    Title("Goals")
+    Title(say("Goals"))
     val goals = state.holding.goals.sortedBy { it.by }
-    if (goals.isEmpty()) Small("Name an amount and a day. The app tells you how many of 100 futures get there.", Modifier.padding(top = 10.dp))
+    if (goals.isEmpty()) Small(say("Name an amount and a day. The app tells you how many of 100 futures get there."), Modifier.padding(top = 10.dp))
     for (goal in goals) key(goal) { GoalCard(state, goal) }
     key(state.selected, state.showsOwn, goals.size) {
         var label by remember { mutableStateOf("") }
@@ -121,14 +120,14 @@ fun Goals(state: BankState) {
         val by = state.today.plus(months, DateTimeUnit.MONTH)
         val ready = label.isNotBlank() && (target ?: Cents.Zero) > Cents.Zero
         fun add() { target?.let { if (ready) state.addGoal(Goal(label.trim(), it, by)) } }
-        Title("New goal", Modifier.padding(top = 32.dp))
+        Title(say("New goal"), Modifier.padding(top = 32.dp))
         Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(12.dp)) {
-            Field("What for", label, { label = it }, Modifier.weight(1f), hint = "A bike, say", onDone = { add() })
-            MoneyField("Have on ${state.selected.name}", target, { target = it }, Modifier.weight(1f), onDone = { add() })
+            Field(say("What for"), label, { label = it }, Modifier.weight(1f), hint = say("A bike, say"), onDone = { add() })
+            MoneyField(say("Have on {0}", state.selected.name), target, { target = it }, Modifier.weight(1f), onDone = { add() })
         }
-        Setting("By") { BasicText(by.inFull(), style = LocalType.current.title(24.sp)) }
-        StepSlider(months - 1, GOAL_MONTHS - 1, "Months until the goal", by.inFull(), { months = it + 1 })
-        Buttons { Pill("Add goal", { add() }, primary = true, enabled = ready) }
+        Setting(say("By")) { BasicText(by.inFull(), style = LocalType.current.title(24.sp)) }
+        StepSlider(months - 1, GOAL_MONTHS - 1, say("Months until the goal"), by.inFull(), { months = it + 1 })
+        Buttons { Pill(say("Add goal"), { add() }, primary = true, enabled = ready) }
     }
 }
 
@@ -143,28 +142,28 @@ private fun GoalCard(state: BankState, goal: Goal) {
     val reach = remember(goal, state.expected, state.balance, state.today) { state.reach(goal) }
     if (reach == null) {
         val held = state.bank.ledger.balance(state.selected, on = goal.by)
-        Line(goal.label, "${if (held >= goal.target) "Reached" else "Missed"} on ${goal.by.inFull()}, with ${held.format(false)}", goal.target.format(false)) {
-            Pill("Remove goal", { state.removeGoal(goal) })
+        Line(goal.label, if (held >= goal.target) say("Reached on {0}, with {1}", goal.by.inFull(), held.format(false)) else say("Missed on {0}, with {1}", goal.by.inFull(), held.format(false)), goal.target.format(false)) {
+            Pill(say("Remove goal"), { state.removeGoal(goal) })
         }
         return
     }
     Line(
-        goal.label, "In ${outOf100(reach.odds)} of 100 futures it is there by ${goal.by.inFull()}. Most likely there will be ${reach.likely.format(false)}.",
+        goal.label, say("In {0} of 100 futures it is there by {1}. Most likely there will be {2}.", outOf100(reach.odds), goal.by.inFull(), reach.likely.format(false)),
         goal.target.format(false),
     )
     Bar(reach.odds.toFloat(), Modifier.padding(top = 10.dp))
     val sure = (Reach.SURE * 100).toInt()
     BasicText(
-        if (reach.missing == Cents.Zero) "On its way: at least $sure of 100 futures get there."
-        else "Put ${reach.perMonth.format(false)} more aside each month and it is $sure of 100.",
+        if (reach.missing == Cents.Zero) say("On its way: at least {0} of 100 futures get there.", sure)
+        else say("Put {0} more aside each month and it is {1} of 100.", reach.perMonth.format(false), sure),
         Modifier.padding(top = 10.dp), type.body(),
     )
     val giver = state.helper
     Buttons {
         if (reach.missing > Cents.Zero && giver != null) {
-            Pill("Move that from ${giver.name} every month", { state.saveFor(goal, giver, reach.perMonth) })
+            Pill(say("Move that from {0} every month", giver.name), { state.saveFor(goal, giver, reach.perMonth) })
         }
-        Pill("Remove goal", { state.removeGoal(goal) })
+        Pill(say("Remove goal"), { state.removeGoal(goal) })
     }
 }
 

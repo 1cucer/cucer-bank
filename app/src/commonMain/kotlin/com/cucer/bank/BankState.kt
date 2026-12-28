@@ -252,7 +252,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     fun commit() {
         if (!canCommit) return
         if (risk > Outlook.ACCEPTED_RISK && !asksToConfirm) { asksToConfirm = true; return }
-        val name = label.trim().ifEmpty { "Payment" }
+        val name = label.trim().ifEmpty { say("Payment") }
         val all = trial
         change(all.foldIndexed(bank) { index, bank, part ->
             val called = if (all.size == 1) name else "$name, part ${index + 1} of ${all.size}"
@@ -286,9 +286,9 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     /** Sets up the selected account from the few figures of the first screen. It undoes as one step. */
     fun begin(holds: Cents, income: Cents, payday: Int, bills: Cents, daily: Cents) {
         val items = listOfNotNull(
-            if (income > Cents.Zero) Recurring(payday, "Income", income) else null,
+            if (income > Cents.Zero) Recurring(payday, say("Income"), income) else null,
             // Most bills are collected at the start of the month, and assuming so is the careful choice.
-            if (bills > Cents.Zero) Recurring(1, "Rent and bills", -bills) else null,
+            if (bills > Cents.Zero) Recurring(1, say("Rent and bills"), -bills) else null,
         )
         change(bank.setBalance(selected, holds).plan(selected) { it.copy(recurring = items, spending = Spending(daily, surprises = true)) })
     }
@@ -329,7 +329,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     fun saveFor(goal: Goal, giver: Account, amount: Cents) {
         // The day after the giver's own income is the day on which putting some aside hurts least.
         val payday = bank.expected(giver).recurring.filter { it.amount > Cents.Zero && it.every == 1 }.maxByOrNull { it.amount }?.dayOfMonth
-        repeat(Standing((payday ?: today.day) % 28 + 1, "For ${goal.label}", giver, selected, amount))
+        repeat(Standing((payday ?: today.day) % 28 + 1, say("For {0}", goal.label), giver, selected, amount))
     }
 
     /** Starts moving money every month. */
@@ -354,7 +354,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
             val suggested = statement.balance?.takeIf { fresh.isNotEmpty() && statement.lines.last().date >= lastImport() }
             Reading(statement, fresh, suggested ?: balance)
         } catch (reason: Statement.Unreadable) {
-            fileNews = reason.message
+            fileNews = reason.message?.let { say(it) }
             null
         }
     }
@@ -491,17 +491,17 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
             vault.read(Vault.BANK) ?: return null
         } catch (_: CannotUnseal) {
             isLocked = true
-            notice = CANNOT_UNSEAL
+            notice = say(CANNOT_UNSEAL)
             return null
         } catch (_: Exception) {
-            notice = CANNOT_SAVE
+            notice = say(CANNOT_SAVE)
             return null
         }
         return try {
             Saved.fromText(text)
         } catch (_: IllegalArgumentException) {
-            notice = "The saved figures could not be read. They were set aside, and the demo starts fresh."
-            try { vault.write(Vault.UNREADABLE, text) } catch (_: Exception) { notice = CANNOT_SAVE }
+            notice = say("The saved figures could not be read. They were set aside, and the demo starts fresh.")
+            try { vault.write(Vault.UNREADABLE, text) } catch (_: Exception) { notice = say(CANNOT_SAVE) }
             null
         }
     }
@@ -514,7 +514,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
             notice = null
             save()
         } catch (_: Exception) {
-            notice = CANNOT_SAVE
+            notice = say(CANNOT_SAVE)
         }
     }
 
@@ -525,9 +525,9 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         if (isLocked) return
         try {
             vault.write(Vault.BANK, Saved(demo = demo, own = own, showsOwn = showsOwn, selected = selected.name).toText())
-            if (notice == CANNOT_SAVE) notice = null
+            if (notice == say(CANNOT_SAVE)) notice = null
         } catch (_: Exception) {
-            notice = CANNOT_SAVE
+            notice = say(CANNOT_SAVE)
         }
     }
 

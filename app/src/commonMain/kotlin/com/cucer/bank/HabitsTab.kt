@@ -46,32 +46,31 @@ private const val FULL_YEAR = 365
 fun Statements(state: BankState, files: Files?) {
     val type = LocalType.current
     val reading = state.reading
-    Title("Your bank statement")
+    Title(say("Your bank statement"))
     if (reading == null) {
         Small(
-            "Download a CSV file from your bank and open it here for ${state.selected.name}. The app reads it on this device and sends it nowhere. " +
-                "Eight weeks or more teach it how you really spend.",
+            say("Download a CSV file from your bank and open it here for {0}. The app reads it on this device and sends it nowhere. Eight weeks or more teach it how you really spend.", state.selected.name),
             Modifier.padding(top = 10.dp),
         )
         Buttons {
-            if (files != null) Pill("Open a CSV file", { files.import(state) }, primary = true)
-            if (!state.showsOwn) Pill("Try an invented statement", { state.read(Demo.statement(state.today).encodeToByteArray()) }, primary = files == null)
+            if (files != null) Pill(say("Open a CSV file"), { files.import(state) }, primary = true)
+            if (!state.showsOwn) Pill(say("Try an invented statement"), { state.read(Demo.statement(state.today).encodeToByteArray()) }, primary = files == null)
         }
         state.fileNews?.let { BasicText(it, Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, type.body()) }
     } else key(reading) { Review(state, reading) }
 
     val habits = state.habits ?: return
-    Title("What it teaches", Modifier.padding(top = 32.dp))
-    Small("${habits.from.inFull()} to ${habits.to.inFull()}, ${habits.days} days.", Modifier.padding(top = 6.dp))
-    for (item in habits.regular) Line(item.label, if (item.every == 1) "Every month around the ${monthDay(item.dayOfMonth).substringBefore(' ')}" else item.spoken(state.today), (if (item.amount > Cents.Zero) "+" else "") + item.amount.format())
+    Title(say("What it teaches"), Modifier.padding(top = 32.dp))
+    Small(say("{0} to {1}, {2} days.", habits.from.inFull(), habits.to.inFull(), habits.days), Modifier.padding(top = 6.dp))
+    for (item in habits.regular) Line(item.label, if (item.every == 1) say("Every month around the {0}", ordinal(item.dayOfMonth)) else item.spoken(state.today), (if (item.amount > Cents.Zero) "+" else "") + item.amount.format())
     val spending = habits.spending
-    if (spending != null) Line("Everything else", "On an average day", (-spending.daily).format())
-    else Small("To learn your daily spending it needs at least ${Habits.ENOUGH_DAYS} days.", Modifier.padding(top = 14.dp))
+    if (spending != null) Line(say("Everything else"), say("On an average day"), (-spending.daily).format())
+    else Small(say("To learn your daily spending it needs at least {0} days.", Habits.ENOUGH_DAYS), Modifier.padding(top = 14.dp))
     Buttons {
-        if (state.canLearn) Pill("Use this in my plan", state::learn, primary = true)
-        Pill("Undo", state::undo, enabled = state.canUndo)
+        if (state.canLearn) Pill(say("Use this in my plan"), state::learn, primary = true)
+        Pill(say("Undo"), state::undo, enabled = state.canUndo)
     }
-    if (!state.canLearn) Small("Your plan already uses all of it.", Modifier.padding(top = 10.dp))
+    if (!state.canLearn) Small(say("Your plan already uses all of it."), Modifier.padding(top = 10.dp))
     YearlyBills(state, habits)
 }
 
@@ -82,17 +81,16 @@ fun Statements(state: BankState, files: Files?) {
 @Composable
 private fun YearlyBills(state: BankState, habits: Habits) {
     if (habits.seenOnce.isNotEmpty()) {
-        Title("Does this come back every year?", Modifier.padding(top = 32.dp))
+        Title(say("Does this come back every year?"), Modifier.padding(top = 32.dp))
         for (item in habits.seenOnce) {
-            Line(item.label, "Paid once, on ${monthAndDay(item)}", item.amount.format()) {
-                Pill("Yes, every year", { state.comesEveryYear(item) })
+            Line(item.label, say("Paid once, on {0}", monthAndDay(item)), item.amount.format()) {
+                Pill(say("Yes, every year"), { state.comesEveryYear(item) })
             }
         }
-        Small("What comes back is planned for its day. What does not stays part of your daily spending.", Modifier.padding(top = 10.dp))
+        Small(say("What comes back is planned for its day. What does not stays part of your daily spending."), Modifier.padding(top = 10.dp))
     }
     if (habits.days < FULL_YEAR) Small(
-        "Your statements cover ${habits.days} days. Bills that come once a year may be missing, so the forecast leaves some room for them. " +
-            "If you know one, add it under Month.",
+        say("Your statements cover {0} days. Bills that come once a year may be missing, so the forecast leaves some room for them. If you know one, add it under Month.", habits.days),
         Modifier.padding(top = 14.dp),
     )
 }
@@ -108,15 +106,15 @@ private fun Review(state: BankState, reading: BankState.Reading) {
     fun accept() { balance?.let(state::acceptStatement) }
     val lines = reading.statement.lines
     BasicText(
-        "${lines.size} payments from ${lines.first().date.inFull()} to ${lines.last().date.inFull()}. " +
-            if (reading.fresh.size == lines.size) "All of them are new." else "${reading.fresh.size} of them are new.",
+        say("{0} payments from {1} to {2}.", lines.size, lines.first().date.inFull(), lines.last().date.inFull()) + " " +
+            if (reading.fresh.size == lines.size) say("All of them are new.") else say("{0} of them are new.", reading.fresh.size),
         Modifier.padding(top = 10.dp), type.body(),
     )
-    for ((reason, count) in reading.statement.skipped) Small("$count left out: $reason.", Modifier.padding(top = 6.dp))
-    MoneyField("What ${state.selected.name} holds now, as your bank shows it", balance, { balance = it }, Modifier.padding(top = 16.dp), onDone = { accept() })
+    for ((reason, count) in reading.statement.skipped) Small(say("{0} left out: {1}.", count, say(reason)), Modifier.padding(top = 6.dp))
+    MoneyField(say("What {0} holds now, as your bank shows it", state.selected.name), balance, { balance = it }, Modifier.padding(top = 16.dp), onDone = { accept() })
     Buttons {
-        Pill("Add to ${state.selected.name}", { accept() }, primary = true, enabled = reading.fresh.isNotEmpty() && balance != null)
-        Pill("Cancel", state::dropStatement)
+        Pill(say("Add to {0}", state.selected.name), { accept() }, primary = true, enabled = reading.fresh.isNotEmpty() && balance != null)
+        Pill(say("Cancel"), state::dropStatement)
     }
 }
 
@@ -129,11 +127,10 @@ fun Honesty(state: BankState) {
     val type = LocalType.current
     val checks = state.checks
     val habits = state.habits
-    Title("Forecast against reality")
+    Title(say("Forecast against reality"))
     if (checks.isEmpty()) {
         Small(
-            "With about three months of statements the app can grade itself: it goes back in time, makes its forecast with what was known then, " +
-                "and compares it with what really happened.",
+            say("With about three months of statements the app can grade itself: it goes back in time, makes its forecast with what was known then, and compares it with what really happened."),
             Modifier.padding(top = 10.dp),
         )
     } else {
@@ -141,17 +138,16 @@ fun Honesty(state: BankState) {
         val last = checks.last()
         val band = last.bands.last()
         BasicText(
-            "${if (held == checks.size) "All ${checks.size}" else "$held of ${checks.size}"} forecasts held. Each looked ${Check.DAYS} days ahead and claimed to hold 9 times out of 10.",
+            say("{0} of {1} forecasts held. Each looked {2} days ahead and claimed to hold 9 times out of 10.", held, checks.size, Check.DAYS),
             Modifier.padding(top = 10.dp), type.body(),
         )
         Trace(last)
         Small(
-            "On ${last.start.spoken()} it expected between ${band.low.format(false)} and ${band.high.format(false)} for ${last.end.spoken()}. " +
-                "The balance was ${last.actual.last().format(false)}.",
+            say("On {0} it expected between {1} and {2} for {3}. The balance was {4}.", last.start.spoken(), band.low.format(false), band.high.format(false), last.end.spoken(), last.actual.last().format(false)),
             Modifier.padding(top = 8.dp),
         )
         Marks(checks)
-        Small("One mark for each week, the oldest first. A full mark is a forecast that held. Irregular income is not forecast, so a gift or a refund can break one.", Modifier.padding(top = 8.dp))
+        Small(say("One mark for each week, the oldest first. A full mark is a forecast that held. Irregular income is not forecast, so a gift or a refund can break one."), Modifier.padding(top = 8.dp))
     }
     if (habits != null && habits.payees.isNotEmpty()) WhereItGoes(state, habits)
 }
@@ -165,32 +161,32 @@ private fun WhereItGoes(state: BankState, habits: Habits) {
     val type = LocalType.current
     val totals = habits.payees.groupBy { it.category }.mapValues { (_, payees) -> payees.map { it.total }.sum() }
     val spent = (totals - Category.Savings).values.sum()
-    Title("Where it goes", Modifier.padding(top = 32.dp))
+    Title(say("Where it goes"), Modifier.padding(top = 32.dp))
     for ((category, total) in (totals - Category.Savings).entries.sortedByDescending { it.value }) {
         val share = total.value.toFloat() / spent.value
         Setting(category.title()) { BasicText(total.format(false), style = type.body()) }
         Bar(share, Modifier.padding(top = 6.dp))
     }
     totals[Category.Savings]?.let {
-        Line("Put aside", "It left this account but was not spent, so it is not counted above.", it.format(false))
+        Line(say("Put aside"), say("It left this account but was not spent, so it is not counted above."), it.format(false))
     }
     var all by remember { mutableStateOf(false) }
     var filing by remember { mutableStateOf<String?>(null) }
-    Title("Who it goes to", Modifier.padding(top = 32.dp))
-    Small("The app guesses the category from the name. Correct it here if it is wrong.", Modifier.padding(top = 6.dp))
+    Title(say("Who it goes to"), Modifier.padding(top = 32.dp))
+    Small(say("The app guesses the category from the name. Correct it here if it is wrong."), Modifier.padding(top = 6.dp))
     for (payee in if (all) habits.payees else habits.payees.take(PAYEES_SHOWN)) key(payee.label) {
-        Line(payee.label, "${payee.times} ${if (payee.times == 1) "payment" else "payments"}, ${payee.category.title()}", payee.total.format()) {
-            if (filing != payee.label) Pill("Change category", { filing = payee.label })
+        Line(payee.label, (if (payee.times == 1) say("1 payment") else say("{0} payments", payee.times)) + ", " + payee.category.title(), payee.total.format()) {
+            if (filing != payee.label) Pill(say("Change category"), { filing = payee.label })
             else Choices(Category.entries, payee.category, { it.title() }, { state.file(payee.label, it); filing = null })
         }
     }
-    if (habits.payees.size > PAYEES_SHOWN) Buttons { Pill(if (all) "Show fewer" else "Show all ${habits.payees.size}", { all = !all }) }
+    if (habits.payees.size > PAYEES_SHOWN) Buttons { Pill(if (all) say("Show fewer") else say("Show all {0}", habits.payees.size), { all = !all }) }
 }
 
 /** The category as it is called on the screen. */
 fun Category.title(): String = when (this) {
-    Category.GoingOut -> "Going out"
-    else -> name
+    Category.GoingOut -> say("Going out")
+    else -> say(name)
 }
 
 /** One forecast as a band that widens with time, and the balance that really followed as a line through it. */
@@ -200,7 +196,8 @@ private fun Trace(check: Check) {
     val high = maxOf(check.bands.maxOf { it.high }, check.actual.max())
     Canvas(
         Modifier.fillMaxWidth().padding(top = 16.dp).height(170.dp).semantics {
-            contentDescription = "The forecast of ${check.start.spoken()} as a band, and the real balance as a line that ${if (check.held) "ends inside" else "leaves"} it"
+            contentDescription = if (check.held) say("The forecast of {0} as a band, and the real balance as a line that ends inside it", check.start.spoken())
+            else say("The forecast of {0} as a band, and the real balance as a line that leaves it", check.start.spoken())
         },
     ) {
         val range = (high - low).value.coerceAtLeast(1).toFloat()
@@ -223,7 +220,7 @@ private fun Trace(check: Check) {
 @Composable
 private fun Marks(checks: List<Check>) = Canvas(
     Modifier.fillMaxWidth().padding(top = 18.dp).height(16.dp)
-        .semantics { contentDescription = "${checks.count { it.held }} of ${checks.size} forecasts held" },
+        .semantics { contentDescription = say("{0} of {1} forecasts held", checks.count { it.held }, checks.size) },
 ) {
     val radius = 5.dp.toPx()
     val step = minOf(18.dp.toPx(), (size.width - 2 * radius) / checks.size)

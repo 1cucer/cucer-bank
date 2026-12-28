@@ -31,22 +31,22 @@ fun ComingUp(state: BankState) {
     val outlook = state.outlookNow
     val monthly = (1..COMING_UP_DAYS).flatMap { day ->
         val date = outlook.date(day)
-        state.expected.recurring.filter { it.fallsOn(date) }.map { Item(date, it.label, it.amount, rhythm(it.every).lowercase()) }
+        state.expected.recurring.filter { it.fallsOn(date) }.map { Item(date, it.label, it.amount, rhythm(it.every).replaceFirstChar(Char::lowercase)) }
     }
     // A yearly bill is listed even when it is still far off, so that it does not come as a surprise.
-    val rare = state.expected.recurring.filter { it.every > 1 }.map { Item(it.next(state.today), it.label, it.amount, rhythm(it.every).lowercase()) }
+    val rare = state.expected.recurring.filter { it.every > 1 }.map { Item(it.next(state.today), it.label, it.amount, rhythm(it.every).replaceFirstChar(Char::lowercase)) }
         .filter { it.date > outlook.date(COMING_UP_DAYS) }
-    val once = state.holding.scheduled.map { Item(it.date, it.label, -it.amount, "scheduled by you", it) }
-    Title("Coming up")
-    if (monthly.isEmpty() && rare.isEmpty() && once.isEmpty()) Small("Nothing is planned on ${state.selected.name}.", Modifier.padding(top = 10.dp))
+    val once = state.holding.scheduled.map { Item(it.date, it.label, -it.amount, say("scheduled by you"), it) }
+    Title(say("Coming up"))
+    if (monthly.isEmpty() && rare.isEmpty() && once.isEmpty()) Small(say("Nothing is planned on {0}.", state.selected.name), Modifier.padding(top = 10.dp))
     for (item in (monthly + rare + once).sortedBy { it.date }) {
         Line(
             item.label, "${item.date.spoken()}, ${item.rhythm}",
             (if (item.amount > Cents.Zero) "+" else "") + item.amount.format(),
-            item.promise?.let { promise -> { Pill("Cancel payment", { state.cancel(promise) }) } },
+            item.promise?.let { promise -> { Pill(say("Cancel payment"), { state.cancel(promise) }) } },
         )
     }
-    Buttons { Pill("Undo", state::undo, enabled = state.canUndo) }
+    Buttons { Pill(say("Undo"), state::undo, enabled = state.canUndo) }
 }
 
 /**
@@ -60,23 +60,23 @@ fun History(state: BankState, files: Files? = null) {
     val account = state.selected
     // Entries from missed days can be booked after newer ones, so the dates decide and not the order of arrival.
     val entries = ledger.entries.filter { it.from == account || it.to == account }.reversed().sortedByDescending { it.date }
-    Title("Ledger")
-    if (entries.isEmpty()) Small("Nothing has happened on ${account.name} yet.", Modifier.padding(top = 10.dp))
+    Title(say("Ledger"))
+    if (entries.isEmpty()) Small(say("Nothing has happened on {0} yet.", account.name), Modifier.padding(top = 10.dp))
     for (entry in if (all) entries else entries.take(RECENT)) {
-        val date = if (entry.date == state.today) "Today" else entry.date.spoken()
+        val date = if (entry.date == state.today) say("Today") else entry.date.spoken()
         val comesIn = entry.to == account
         Line(
-            entry.label, "$date, ${if (entry.origin == Origin.Expected) "as planned, " else ""}${if (comesIn) "from ${entry.from.name}" else "to ${entry.to.name}"}",
+            entry.label, listOfNotNull(date, if (entry.origin == Origin.Expected) say("as planned") else null, if (comesIn) say("from {0}", entry.from.name) else say("to {0}", entry.to.name)).joinToString(", "),
             if (comesIn) "+" + entry.amount.format() else (-entry.amount).format(),
         )
     }
     if (entries.isNotEmpty()) Buttons {
-        if (entries.size > RECENT) Pill(if (all) "Show fewer" else "Show all ${entries.size}", { all = !all })
-        if (files != null) Pill("Save as CSV", { files.export(state) })
+        if (entries.size > RECENT) Pill(if (all) say("Show fewer") else say("Show all {0}", entries.size), { all = !all })
+        if (files != null) Pill(say("Save as CSV"), { files.export(state) })
     }
     state.fileNews?.let { Small(it, Modifier.padding(top = 10.dp)) }
     Small(
-        "${ledger.entries.size} entries in the whole bank, and the sum of all balances is ${ledger.total()}. Money only ever moves; it never appears.",
+        say("{0} entries in the whole bank, and the sum of all balances is {1}. Money only ever moves; it never appears.", ledger.entries.size, ledger.total()),
         Modifier.padding(top = 14.dp),
     )
 }
