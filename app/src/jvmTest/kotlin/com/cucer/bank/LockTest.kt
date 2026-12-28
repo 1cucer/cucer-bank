@@ -76,6 +76,15 @@ class LockTest {
         assertFalse(other.isOn, "a lock that cannot ask must not be turned on")
     }
 
+    /** A lock that nothing can ask for any more must not stay in the settings as "on" for ever. */
+    @Test fun aLockThatTheDeviceLostCanBeTurnedOff() = runBlocking {
+        val lock = turnedOn()
+        answer = ScreenLock.Answer.Unavailable
+        lock.turn(false)
+        assertFalse(lock.isOn)
+        assertTrue(started().isOpen)
+    }
+
     /** A saved "on" from elsewhere has no effect where nothing can ask. */
     @Test fun aDeviceWithoutAReaderHasNoLock() {
         val lock = Lock(Device(vault.apply { write("lock", "on") }))

@@ -4,9 +4,9 @@
 package com.cucer.bank.engine
 
 import kotlin.math.ceil
-import kotlin.math.floor
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
+import kotlinx.datetime.monthsUntil
 import kotlinx.serialization.Serializable
 
 /** A balance the customer wants an account to have on the day [by]. */
@@ -26,13 +26,15 @@ data class Reach(
     /** What must be put aside by then, on top of the plan, to meet the goal in [SURE] of the futures. */
     val missing: Cents,
     val days: Int,
+    /** How many full months are left. Whatever day of the month money moves on, it moves at least this often until then. */
+    val months: Int,
 ) {
     /**
      * [missing] spread over the full months that are left, rounded up to a whole euro. A month that has only
      * begun is not counted, so that putting this much aside every month is always enough.
      */
     val perMonth: Cents get() =
-        ceil(missing.value / floor(days / Spending.DAYS_PER_MONTH).coerceAtLeast(1.0) / 100).toInt().euros
+        ceil(missing.value / (months.coerceAtLeast(1) * 100.0)).toInt().euros
 
     companion object {
         /** A goal counts as sure enough when nine of ten futures meet it. */
@@ -55,6 +57,7 @@ data class Reach(
                 likely = base + Cents(ends[ends.size / 2]),
                 missing = maxOf(Cents.Zero, goal.target - careful),
                 days = days,
+                months = today.monthsUntil(goal.by),
             )
         }
     }

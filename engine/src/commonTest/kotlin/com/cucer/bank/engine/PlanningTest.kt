@@ -27,7 +27,7 @@ class PlanningTest {
         val saver = Holding(reserve, recurring = listOf(Recurring(1, "Saving", 100.euros)))
         fun reach(target: Int) = Reach.of(Goal("Bike", target.euros, LocalDate(2027, 3, 31)), saver, 500.euros, today)
         // The first of January, February and March: three times 100 on top of 500.
-        assertEquals(Reach(1.0, 800.euros, Cents.Zero, 95), reach(800))
+        assertEquals(Reach(1.0, 800.euros, Cents.Zero, 95, 3), reach(800))
         val short = reach(900)
         assertEquals(0.0, short.odds)
         assertEquals(100.euros, short.missing)

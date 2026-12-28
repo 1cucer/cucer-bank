@@ -84,8 +84,10 @@ class Habits private constructor(
             val from = seen.first().date
             val to = until ?: seen.last().date
 
-            val series = seen.groupBy { names.familiar(it.otherSide(account).name) to (it.to == account) }.values
+            val payees = seen.groupBy { names.familiar(it.otherSide(account).name) to (it.to == account) }.values
                 .filterNot { entries -> transfers.any { it.isShownBy(entries.last(), account) } }
+            // One name can stand for several bills, each with its own amount or day.
+            val series = payees.flatMap { if (rhythmOf(it, to) != null) listOf(it) else severalBills(it, to) }
             val rhythms = series.associateWith { rhythmOf(it, to) }
             val (repeated, irregular) = series.partition { rhythms[it] != null }
             val regular = repeated.map { entries ->
@@ -104,15 +106,15 @@ class Habits private constructor(
             val spending = spending(out, from, to)?.copy(aside = share(aside, out))
             return Habits(
                 from, to, regular, spending,
-                series.filter { it.first().from == account }
+                payees.filter { it.first().from == account }
                     .map { Payee(it.last().label.withoutNumbers(), it.map(Entry::amount).sum(), it.size, category(it.last().otherSide(account).name)) }.sortedByDescending { it.total },
                 repeated.filter { it.last().from == account }.mapNotNull { entries ->
                     val (before, now) = entries.takeLast(2)
                     if (before.amount == now.amount) null else PriceChange(now.label, before.amount, now.amount, now.date, rhythms.getValue(entries)!!)
                 },
-                if (spending == null) emptyList() else irregular.map { it.last() to it.size }
-                    .filter { (entry, times) -> times == 1 && entry in out && entry !in aside && entry.amount.value >= LARGE * spending.daily.value }
-                    .map { (entry, _) -> item(listOf(entry), -entry.amount, every = 12) }.sortedBy { it.amount }.take(ASKED_ABOUT),
+                if (spending == null) emptyList() else payees.filter { it.size == 1 && it in irregular }.map { it.last() }
+                    .filter { entry -> entry in out && entry !in aside && entry.amount.value >= LARGE * spending.daily.value }
+                    .map { entry -> item(listOf(entry), -entry.amount, every = 12) }.sortedBy { it.amount }.take(ASKED_ABOUT),
             )
         }
 
@@ -153,6 +155,37 @@ class Habits private constructor(
             val middle = entries.map { it.amount.value }.sorted()[entries.size / 2]
             val (least, most) = if (entries.size > 2) 60 to 160 else if (every == 12) 80 to 120 else 95 to 105
             return every.takeIf { entries.all { it.amount.value * 100 in (middle * least)..(middle * most) } }
+        }
+
+        /**
+         * The payments to one name that follow no rhythm together, taken apart into the bills hidden among them and the
+         * rest: a landlord who collects rent and garage, or an employer who pays twice a month.
+         *
+         * Payments of nearly the same amount belong together, and if those still come too often, the ones at the same time
+         * of the month do. Each must have come back three times on about
+         * the same day, because in a long list of purchases two alike are chance.
+         */
+        private fun severalBills(entries: List<Entry>, to: LocalDate): List<List<Entry>> {
+            fun isBill(some: List<Entry>): Boolean {
+                if (some.size < 3 || rhythmOf(some, to) != 1) return false
+                // A bill keeps its day. Something that comes every 34 days wanders through the month.
+                val usual = usualDay(some.map { it.date.day })
+                return some.all { entry -> abs(entry.date.day - usual).let { minOf(it, 31 - it) } <= Bank.PROOF_DAYS }
+            }
+            val bills = mutableListOf<List<Entry>>()
+            val left = entries.sortedBy { it.amount.value }.toMutableList()
+            while (left.isNotEmpty()) {
+                val alike = left.takeWhile { it.amount.value * 100 <= left.first().amount.value * 103 }
+                left.subList(0, alike.size).clear()
+                val inOrder = alike.sortedBy { it.date }
+                if (isBill(inOrder)) { bills += inOrder; continue }
+                // Two a month at most: a shop where every visit costs the same is no bill.
+                if (inOrder.size < 6 || inOrder.zipWithNext().any { (one, next) -> one.date.daysUntil(next.date) !in 10..21 }) continue
+                val (even, odd) = inOrder.withIndex().partition { it.index % 2 == 0 }.let { (one, two) -> one.map { it.value } to two.map { it.value } }
+                if (isBill(even) && isBill(odd)) { bills += even; bills += odd }
+            }
+            val billed = bills.flatten().toSet()
+            return bills + listOf(entries.filter { it !in billed }).filter { it.isNotEmpty() }
         }
 
         /** The regular item behind these payments, named after the latest one. */

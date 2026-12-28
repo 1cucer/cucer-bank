@@ -87,7 +87,9 @@ class Lock(private val device: Device) {
         if (asking) return
         asking = true
         try {
-            if (lock.ask() != ScreenLock.Answer.Yes) return
+            val answer = lock.ask()
+            // Turning it on needs a lock that works. When the device has lost its own, turning this one off is all that is left.
+            if (answer == ScreenLock.Answer.No || on && answer != ScreenLock.Answer.Yes) return
             device.vault.write(NAME, if (on) ON else "off")
             isOn = on
             lock.cover(on)

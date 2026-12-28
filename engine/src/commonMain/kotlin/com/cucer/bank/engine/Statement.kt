@@ -52,12 +52,13 @@ data class Statement(val lines: List<StatementLine>, val skipped: Map<String, In
                 val currency = cell(columns.currency).uppercase()
                 // "Valuta" heads the currency in one country and a date in another, so only a currency code counts here.
                 if (currency.length == 3 && currency.all(Char::isLetter) && currency != "EUR") return@mapNotNull skip("not in euros")
-                val fee = columns.fee?.let { signed(cell(it)) } ?: Cents.Zero
+                // Some banks write a fee with a minus and some without. It is paid either way.
+                val fee = columns.fee?.let { signed(cell(it)) }?.let { if (it < Cents.Zero) -it else it } ?: Cents.Zero
                 val gross = columns.amount(::cell) ?: return@mapNotNull skip("no clear amount")
                 val amount = gross - fee
                 if (amount == Cents.Zero) return@mapNotNull skip("nothing moved")
                 val names = if (amount > Cents.Zero) columns.payers + columns.labels else columns.labels
-                val label = names.map(::cell).firstOrNull(String::isNotEmpty) ?: "Payment"
+                val label = names.map(::cell).firstOrNull(String::isNotEmpty)?.unguarded() ?: "Payment"
                 Read(StatementLine(date, label.split(Regex("\\s+")).joinToString(" ").take(MAX_LABEL), amount), signed(cell(columns.balance)))
             }
             if (read.isEmpty()) throw Unreadable("This file has the right headings but no payment that could be read.")
@@ -238,11 +239,17 @@ fun Ledger.toCsv(account: Account): String = buildString {
 /** An amount as a plain number, such as -12.50, which every spreadsheet understands. */
 private fun Cents.plain(): String = (if (value < 0) "-" else "") + format().filter { it.isDigit() || it == '.' }
 
+/** With one of these a spreadsheet begins a formula. */
+private val FORMULA = setOf('=', '+', '-', '@', '\t', '\r')
+
+/** The label without the apostrophe that [quoted] puts in front of it. Otherwise it would be another payment when it is read again. */
+private fun String.unguarded(): String = if (startsWith('\'') && getOrNull(1) in FORMULA) drop(1) else this
+
 /**
  * A label is written in quotes. One that starts like a formula gets an apostrophe in front, because a
  * spreadsheet would otherwise run a payment's name as a command.
  */
 private fun String.quoted(): String {
-    val safe = if (firstOrNull() in setOf('=', '+', '-', '@', '\t', '\r')) "'$this" else this
+    val safe = if (firstOrNull() in FORMULA) "'$this" else this
     return "\"" + safe.replace("\"", "\"\"") + "\""
 }

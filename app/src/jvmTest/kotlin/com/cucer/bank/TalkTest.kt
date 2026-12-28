@@ -10,9 +10,12 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Runnable
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -143,5 +146,25 @@ class TalkTest {
         val local = """{"name": "qwen3:14b", "size": 9300000000}"""
         assertEquals("qwen3:14b", pick("""{"name": "qwen3:4b", "size": 2600000000}""", local, """{"name": "qwen3:32b", "size": 20000000000}"""))
         assertNull(pick("""{"name": "qwen3:480b-cloud", "size": 400, "remote_host": "https://ollama.com:443"}""", """{"name": "llama3:8b", "size": 5000000000}"""))
+    }
+
+    /** The end of a stopped question comes a moment later. It must not make the next one look finished. */
+    @Test fun aStoppedQuestionDoesNotFreeTheRobotOfTheNextOne() {
+        val waiting = ArrayDeque<Runnable>()
+        val later = object : CoroutineDispatcher() { override fun dispatch(context: CoroutineContext, block: Runnable) { waiting += block } }
+        fun settle() { while (waiting.isNotEmpty()) waiting.removeFirst().run() }
+        val endless = object : Mind {
+            override suspend fun ready() = "slow"
+            override suspend fun choose(said: List<Said>, options: List<String>) = Subject.Money.name
+            override suspend fun answer(said: List<Said>, tools: List<Tool>): Said.Robot = CompletableDeferred<Said.Robot>().await()
+        }
+        val talk = Talk(CoroutineScope(later), state, endless, vault)
+        talk.ask("First?"); settle()
+        talk.stop()
+        talk.ask("Second?"); settle()
+        assertTrue(talk.isBusy, "the second question is still being answered")
+        assertEquals("Second?", talk.exchanges.single().question)
+        talk.stop(); settle()
+        assertFalse(talk.isBusy)
     }
 }

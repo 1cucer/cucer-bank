@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -111,16 +112,18 @@ class Talk(private val scope: CoroutineScope, private val state: BankState, priv
         val at = exchanges.size
         exchanges = exchanges + Exchange(text, robot)
         news = null
-        val job = scope.launch {
+        lateinit var job: Job
+        job = scope.launch(start = CoroutineStart.LAZY) {
             try {
                 model = findModel()
                 put(at, answer(text, exchanges.take(at)))
             } finally {
-                work = null
+                // A question that was stopped ends a moment later. By then the robot may be at work on the next one.
+                if (work === job) work = null
             }
         }
-        // It may have finished already, and must not count as busy then.
-        if (job.isActive) work = job
+        work = job
+        job.start()
     }
 
     /** Stops the robot. The question goes with it, since it has no answer. */

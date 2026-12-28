@@ -55,10 +55,8 @@ data class Danger(
                 // Whole tens are easier to move, and rounding up keeps the promise.
                 val missing = Cents((now.missing().value + 999) / 1000 * 1000)
                 // The other account must be able to spare it, or the danger would only change places.
-                bank.accounts.filter { it != account && bank.balance(it) >= missing }
-                    .maxByOrNull(bank::balance)?.takeIf { outlook(it).freeToSpend() >= missing }?.let {
-                        add(Remedy.Move(it, missing, now.risk(listOf(Part(0, -missing)))))
-                    }
+                bank.accounts.filter { it != account && bank.balance(it) >= missing }.sortedByDescending(bank::balance)
+                    .firstOrNull { outlook(it).freeToSpend() >= missing }?.let { add(Remedy.Move(it, missing, now.risk(listOf(Part(0, -missing))))) }
                 if (plan.spending.daily > Cents.Zero) {
                     fun less(percent: Int) = plan.spending.copy(daily = Cents((plan.spending.daily.value * (100 - percent) / 100.0).roundToLong()))
                     fun riskWith(percent: Int) = outlook(account, plan.copy(spending = less(percent))).risk()
