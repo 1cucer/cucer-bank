@@ -36,6 +36,7 @@ import com.cucer.bank.engine.familiar
 import com.cucer.bank.engine.instalments
 import com.cucer.bank.engine.toCsv
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
 
 /**
  * What the screens show and what a person can do: the bank, the selected account, and the decision that is
@@ -86,6 +87,13 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     val expected: Holding get() = bank.expected(selected)
     /** What the selected account holds. It is added up from the ledger each time and never stored. */
     val balance: Cents get() = bank.balance(selected)
+    /** What it probably holds by now, after the usual spending since the balance was last confirmed. */
+    val likely: Cents get() = bank.likelyBalance(selected)
+
+    /** True for the person's own bank while it knows nothing yet. */
+    val needsFigures: Boolean get() = showsOwn && bank.ledger.entries.isEmpty() && bank.holdings.all { it.recurring.isEmpty() && it.spending.daily == Cents.Zero }
+    /** Whether it is time to ask for the balance again. An invented customer has no bank to look at. */
+    val asksForBalance: Boolean get() = showsOwn && (holding.checkedOn?.let { it.daysUntil(today) >= CHECK_AFTER_DAYS } ?: bank.ledger.entries.isNotEmpty())
 
     /**
      * One point to return to. A bank never changes once it exists, so remembering an old one is enough for
@@ -125,7 +133,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     /** The simulated futures of the real plan, as changes from today's balance. */
     private val realWalks by derivedStateOf { simulate(expected) }
     /** The same futures with the balance and the scheduled payments put in. */
-    private val realOutlook by derivedStateOf { Outlook(realWalks, balance, holding.scheduled) }
+    private val realOutlook by derivedStateOf { Outlook(realWalks, likely, holding.scheduled) }
 
     /** The futures as the plan stands, without any what-if. */
     val outlookNow: Outlook get() = realOutlook
@@ -134,7 +142,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     private val walks by derivedStateOf { if (whatIf.isOn) simulate(whatIf.applyTo(expected)) else realWalks }
 
     /** The plan seen through the what-if, before the payment that is being tried. */
-    val outlookThen: Outlook by derivedStateOf { if (whatIf.isOn) Outlook(walks, balance, holding.scheduled) else realOutlook }
+    val outlookThen: Outlook by derivedStateOf { if (whatIf.isOn) Outlook(walks, likely, holding.scheduled) else realOutlook }
 
     /** The payment that is being tried, as one part or as several. */
     val trial: List<Part> by derivedStateOf {
@@ -147,7 +155,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     /** The futures on the screen: [outlookThen], with every part of the payment but the first already promised. */
     val outlook by derivedStateOf {
         if (trial.size < 2) outlookThen
-        else Outlook(walks, balance, holding.scheduled + trial.drop(1).map { Scheduled(outlookThen.date(it.day), "Part", it.amount) })
+        else Outlook(walks, likely, holding.scheduled + trial.drop(1).map { Scheduled(outlookThen.date(it.day), "Part", it.amount) })
     }
     /**
      * "Free to spend": the largest payment today that keeps the risk within the accepted limit. It follows the
@@ -275,6 +283,16 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
      */
     fun setBalance(target: Cents) = change(bank.setBalance(selected, target))
 
+    /** Sets up the selected account from the few figures of the first screen. It undoes as one step. */
+    fun begin(holds: Cents, income: Cents, payday: Int, bills: Cents, daily: Cents) {
+        val items = listOfNotNull(
+            if (income > Cents.Zero) Recurring(payday, "Income", income) else null,
+            // Most bills are collected at the start of the month, and assuming so is the careful choice.
+            if (bills > Cents.Zero) Recurring(1, "Rent and bills", -bills) else null,
+        )
+        change(bank.setBalance(selected, holds).plan(selected) { it.copy(recurring = items, spending = Spending(daily, surprises = true)) })
+    }
+
     /** Opens an account and shows it, since the next thing a person wants is to fill it in. */
     fun open(name: String, opening: Cents) {
         if (!bank.canOpen(name)) return
@@ -305,7 +323,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     fun removeGoal(goal: Goal) = change(bank.plan(selected) { it.copy(goals = it.goals - goal) })
 
     /** How a goal of the selected account stands, or null once its day has come. */
-    fun reach(goal: Goal): Reach? = if (goal.by <= today) null else Reach.of(goal, expected, balance, today)
+    fun reach(goal: Goal): Reach? = if (goal.by <= today) null else Reach.of(goal, expected, likely, today)
 
     /** Moves [amount] towards [goal] every month, from [giver] to the selected account. */
     fun saveFor(goal: Goal, giver: Account, amount: Cents) {
@@ -524,6 +542,9 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
          * found.
          */
         private const val NEXT_INCOME_WITHIN = 35
+
+        /** After a week the usual spending has moved a balance far enough to look again. */
+        const val CHECK_AFTER_DAYS = 7
 
         /** The amount that one press moves over from another account. */
         val TopUp = 500.euros

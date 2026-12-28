@@ -110,6 +110,48 @@ class ScreensTest {
         }
     }
 
+    /** Five fields lead a new person to their own answer. */
+    @Test fun startingWithOnesOwnFigures() = use(Tab.Today) {
+        press("Use my own figures")
+        onNodeWithText("Show my futures").performScrollTo().assertIsNotEnabled()
+        field("In your account now").performTextInput("1500")
+        field("Comes in each month").performTextInput("2400")
+        field("On day, 1 to 31").performTextReplacement("27")
+        field("Rent and other bills each month").performTextInput("1100")
+        field("Food and everything else on a usual day").performTextInput("25")
+        press("Show my futures")
+        assertEquals(1500.euros, state.balance)
+        assertEquals(listOf(Recurring(27, "Income", 2400.euros), Recurring(1, "Rent and bills", -(1100.euros))), state.holding.recurring)
+        field("What it costs").performTextInput("20")
+        onNodeWithText("Yes.").assertExists()
+        field("What it costs").performTextReplacement("9000")
+        onNodeWithText("No, it is more than you have.").assertExists()
+        press("See it on the sky")
+        assertEquals(9000.euros, state.amount)
+    }
+
+    /** Everything that is not on the first screen is one step away. */
+    @Test fun findingTheOtherSections() = use(Tab.Today) {
+        press("More")
+        press("Open Month")
+        onNodeWithText("An average month").assertExists()
+        press("Activity")
+        onNodeWithText("Coming up").assertExists()
+    }
+
+    /** A week later the app asks, and one press sets the balance it expected. */
+    @Test fun confirmingTheBalanceAfterAWeek() {
+        state.showOwn()
+        state.begin(1000.euros, 2000.euros, 1, 0.euros, 20.euros)
+        state.turnTo(LocalDate(2027, 1, 4))
+        use(Tab.Today) {
+            press("That is right")
+            onNodeWithText("Is this still right?").assertDoesNotExist()
+        }
+        assertEquals(LocalDate(2027, 1, 4), state.holding.checkedOn)
+        assertEquals(1000.euros + 2000.euros - 180.euros, state.balance)
+    }
+
     /** A yearly bill asks for its month, and is listed among what is coming up. */
     @Test fun addingAYearlyBill() {
         state.showOwn()
@@ -198,7 +240,7 @@ class ScreensTest {
     }
 
     /** Six months ahead is where the slider starts. */
-    @Test fun addingAGoal() = use(Tab.Today) {
+    @Test fun addingAGoal() = use(Tab.Goals) {
         field("What for").performTextInput("Bike")
         field("Have on Everyday").performTextInput("3000")
         press("Add goal")

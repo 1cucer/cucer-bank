@@ -19,14 +19,16 @@ class Known(val question: String, val words: String, val answer: String)
 /** All the help desk knows. The robot answers from it, and without a model it is shown as it stands. */
 val GUIDE = listOf(
     Known("What is Cucer Bank?", "demo bank real cucer ce este", "Cucer Bank is a demo that simulates 2,000 ways an account could go over the next five months. It is not a bank, connects to no real account and moves no real money. It is made by CUCER INTELLIGENCE."),
-    Known("Where are my figures kept?", "privacy private data stored save kept cloud send secure date sigur", "On this device only. The app sends them nowhere. On a computer they are in a file that is not encrypted by the app itself."),
-    Known("How do I use my own figures?", "own mine figures start import statement csv file bank extras propriile", "Open Accounts and choose your own figures. They never mix with the demo. Then set your balance, or add a CSV statement from your bank under Habits. Amounts must be in euros."),
-    Known("What does “Free to spend” mean?", "free spend mean 95 liber", "It is the largest payment today that keeps the balance above zero in 95 of 100 simulated futures. For people with irregular spending it has been too hopeful at times, so use it as a guide and not as a promise."),
+    Known("Where are my figures kept?", "privacy private data stored save kept cloud send secure date sigur", "On this device only, encrypted with a key that the device guards. The app sends them nowhere."),
+    Known("How do I use my own figures?", "own mine figures start import statement csv file bank extras propriile", "Press “Use my own figures” on Today and fill in five fields, or open a CSV statement from your bank under Habits. They never mix with the demo. Amounts must be in euros."),
+    Known("What does “Free to spend” mean?", "free spend mean 95 liber", "It is the largest payment today that leaves at most 3 of 100 simulated futures below zero. The aim is that it really holds for 95 of 100 people. It did in tests with invented people, and nobody has tested it with real ones yet."),
     Known("How do I read the red sky?", "sky red lines sun chart graph read cer linii soare", "Each line is one simulated future. Above the horizon there is money, below it there is debt. Drag the sun to change the day of a payment on Simulate."),
     Known("How good are the forecasts?", "forecast accurate right wrong good trust prognoza corect", "Habits goes back in time, forecasts with what was known then, and compares that with what happened. So you see the score for your own account. No real person's data has been tested by the makers yet."),
-    Known("How do I add a bill or an income?", "add bill income rent salary yearly monthly factura venit adaug", "Open Month and fill in the form. Bills can come every month, every 3 or 6 months, or every year."),
-    Known("How do I set a goal?", "goal save target obiectiv economii", "Open Today and fill in New goal with a name, an amount and a day. The app says how many of 100 futures get there."),
+    Known("How do I add a bill or an income?", "add bill income rent salary yearly monthly factura venit adaug", "Open Month, under More, and fill in the form. Bills can come every month, every 3 or 6 months, or every year."),
+    Known("How do I set a goal?", "goal save target obiectiv economii", "Open Goals, under More, and fill in New goal with a name, an amount and a day. The app says how many of 100 futures get there."),
     Known("How do I undo something?", "undo mistake back wrong delete reset anulez greseala", "Press Undo on Today. It takes back the last change, one at a time, until the app is closed."),
+    Known("Can the app remind me?", "remind notification alert notify anunt notificare", "Yes, on a phone, under Accounts. Once a week it asks for your balance, and it warns you a few days before your account may run low. On a computer or on the web it asks on Today when you open the app."),
+    Known("Why is my savings transfer not spending?", "savings transfer spending category categories aside economii categorie", "Money you put aside leaves this account, so the forecast counts it, but it is still yours. Habits shows it apart from spending. If the app guessed a category wrong, change it there."),
     Known("Can I lock the app?", "lock face fingerprint code password blocare", "Yes, under Accounts, on iPhone and on Android 11 or later, with Face ID, a fingerprint or the device code. There is no lock on a computer or on the web."),
     Known("What can the robots do?", "robot ai assistant model qwen ollama think", "One explains your figures and tries payments in the simulation, the other answers questions about the app and writes down what you want from us. They cannot pay, move money or change your plan. On a computer with Ollama and a Qwen 3 model, a language model on that computer answers. Elsewhere you get prepared answers."),
     Known("What does it cost?", "cost price pay free subscription pret costa gratis", "The makers have not announced a price. I can write down a question about it for them."),
@@ -50,9 +52,9 @@ val WRITE_REQUEST = Tool(
 )
 
 /** What is where in the app. Both robots get it, because a model asked for directions otherwise invents a menu. */
-const val PLACES = "The app has exactly these seven tabs. Today: what is free each day, warnings, goals, undo. Ask: the two robots. " +
-    "Simulate: try a payment, then make it or schedule it. Month: income, bills, daily spending. Habits: bank statements, how good the forecasts were. " +
-    "Accounts: own figures or demo, balance, moving money between own accounts, lock. Activity: history and what is coming up. " +
+const val PLACES = "The app has exactly these tabs. Today: whether something can be paid, what is free each day, warnings, undo. Simulate: try a payment, then make it or schedule it. " +
+    "Ask: the two robots. More leads to the others. Goals: what the person saves for. Month: income, bills, daily spending. Habits: bank statements, categories, how good the forecasts were. " +
+    "Accounts: own figures or demo, balance, moving money between own accounts, lock, notifications. Activity: history and what is coming up. " +
     "Name no other tab, menu, button or section."
 
 /** The kinds of request, in the order of the list given to the model. */

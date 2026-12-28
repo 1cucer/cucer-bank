@@ -54,5 +54,10 @@ class ScreenshotTest {
     @Test fun accounts() = shoot("accounts", 2560, 2400, 2f, Tab.Accounts)
     @Test fun phoneAccounts() = shoot("phone-accounts", 780, 4000, 2f, Tab.Accounts) { select(Demo.Reserve) }
     @Test fun activity() = shoot("activity", 2560, 2400, 2f, Tab.Activity) { tryDay(betterDay!!); commit() }
+    @Test fun first() = shoot("first", 2560, 1800, 2f, Tab.Today)
+    @Test fun phoneFirst() = shoot("phone-first", 1170, 2532, 3f, Tab.Today)
+    @Test fun phoneBegin() = shoot("phone-begin", 1170, 3000, 3f, Tab.Today) { showOwn() }
+    @Test fun more() = shoot("phone-more", 1170, 3000, 3f, Tab.More)
+    @Test fun goals() = shoot("goals", 2560, 1800, 2f, Tab.Goals) { addGoal(Goal("Summer in Portugal", 3000.euros, LocalDate(2027, 6, 26))) }
     @Test fun ownStart() = shoot("own-start", 1170, 2532, 3f, Tab.Month) { showOwn() }
 }

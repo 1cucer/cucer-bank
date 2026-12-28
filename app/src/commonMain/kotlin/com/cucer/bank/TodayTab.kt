@@ -39,7 +39,7 @@ fun Attention(state: BankState) {
     val type = LocalType.current
     val danger = state.danger
     val outlook = state.outlookNow
-    Title("Today")
+    Title("Day by day")
     BasicText(allowance(state), Modifier.padding(top = 10.dp), type.body(18.sp))
 
     if (danger == null) {

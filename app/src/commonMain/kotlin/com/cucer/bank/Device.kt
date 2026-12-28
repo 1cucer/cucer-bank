@@ -59,4 +59,6 @@ class Device(
     val drawing: Drawing = Drawing(),
     /** A language model on the device itself. Without one, the robots give prepared answers. */
     val mind: Mind? = null,
+    /** Notifications that appear while the app is closed. */
+    val reminders: Reminders? = null,
 )

@@ -57,7 +57,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.cucer.bank.engine.Cents
+import com.cucer.bank.engine.Outlook
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlinx.coroutines.delay
@@ -65,10 +65,13 @@ import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.todayIn
 
 /**
- * The seven sections of the app, in the order of their buttons. All of them are about the account that is
- * selected, and the sky stays above them on every tab.
+ * The sections of the app, in the order of their buttons. All of them are about the account that is selected, and
+ * the sky stays above them on every tab.
+ *
+ * Only four are offered at first, so that a new person is not met by everything at once. The [isFurther] ones are
+ * behind More.
  */
-enum class Tab { Today, Ask, Simulate, Month, Habits, Accounts, Activity }
+enum class Tab(val isFurther: Boolean = false) { Today, Simulate, Ask, More, Goals(true), Month(true), Habits(true), Accounts(true), Activity(true) }
 
 /** How long after its last move a slider counts as resting. */
 private const val SLIDER_RESTS_MILLIS = 400L
@@ -94,14 +97,15 @@ fun App(device: Device) {
     val lock = remember { Lock(device) }
     // Leaving the app locks it, so that the figures are hidden when somebody else opens it next.
     val state = remember { BankState(today(), device.vault) }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { lock.close(); state.keep() }
+    val nudges = remember { Nudges(device) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { lock.close(); state.keep(); nudges.refresh(state) }
     // A slider that is still moving is not written down. Once it has rested this long, it is.
     LaunchedEffect(state.bank) { delay(SLIDER_RESTS_MILLIS); state.keep() }
     val scope = rememberCoroutineScope()
     val files = remember { device.documents?.let { Files(scope, it) } }
     // An app left open overnight must not go on calling yesterday "today".
     LaunchedEffect(state) { while (true) { delay(CLOCK_CHECK_MILLIS); state.turnTo(today()) } }
-    if (lock.isOpen) App(state, device.drawing, files = files, lock = lock, mind = device.mind, vault = device.vault)
+    if (lock.isOpen) App(state, device.drawing, files = files, lock = lock, mind = device.mind, vault = device.vault, nudges = nudges)
     else CompositionLocalProvider(LocalType provides loadType()) { LockedScreen(lock) }
 }
 
@@ -112,7 +116,7 @@ fun App(device: Device) {
  * [files] or [lock], the buttons that need them are not shown. Requests to the makers are kept in the [vault].
  */
 @Composable
-fun App(state: BankState, drawing: Drawing = Drawing(), first: Tab = Tab.Today, files: Files? = null, lock: Lock? = null, mind: Mind? = null, vault: Vault = Vault.InMemory()) {
+fun App(state: BankState, drawing: Drawing = Drawing(), first: Tab = Tab.Today, files: Files? = null, lock: Lock? = null, mind: Mind? = null, vault: Vault = Vault.InMemory(), nudges: Nudges? = null) {
     // Saved, so that unlocking the app returns to the tab it was locked on.
     var tab by rememberSaveable { mutableStateOf(first) }
     val scope = rememberCoroutineScope()
@@ -140,20 +144,25 @@ fun App(state: BankState, drawing: Drawing = Drawing(), first: Tab = Tab.Today, 
                 )
                 Page {
                     Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(6.dp)) {
-                        for (each in Tab.entries) {
-                            Chip(each.name, { tab = each }, selected = each == tab, margin = 14.dp)
+                        for (each in Tab.entries.filterNot { it.isFurther }) {
+                            Chip(each.name, { tab = each }, selected = each == tab || each == Tab.More && tab.isFurther, margin = 14.dp)
                         }
+                    }
+                    if (tab.isFurther) Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(6.dp)) {
+                        for (each in Tab.entries.filter { it.isFurther }) Chip(each.name, { tab = each }, selected = each == tab, margin = 14.dp)
                     }
                     state.notice?.let { Small(it, Modifier.padding(top = 14.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
                     if (state.isLocked) Buttons { Pill("Give up on them and start afresh", state::startAfresh) }
                     Spacer(Modifier.height(if (wide) 32.dp else 18.dp))
                     Arriving(tab) { when (tab) {
-                        Tab.Today -> Columns(wide, { Attention(state) }, { Goals(state) })
+                        Tab.Today -> if (state.needsFigures) Start(state, files) { tab = it } else Columns(wide, { Start(state, files) { tab = it } }, { Attention(state) })
+                        Tab.More -> More { tab = it }
+                        Tab.Goals -> Goals(state)
                         Tab.Ask -> Columns(wide, { Conversation(talk, state) { tab = Tab.Simulate } }, { RequestList(talk, files) })
                         Tab.Simulate -> Columns(wide, { Payment(state) }, { WhatIfPanel(state) })
                         Tab.Month -> Columns(wide, { MonthlyScale(state) }, { MonthlyItems(state) })
                         Tab.Habits -> Columns(wide, { Statements(state, files) }, { Honesty(state) })
-                        Tab.Accounts -> Columns(wide, { Accounts(state); lock?.let { LockSetting(it) } }, { MoveAndOpen(state) })
+                        Tab.Accounts -> Columns(wide, { Accounts(state); lock?.let { LockSetting(it) }; nudges?.let { NudgeSetting(it, state) } }, { MoveAndOpen(state) })
                         Tab.Activity -> Columns(wide, { ComingUp(state) }, { History(state, files) })
                     } }
                     Footer(state)
@@ -229,7 +238,7 @@ private fun Header(state: BankState, wide: Boolean) {
         horizontalArrangement = Arrangement.spacedBy(if (wide) 64.dp else 28.dp), itemVerticalAlignment = Alignment.Bottom,
     ) {
         Column {
-            BasicText("${state.selected.name} balance", style = type.body())
+            BasicText("${state.selected.name} balance" + (state.holding.checkedOn?.takeIf { it < state.today }?.let { " on ${it.spoken()}" } ?: ""), style = type.body())
             BasicText(type.money(state.balance, decimals = true), style = type.title(if (wide) 72.sp else 38.sp))
         }
         Column {
@@ -248,8 +257,8 @@ private fun Footer(state: BankState) {
     val whose = if (state.showsOwn) "A simulation of the figures you gave it. The app keeps them on this device and sends them nowhere."
     else "A demo, not a bank: no real accounts, people or payments."
     Small(
-        "$whose “Free to spend” is the largest payment today that keeps the balance above zero in 95% of " +
-            "${state.outlook.count} simulated futures, over ${state.outlook.days} days. It is not financial advice.",
+        "$whose “Free to spend” is the largest payment today that leaves at most ${(Outlook.ACCEPTED_RISK * 100).toInt()}% of " +
+            "${state.outlook.count} simulated futures below zero within ${state.outlook.days} days. It is not financial advice.",
         Modifier.padding(top = 40.dp, bottom = 32.dp).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
     )
 }

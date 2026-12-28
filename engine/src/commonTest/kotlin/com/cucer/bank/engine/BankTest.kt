@@ -7,6 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
 import kotlinx.serialization.json.Json
 
 /** The rules of the bank: what may be done with accounts, and what each operation leaves behind. */
@@ -52,7 +53,9 @@ class BankTest {
             assertEquals(50.euros, after.balance(reserve))
             assertEquals(Cents.Zero, after.ledger.total())
         }
-        assertSame(bank, bank.setBalance(everyday, 100.euros))
+        val confirmed = bank.setBalance(everyday, 100.euros)
+        assertEquals(bank.ledger, confirmed.ledger, "a balance that is right needs no entry")
+        assertEquals(today, confirmed.holding(everyday).checkedOn)
     }
 
     /** Two accounts called "Reserve" and "reserve" could not be told apart on the screen. */
@@ -154,5 +157,15 @@ class BankTest {
         val broken = text.replace("\"amount\":10000", "\"amount\":-10000")
         assertTrue(text != broken)
         assertFailsWith<IllegalArgumentException> { Json.decodeFromString<Bank>(broken) }
+    }
+
+    /** Daily spending is never booked, so an old balance must not be taken for today's. */
+    @Test fun theForecastDoesNotTrustAnOldBalance() {
+        val spender = bank.plan(everyday) { it.copy(spending = Spending(20.euros)) }.setBalance(everyday, 500.euros)
+        val later = spender.settle(LocalDate(today.year + 1, 1, 5))
+        val days = today.daysUntil(later.asOf)
+        assertEquals(500.euros, later.balance(everyday), "the ledger holds only what is known")
+        assertEquals(500.euros - (20 * days).euros, later.likelyBalance(everyday))
+        assertEquals(400.euros, later.setBalance(everyday, 400.euros).likelyBalance(everyday))
     }
 }

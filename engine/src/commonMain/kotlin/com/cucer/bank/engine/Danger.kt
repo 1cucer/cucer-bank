@@ -42,7 +42,7 @@ data class Danger(
             // The futures of an account under some plan. Every remedy is tried on the same luck, so the results
             // can be compared.
             fun outlook(of: Account, holding: Holding = bank.expected(of)) =
-                Outlook(Walks.simulate(bank.asOf, holding.recurring, holding.spending, luck), bank.balance(of), holding.scheduled)
+                Outlook(Walks.simulate(bank.asOf, holding.recurring, holding.spending, luck), bank.likelyBalance(of), holding.scheduled)
 
             val plan = bank.expected(account)
             val now = outlook(account)

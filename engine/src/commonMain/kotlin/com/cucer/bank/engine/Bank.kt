@@ -50,6 +50,8 @@ data class Holding(
     val goals: List<Goal> = emptyList(),
     /** What the person said a payee is for, by its [familiar] name. It wins over the guess of the app. */
     val categories: Map<String, Category> = emptyMap(),
+    /** The day on which the person last confirmed the balance, or null when they never did. */
+    val checkedOn: LocalDate? = null,
 ) {
     init {
         require(account.own) { "${account.name} does not belong to the customer" }
@@ -129,6 +131,16 @@ data class Bank(
     /** What [account] holds, added up from the ledger. */
     fun balance(account: Account): Cents = ledger.balance(account)
 
+    /**
+     * What [account] probably holds by now. Nobody tells the app about daily spending, so the balance in the ledger
+     * is too high by the usual spending of every day since it was last confirmed. Every forecast starts from here.
+     */
+    fun likelyBalance(account: Account): Cents {
+        val holding = holding(account)
+        val days = holding.checkedOn?.daysUntil(asOf)?.coerceAtLeast(0) ?: 0
+        return balance(account) - Cents(holding.spending.daily.value * days)
+    }
+
     /** Only money that is there can be paid. An own account is never overdrawn by a payment made in the app. */
     fun canPay(from: Account, amount: Cents) = amount > Cents.Zero && amount <= balance(from)
 
@@ -153,7 +165,7 @@ data class Bank(
      */
     fun setBalance(account: Account, target: Cents, label: String = "Balance set by you"): Bank {
         require(account in accounts) { "${account.name} is not an account of this bank" }
-        return correct(account, target - balance(account), label, asOf)
+        return correct(account, target - balance(account), label, asOf).plan(account) { it.copy(checkedOn = asOf) }
     }
 
     /**
@@ -204,6 +216,7 @@ data class Bank(
         }
         val booked = copy(ledger = Ledger(kept))
         return booked.correct(account, balanceNow - booked.balance(account), MATCHED, start.minus(1, DateTimeUnit.DAY))
+            .plan(account) { it.copy(checkedOn = asOf) }
     }
 
     /**

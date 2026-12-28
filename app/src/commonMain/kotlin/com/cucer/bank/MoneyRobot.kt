@@ -78,7 +78,7 @@ fun BankState.facts(): String = buildString {
     appendLine("Whose money: ${if (showsOwn) "the person's own figures" else "an invented demo customer"}.")
     appendLine("Selected account: ${quoted(selected.name)}, balance ${balance.format()}.")
     for (other in bank.accounts - selected) appendLine("Other account: ${quoted(other.name)}, balance ${bank.balance(other).format()}.")
-    appendLine("Free to spend: ${outlook.freeToSpend().format(false)}. It is the largest payment today that keeps the balance above zero in 95 of 100 futures.")
+    appendLine("Free to spend: ${outlook.freeToSpend().format(false)}. It is the largest payment today that leaves at most 3 of 100 simulated futures below zero.")
     appendLine("Without any new payment, ${outOf100(outlook.risk())} of 100 futures fall below zero before ${outlook.date(outlook.days).inFull()}.")
     nextIncome?.let { appendLine("Next income: ${outlook.date(it).inFull()}.") } ?: appendLine("No income is planned.")
     appendLine("Usual daily spending: ${holding.spending.daily.format(false)}.")
