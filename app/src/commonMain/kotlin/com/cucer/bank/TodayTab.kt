@@ -3,11 +3,8 @@
  */
 package com.cucer.bank
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -18,8 +15,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cucer.bank.engine.Cents
@@ -157,13 +152,7 @@ private fun GoalCard(state: BankState, goal: Goal) {
         goal.label, "In ${outOf100(reach.odds)} of 100 futures it is there by ${goal.by.inFull()}. Most likely there will be ${reach.likely.format(false)}.",
         goal.target.format(false),
     )
-    Canvas(Modifier.fillMaxWidth().padding(top = 10.dp).height(10.dp)) {
-        val y = center.y
-        val thick = size.height
-        val first = Offset(thick / 2, y)
-        drawLine(Palette.Track, first, Offset(size.width - thick / 2, y), thick, StrokeCap.Round)
-        if (reach.odds > 0) drawLine(Palette.Cream, first, Offset(thick / 2 + (size.width - thick) * reach.odds.toFloat(), y), thick, StrokeCap.Round)
-    }
+    Bar(reach.odds.toFloat(), Modifier.padding(top = 10.dp))
     val sure = (Reach.SURE * 100).toInt()
     BasicText(
         if (reach.missing == Cents.Zero) "On its way: at least $sure of 100 futures get there."

@@ -48,6 +48,8 @@ data class Holding(
     val recurring: List<Recurring> = emptyList(),
     val scheduled: List<Scheduled> = emptyList(),
     val goals: List<Goal> = emptyList(),
+    /** What the person said a payee is for, by its [familiar] name. It wins over the guess of the app. */
+    val categories: Map<String, Category> = emptyMap(),
 ) {
     init {
         require(account.own) { "${account.name} does not belong to the customer" }
@@ -56,19 +58,27 @@ data class Holding(
     /** An average month, weighed: what comes in against what goes out. */
     val month: MonthlyBalance get() = MonthlyBalance(
         income = perMonth { it.amount > Cents.Zero },
-        bills = -perMonth { it.amount < Cents.Zero },
-        spending = spending.perMonth,
+        bills = -perMonth { it.amount < Cents.Zero && category(it.label) != Category.Savings },
+        spending = spending.perMonth - spending.asidePerMonth,
+        saved = spending.asidePerMonth - perMonth { it.amount < Cents.Zero && category(it.label) == Category.Savings },
     )
+
+    /** What payments to [name] are for: what the person said, or else what the name suggests. */
+    fun category(name: String): Category = categories[name.familiar()] ?: Category.of(name)
 
     /** What the chosen regular items come to in an average month. A yearly bill counts with a twelfth. */
     private fun perMonth(chosen: (Recurring) -> Boolean) = Cents(recurring.filter(chosen).sumOf { it.amount.value * 12 / it.every } / 12)
 }
 
-/** Income on one side of the scale, bills and daily spending on the other. All three are positive amounts. */
-data class MonthlyBalance(val income: Cents, val bills: Cents, val spending: Cents) {
+/**
+ * Income on one side of the scale, bills and daily spending on the other. All amounts are positive.
+ *
+ * What is put aside every month is [saved]. It is on neither side: it leaves the account, but nobody spent it.
+ */
+data class MonthlyBalance(val income: Cents, val bills: Cents, val spending: Cents, val saved: Cents = Cents.Zero) {
     /** Everything that goes out in an average month. */
     val out: Cents get() = bills + spending
-    /** What stays at the end of an average month. Negative when more goes out than comes in. */
+    /** What stays at the end of an average month, the part that is put aside included. Negative when more goes out than comes in. */
     val left: Cents get() = income - out
 
     /** How far the scale leans, from -1 (money only goes out) through 0 (even) to 1 (money only comes in). */
@@ -109,7 +119,11 @@ data class Bank(
      * go through, so every simulation starts from here; [holding] is only what was planned on the account itself.
      */
     fun expected(account: Account): Holding = holding(account).let { holding ->
-        holding.copy(recurring = holding.recurring + standing.mapNotNull { it.seenFrom(account) })
+        holding.copy(
+            recurring = holding.recurring + standing.mapNotNull { it.seenFrom(account) },
+            // Money that moves to another own account is put aside, whatever the transfer is called.
+            categories = holding.categories + standing.filter { it.from == account }.associate { it.label.familiar() to Category.Savings },
+        )
     }
 
     /** What [account] holds, added up from the ledger. */

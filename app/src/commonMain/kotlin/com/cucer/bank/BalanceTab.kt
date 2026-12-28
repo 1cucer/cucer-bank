@@ -64,6 +64,8 @@ fun MonthlyScale(state: BankState) {
     BasicText(
         when {
             month.income == Cents.Zero && month.out == Cents.Zero -> "Nothing on the scale yet. Add your income and your bills."
+            month.left > Cents.Zero && month.saved > Cents.Zero ->
+                "About ${month.left.format(false)} is not spent each month. You put ${month.saved.format(false)} of it aside."
             month.left > Cents.Zero -> "About ${month.left.format(false)} stays with you each month."
             month.left < Cents.Zero -> "About ${(-month.left).format(false)} more goes out than comes in each month."
             else -> "What comes in goes out again. Nothing stays."

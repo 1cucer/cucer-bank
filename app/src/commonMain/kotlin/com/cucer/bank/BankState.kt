@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.cucer.bank.engine.Account
 import com.cucer.bank.engine.Bank
+import com.cucer.bank.engine.Category
 import com.cucer.bank.engine.Cents
 import com.cucer.bank.engine.Check
 import com.cucer.bank.engine.Danger
@@ -31,6 +32,7 @@ import com.cucer.bank.engine.StatementLine
 import com.cucer.bank.engine.Walks
 import com.cucer.bank.engine.WhatIf
 import com.cucer.bank.engine.euros
+import com.cucer.bank.engine.familiar
 import com.cucer.bank.engine.instalments
 import com.cucer.bank.engine.toCsv
 import kotlinx.datetime.LocalDate
@@ -175,7 +177,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     }
 
     // What the statements taught. Both are worked out only while a screen shows them.
-    val habits: Habits? by derivedStateOf { Habits.learn(selected, bank.ledger, known = holding.recurring) }
+    val habits: Habits? by derivedStateOf { Habits.learn(selected, bank.ledger, known = holding.recurring, category = holding::category) }
     // How the app would have done in the past, week by week.
     val checks: List<Check> by derivedStateOf { Check.all(selected, bank.ledger) }
 
@@ -343,7 +345,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         val lines = reading?.fresh ?: return
         val next = bank.import(selected, lines, balanceNow)
         val unplanned = holding.recurring.isEmpty() && holding.spending.daily == Cents.Zero
-        val learned = if (unplanned) Habits.learn(selected, next.ledger, known = holding.recurring) else null
+        val learned = if (unplanned) Habits.learn(selected, next.ledger, known = holding.recurring, category = holding::category) else null
         change(if (learned == null) next else next.plan(selected, learned::applyTo))
         reading = null
     }
@@ -360,8 +362,18 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
      */
     fun comesEveryYear(item: Recurring) {
         val planned = holding.copy(recurring = holding.recurring + item)
-        val learned = if (holding.spending.rhythm == null) null else Habits.learn(selected, bank.ledger, known = planned.recurring)
+        val learned = if (holding.spending.rhythm == null) null else Habits.learn(selected, bank.ledger, known = planned.recurring, category = planned::category)
         change(bank.plan(selected) { learned?.applyTo(planned) ?: planned })
+    }
+
+    /**
+     * Files everything paid to [name] under [category], also in the future. If the plan already uses what was
+     * learned, its share of savings follows at once.
+     */
+    fun file(name: String, category: Category) {
+        val filed = holding.copy(categories = holding.categories + (name.familiar() to category))
+        val share = habits?.takeIf { holding.spending.rhythm != null }?.let { Habits.learn(selected, bank.ledger, known = holding.recurring, category = filed::category) }?.spending?.aside
+        change(bank.plan(selected) { if (share == null) filed else filed.copy(spending = filed.spending.copy(aside = share)) })
     }
 
     /** The history of the selected account as the text of a CSV file. */

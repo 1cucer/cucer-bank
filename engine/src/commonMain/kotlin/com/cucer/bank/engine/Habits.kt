@@ -13,8 +13,8 @@ import kotlinx.datetime.number
 import kotlinx.datetime.plus
 import kotlinx.datetime.DateTimeUnit
 
-/** Everything paid to one name. */
-data class Payee(val label: String, val total: Cents, val times: Int)
+/** Everything paid to one name, and what it was for. */
+data class Payee(val label: String, val total: Cents, val times: Int, val category: Category = Category.Other)
 
 /** A regular bill whose latest payment differs from the one before it. It is paid [every] so many months. */
 data class PriceChange(val label: String, val before: Cents, val now: Cents, val since: LocalDate, val every: Int = 1)
@@ -64,12 +64,12 @@ class Habits private constructor(
          * Learns from what was known on the day [until], or from everything. Null when nothing was imported.
          *
          * [known] is what the person already planned. A rarer bill among it, such as a yearly insurance, is then
-         * not counted again as part of the daily spending.
+         * not counted again as part of the daily spending. [category] tells what payments to a name are for.
          */
-        fun learn(account: Account, ledger: Ledger, until: LocalDate? = null, known: List<Recurring> = emptyList()): Habits? =
-            learn(account, ledger, until, known, Names())
+        fun learn(account: Account, ledger: Ledger, until: LocalDate? = null, known: List<Recurring> = emptyList(), category: (String) -> Category = Category::of): Habits? =
+            learn(account, ledger, until, known, Names(), category)
 
-        internal fun learn(account: Account, ledger: Ledger, until: LocalDate?, known: List<Recurring>, names: Names): Habits? {
+        internal fun learn(account: Account, ledger: Ledger, until: LocalDate?, known: List<Recurring>, names: Names, category: (String) -> Category): Habits? {
             val seen = ledger.entries.filter {
                 it.origin == Origin.Imported && it.changeOf(account) != Cents.Zero && (until == null || it.date <= until)
             }.sortedBy { it.date }
@@ -91,23 +91,22 @@ class Habits private constructor(
             val out = irregular.flatten().filter { entry ->
                 entry.from == account && rare.none { it.amount < Cents.Zero && it.label.familiar() == names.familiar(entry.to.name) }
             }
-            val spending = spending(out, from, to)
+            // Money put aside now and then still leaves the account, so it stays in the forecast, but its share is remembered.
+            val aside = out.filter { category(it.to.name) == Category.Savings }
+            val spending = spending(out, from, to)?.copy(aside = share(aside, out))
             return Habits(
                 from, to, regular, spending,
                 seen.filter { it.from == account }.groupBy { names.familiar(it.otherSide(account).name) }.values
-                    .map { Payee(it.last().label.withoutNumbers(), it.map(Entry::amount).sum(), it.size) }.sortedByDescending { it.total },
+                    .map { Payee(it.last().label.withoutNumbers(), it.map(Entry::amount).sum(), it.size, category(it.last().otherSide(account).name)) }.sortedByDescending { it.total },
                 repeated.filter { it.last().from == account }.mapNotNull { entries ->
                     val (before, now) = entries.takeLast(2)
                     if (before.amount == now.amount) null else PriceChange(now.label, before.amount, now.amount, now.date, rhythms.getValue(entries)!!)
                 },
                 if (spending == null) emptyList() else irregular.map { it.last() to it.size }
-                    .filter { (entry, times) -> times == 1 && entry in out && entry.amount.value >= LARGE * spending.daily.value }
+                    .filter { (entry, times) -> times == 1 && entry in out && entry !in aside && entry.amount.value >= LARGE * spending.daily.value }
                     .map { (entry, _) -> item(listOf(entry), -entry.amount, every = 12) }.sortedBy { it.amount }.take(ASKED_ABOUT),
             )
         }
-
-        /** "Market 0412" and "MARKET 0977" are two receipts of one shop, so neither numbers nor case tell names apart. */
-        private fun String.familiar(): String = withoutNumbers().lowercase()
 
         /**
          * Remembers the familiar form of names. A person meets the same few shops thousands of times, and a check of
@@ -117,8 +116,6 @@ class Habits private constructor(
             private val known = HashMap<String, String>()
             fun familiar(name: String): String = known.getOrPut(name) { name.familiar() }
         }
-
-        private fun String.withoutNumbers(): String = split(' ').filter { word -> word.none(Char::isDigit) }.joinToString(" ").ifBlank { this }
 
         /** Do both names mean the same payee, and does the money move the same way? */
         private fun Recurring.isLike(other: Recurring) =
@@ -177,6 +174,10 @@ class Habits private constructor(
 
         private const val DAYS_PER_YEAR = 365.0
 
+        /** How much of [all] the payments in [part] are, from 0 to 1. */
+        private fun share(part: List<Entry>, all: List<Entry>): Double =
+            if (part.isEmpty()) 0.0 else part.sumOf { it.amount.value }.toDouble() / all.sumOf { it.amount.value }
+
         /** See [Rhythm.swing]. [days] is what each day cost, in order. */
         private fun swing(days: List<Long>): Double {
             // Counted from the latest day backwards, so that an incomplete stretch is an old one.
@@ -227,7 +228,7 @@ class Check(val start: LocalDate, val bands: List<Band>, val actual: List<Cents>
             val imported = Ledger(seen)
             val names = Habits.Companion.Names()
             return starts.mapNotNull { start ->
-                val habits = Habits.learn(account, imported, until = start, known = emptyList(), names) ?: return@mapNotNull null
+                val habits = Habits.learn(account, imported, until = start, known = emptyList(), names, noCategories) ?: return@mapNotNull null
                 val spending = habits.spending ?: return@mapNotNull null
                 val walks = Walks.simulate(start, habits.regular, spending, luck)
                 val balance = ledger.balance(account, on = start)
@@ -240,6 +241,9 @@ class Check(val start: LocalDate, val bands: List<Band>, val actual: List<Cents>
                 )
             }
         }
+
+        /** A forecast does not depend on what money was for, so grading it does not ask. */
+        private val noCategories = { _: String -> Category.Other }
 
         private fun luck() = Luck.draw(days = DAYS, count = 400)
         private fun LocalDate.minus(days: Int) = plus(-days, DateTimeUnit.DAY)

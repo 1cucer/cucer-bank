@@ -26,9 +26,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.cucer.bank.engine.Category
 import com.cucer.bank.engine.Cents
 import com.cucer.bank.engine.Check
 import com.cucer.bank.engine.Habits
+import com.cucer.bank.engine.sum
 
 /** How many names "Where it goes" lists. */
 private const val PAYEES_SHOWN = 8
@@ -151,14 +153,44 @@ fun Honesty(state: BankState) {
         Marks(checks)
         Small("One mark for each week, the oldest first. A full mark is a forecast that held. Irregular income is not forecast, so a gift or a refund can break one.", Modifier.padding(top = 8.dp))
     }
-    if (habits != null && habits.payees.isNotEmpty()) {
-        Title("Where it goes", Modifier.padding(top = 32.dp))
-        val all = habits.payees.fold(Cents.Zero) { sum, payee -> sum + payee.total }
-        for (payee in habits.payees.take(PAYEES_SHOWN)) {
-            val share = (payee.total.value * 100.0 / all.value).toInt()
-            Line(payee.label, "${payee.times} ${if (payee.times == 1) "payment" else "payments"}, ${if (share == 0) "under 1" else "$share"}% of what went out", payee.total.format())
+    if (habits != null && habits.payees.isNotEmpty()) WhereItGoes(state, habits)
+}
+
+/**
+ * Spending by category, and the payees behind it. Savings stand on their own line and count towards no share,
+ * because they were not spent. A press on a payee files it elsewhere when the app guessed wrong.
+ */
+@Composable
+private fun WhereItGoes(state: BankState, habits: Habits) {
+    val type = LocalType.current
+    val totals = habits.payees.groupBy { it.category }.mapValues { (_, payees) -> payees.map { it.total }.sum() }
+    val spent = (totals - Category.Savings).values.sum()
+    Title("Where it goes", Modifier.padding(top = 32.dp))
+    for ((category, total) in (totals - Category.Savings).entries.sortedByDescending { it.value }) {
+        val share = total.value.toFloat() / spent.value
+        Setting(category.title()) { BasicText(total.format(false), style = type.body()) }
+        Bar(share, Modifier.padding(top = 6.dp))
+    }
+    totals[Category.Savings]?.let {
+        Line("Put aside", "It left this account but was not spent, so it is not counted above.", it.format(false))
+    }
+    var all by remember { mutableStateOf(false) }
+    var filing by remember { mutableStateOf<String?>(null) }
+    Title("Who it goes to", Modifier.padding(top = 32.dp))
+    Small("The app guesses the category from the name. Correct it here if it is wrong.", Modifier.padding(top = 6.dp))
+    for (payee in if (all) habits.payees else habits.payees.take(PAYEES_SHOWN)) key(payee.label) {
+        Line(payee.label, "${payee.times} ${if (payee.times == 1) "payment" else "payments"}, ${payee.category.title()}", payee.total.format()) {
+            if (filing != payee.label) Pill("Change category", { filing = payee.label })
+            else Choices(Category.entries, payee.category, { it.title() }, { state.file(payee.label, it); filing = null })
         }
     }
+    if (habits.payees.size > PAYEES_SHOWN) Buttons { Pill(if (all) "Show fewer" else "Show all ${habits.payees.size}", { all = !all }) }
+}
+
+/** The category as it is called on the screen. */
+fun Category.title(): String = when (this) {
+    Category.GoingOut -> "Going out"
+    else -> name
 }
 
 /** One forecast as a band that widens with time, and the balance that really followed as a line through it. */

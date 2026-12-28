@@ -183,8 +183,16 @@ class Outlook(private val walks: Walks, balance: Cents, scheduled: List<Schedule
     fun firstGoodDay(amount: Cents): Int? = (0..lastDay).firstOrNull { risk(amount, it) <= ACCEPTED_RISK }
 
     companion object {
-        /** The risk the app calls fine: 5 of 100 futures below zero. A choice made for the whole app, not a law of nature. */
-        const val ACCEPTED_RISK = 0.05
+        /**
+         * What the app promises about a payment it calls fine: at least 95 times in 100 the balance really stays above
+         * zero. The tests hold it to that with invented people whose lives it does not know.
+         */
+        const val PROMISE = 0.95
+        /**
+         * The risk the app calls fine: 3 of 100 simulated futures below zero. That is stricter than the [PROMISE],
+         * because real lives are rougher than simulated ones. Allowing 5 broke the promise for some people.
+         */
+        const val ACCEPTED_RISK = 0.03
         /** A month and a few days, so that every monthly bill falls into it at least once. */
         const val PAY_CYCLE = 35
     }

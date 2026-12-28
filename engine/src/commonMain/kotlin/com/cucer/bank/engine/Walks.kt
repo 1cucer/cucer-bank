@@ -21,15 +21,19 @@ import kotlinx.serialization.Serializable
  * invented pattern, and [surprises] adds the rare large cost, such as a repair. Once a bank statement was
  * read, [rhythm] holds the days this person really had. Large costs are already among those days, so of the
  * invented surprises only as many remain as belong to the part of a year that no statement has shown yet.
+ *
+ * [aside] is the share of it, from 0 to 1, that is not really spent but put into savings now and then. The money
+ * leaves the account all the same, so the simulation treats it like the rest.
  */
 @Serializable
-data class Spending(val daily: Cents = Cents.Zero, val surprises: Boolean = false, val rhythm: Rhythm? = null) {
+data class Spending(val daily: Cents = Cents.Zero, val surprises: Boolean = false, val rhythm: Rhythm? = null, val aside: Double = 0.0) {
     init {
+        require(aside in 0.0..1.0) { "A share lies between 0 and 1, got $aside" }
         require(daily >= Cents.Zero) { "Spending cannot be negative, got $daily" }
     }
 
     /** The part of the invented surprises that the simulation uses, from 0 to 1. */
-    internal val surpriseShare: Double get() = rhythm?.unseen ?: if (surprises) 1.0 else 0.0
+    internal val surpriseShare: Double get() = rhythm?.unseen?.coerceAtLeast(Rhythm.LEAST_UNSEEN) ?: if (surprises) 1.0 else 0.0
 
     /** What the simulation takes out in an average month, surprises included. */
     val perMonth: Cents get() {
@@ -37,6 +41,9 @@ data class Spending(val daily: Cents = Cents.Zero, val surprises: Boolean = fals
         val surprise = surpriseShare * Luck.SURPRISE_CHANCE * (Luck.SURPRISE_COST.first + Luck.SURPRISE_COST.last) / 2
         return Cents(((everyday + surprise) * DAYS_PER_MONTH).roundToLong())
     }
+
+    /** The part of the daily spending of an average month that goes into savings. */
+    val asidePerMonth: Cents get() = Cents((daily.value * DAYS_PER_MONTH * aside).roundToLong())
 
     companion object {
         /** A weekday costs a little less than the usual day, and a weekend day a good deal more. */
@@ -92,8 +99,12 @@ data class Rhythm(val weekdays: List<Long>, val weekends: List<Long>, val swing:
     }
 
     companion object {
+        // Both limits were chosen with the invented people of the tests, and judged on other ones. They are applied
+        // when the days are simulated, so figures that were saved with lower values are forecast carefully too.
         /** Even a person whose months have all been alike so far will have a different one. */
-        const val LEAST_SWING = 0.15
+        const val LEAST_SWING = 0.22
+        /** One full year does not show everything either. This much room for costs never met before always stays. */
+        const val LEAST_UNSEEN = 0.4
     }
 }
 
@@ -207,7 +218,7 @@ class Walks private constructor(val today: LocalDate, val days: Int, val count: 
             val weekendPaces = rhythm?.paces(weekend = true) ?: DoubleArray(0)
             // The invented spread stays the least there is: even a well-known person may live a little differently.
             val spread = rhythm?.let { maxOf(Luck.LEVEL_SPREAD, it.doubt) } ?: 0.0
-            val swing = rhythm?.swing ?: 0.0
+            val swing = rhythm?.swing?.coerceAtLeast(Rhythm.LEAST_SWING) ?: 0.0
             // Surprises are thinned by the last digits of their cost, which have nothing to do with day or future.
             val surprising = (spending.surpriseShare * 1000).roundToInt()
             for (future in 0 until luck.count) {

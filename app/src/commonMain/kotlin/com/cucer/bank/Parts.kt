@@ -3,6 +3,7 @@
  */
 package com.cucer.bank
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,8 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -67,4 +70,13 @@ fun Line(label: String, note: String, amount: String, actions: (@Composable () -
         }
         if (actions != null) Buttons(actions)
     }
+}
+
+/** A [share] from 0 to 1 as a bar. The figure always stands next to it, so a screen reader can pass it by. */
+@Composable
+fun Bar(share: Float, modifier: Modifier = Modifier) = Canvas(modifier.fillMaxWidth().height(10.dp)) {
+    val thick = size.height
+    val first = Offset(thick / 2, center.y)
+    drawLine(Palette.Track, first, Offset(size.width - thick / 2, center.y), thick, StrokeCap.Round)
+    if (share > 0) drawLine(Palette.Cream, first, Offset(thick / 2 + (size.width - thick) * share, center.y), thick, StrokeCap.Round)
 }
