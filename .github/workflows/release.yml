@@ -39,6 +39,12 @@ jobs:
           mkdir files
           cp androidApp/build/outputs/apk/release/androidApp-release.apk files/Cucer-Bank-Android.apk
           cp LICENSE launch/build/site/
+          # Links that work only on the computer of the makers would lead a visitor nowhere.
+          find launch/build/site -name family.json | while read -r family; do
+            jq '.products |= map(if .web.reach == "local" then .web = null else . end)' "$family" > family.tmp
+            mv family.tmp "$family"
+          done
+          ! grep -rq "127.0.0.1:3000" launch/build/site --include=family.json
           (cd launch/build/site && zip -qr "$GITHUB_WORKSPACE/files/Cucer-Bank-Website.zip" .)
       - uses: actions/upload-artifact@v7
         with: { name: android-and-web, path: files }
