@@ -71,7 +71,7 @@ class BankStateTest {
         state.open("Holiday", 10.euros)
         repeat(4) { state.undo() }
         assertEquals(before, state.bank)
-        assertEquals(Demo.Everyday, state.selected)
+        assertEquals(Demo.Principal, state.selected)
         assertFalse(state.canUndo)
     }
 
@@ -109,8 +109,8 @@ class BankStateTest {
         assertEquals(Cents.Zero, state.amount)
         state.putRecurring(null, Recurring(1, "Savings plan", 200.euros))
         assertEquals(6000.euros + (200 * 5).euros, state.outlook.balance(0, 150))
-        state.select(Demo.Everyday)
-        assertEquals(Cents(26437), state.free, "a change on Reserve must not touch Everyday")
+        state.select(Demo.Principal)
+        assertEquals(Cents(26437), state.free, "a change on Reserve must not touch Principal")
     }
 
     /** A what-if changes only what is shown. The plan and the file stay as they are. */
@@ -250,12 +250,12 @@ class BankStateTest {
 
     /** The proposed monthly transfer really reaches the goal, also when the months have passed. */
     @Test fun savingWhatAGoalNeedsMakesItSure() {
-        state.select(Demo.Travel)
+        state.select(Demo.GrandTour)
         val goal = Goal("Bike", 2000.euros, LocalDate(2027, 6, 26))
         state.addGoal(goal)
         val reach = assertNotNull(state.reach(goal))
         assertEquals(0.0, reach.odds)
-        state.saveFor(goal, Demo.Everyday, reach.perMonth)
+        state.saveFor(goal, Demo.Principal, reach.perMonth)
         assertEquals(16, state.bank.standing.single().dayOfMonth, "the day after the salary")
         assertEquals(1.0, state.reach(goal)?.odds)
         val later = reopened(LocalDate(2027, 6, 26))
@@ -307,7 +307,7 @@ class BankStateTest {
             vault.write(Vault.BANK, damaged)
             val fresh = reopened()
             assertNotNull(fresh.notice)
-            assertEquals(Demo.Everyday, fresh.selected)
+            assertEquals(Demo.Principal, fresh.selected)
             assertEquals(damaged, vault.read(Vault.UNREADABLE))
         }
     }

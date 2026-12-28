@@ -32,10 +32,10 @@ class SealedTest {
     @Test fun olderFiguresAreKeptAndSealed() {
         val storage = mutableMapOf<String, String>()
         BankState(today, Vault.InMemory(storage)).apply { showOwn(); setBalance(777.euros) }
-        assertTrue("Everyday" in storage.getValue("bank"))
+        assertTrue("Principal" in storage.getValue("bank"))
         val later = BankState(today, SealedVault(Vault.InMemory(storage), Mirror()))
         assertEquals(777.euros, later.balance)
-        assertFalse("Everyday" in storage.getValue("bank"))
+        assertFalse("Principal" in storage.getValue("bank"))
         assertEquals(777.euros, BankState(today, SealedVault(Vault.InMemory(storage), Mirror())).balance)
     }
 

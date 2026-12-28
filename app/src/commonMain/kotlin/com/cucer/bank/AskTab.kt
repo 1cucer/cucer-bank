@@ -103,10 +103,10 @@ fun mailTo(address: String, request: Request): String {
 @Composable
 fun RequestList(talk: Talk, files: Files?, address: String = MAKERS_ADDRESS) {
     val links = LocalUriHandler.current
-    Title(say("For the makers"))
+    Title(say("Correspondence"))
     Small(
-        if (address.isEmpty()) say("Tell the help desk what you miss, what went wrong or what you want from us. This demo has no inbox yet: a request stays on this device until you save it as a file and send it yourself.")
-        else say("Tell the help desk what you miss, what went wrong or what you want from us. A request stays on this device until you send it from your own mail program."),
+        if (address.isEmpty()) say("Tell the Secretariat what you miss, what went wrong or what you want from us. This demo has no inbox yet: a request stays on this device until you save it as a file and send it yourself.")
+        else say("Tell the Secretariat what you miss, what went wrong or what you want from us. A request stays on this device until you send it from your own mail program."),
         Modifier.padding(top = 10.dp),
     )
     talk.draft?.let { draft ->

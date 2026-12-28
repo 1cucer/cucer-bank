@@ -32,6 +32,13 @@ import androidx.compose.ui.unit.sp
 fun Title(text: String, modifier: Modifier = Modifier) =
     BasicText(text, modifier.semantics { heading() }, LocalType.current.heading(30.sp))
 
+/** A section under its formal [name], with one [plain] sentence below that says what it is in everyday words. */
+@Composable
+fun Heading(name: String, plain: String, modifier: Modifier = Modifier) {
+    Title(name, modifier)
+    Small(plain, Modifier.padding(top = 6.dp))
+}
+
 /** A quieter line, for explanations and notes. */
 @Composable
 fun Small(text: String, modifier: Modifier = Modifier) = BasicText(text, modifier, LocalType.current.body(14.sp, Palette.Muted))

@@ -51,7 +51,7 @@ fun MonthlyScale(state: BankState) {
     val type = LocalType.current
     val month = state.expected.month
     val spending = state.holding.spending
-    Title(say("An average month"))
+    Heading(say("Cash Flow"), say("An average month."))
     Scales(month)
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
         for ((label, amount) in listOf(say("Comes in") to month.income, say("Goes out") to month.out)) {
@@ -141,7 +141,7 @@ fun MonthlyItems(state: BankState) {
     // Another account means another list, so an item half edited must not travel along.
     key(state.selected, state.showsOwn) {
         var editing by remember { mutableStateOf<Recurring?>(null) }
-        Title(say("Regular items"))
+        Heading(say("Standing Commitments"), say("Income and bills that come back."))
         for (item in state.holding.recurring.sortedBy { it.dayOfMonth }) {
             Line(item.label, item.spoken(state.today), (if (item.amount > Cents.Zero) "+" else "") + item.amount.format()) {
                 Pill(say("Change"), { editing = item })

@@ -13,11 +13,11 @@ import kotlinx.datetime.minus
 /** An invented customer. Nobody here is real, and neither is the money. */
 object Demo {
     /** The account for salary, bills and daily spending. */
-    val Everyday = Account("Everyday", own = true)
+    val Principal = Account("Principal", own = true)
     /** Money put aside. Nothing regular happens on it. */
     val Reserve = Account("Reserve", own = true)
-    /** A second small account, so that transfers have somewhere to go. */
-    val Travel = Account("Travel", own = true)
+    /** Money for travelling: a second small account, so that transfers have somewhere to go. */
+    val GrandTour = Account("Grand Tour", own = true)
 
     /** A purchase that can be tried with one press. */
     data class Idea(val label: String, val amount: Cents)
@@ -77,23 +77,23 @@ object Demo {
     fun bank(today: LocalDate): Bank {
         fun ago(days: Int) = today.minus(days, DateTimeUnit.DAY)
         val spent = listOf(
-            Entry(ago(5), "Pharmacy", Everyday, Account("Pharmacy"), Cents(1890)),
-            Entry(ago(3), "Dinner", Everyday, Account("Osteria"), Cents(5250)),
-            Entry(ago(2), "Metro pass", Everyday, Account("City transport"), Cents(3900)),
-            Entry(ago(1), "Groceries", Everyday, Account("Market"), Cents(6480)),
+            Entry(ago(5), "Pharmacy", Principal, Account("Pharmacy"), Cents(1890)),
+            Entry(ago(3), "Dinner", Principal, Account("Osteria"), Cents(5250)),
+            Entry(ago(2), "Metro pass", Principal, Account("City transport"), Cents(3900)),
+            Entry(ago(1), "Groceries", Principal, Account("Market"), Cents(6480)),
         )
         // The story should hold on any date the demo is opened, so the balance is chosen to leave about
         // €264 free to spend: some room, but not enough for the lens.
         val rich = 100_000.euros
         val balance = rich - Outlook(Walks.simulate(today, recurring, spending), rich).freeToSpend() + Cents(26437)
         val opening = listOf(
-            Entry(ago(30), "Opening balance", Bank.World, Travel, 1240.euros),
+            Entry(ago(30), "Opening balance", Bank.World, GrandTour, 1240.euros),
             Entry(ago(30), "Opening balance", Bank.World, Reserve, 6000.euros),
-            Entry(ago(30), "Opening balance", Bank.World, Everyday, balance + spent.map { it.amount }.sum()),
+            Entry(ago(30), "Opening balance", Bank.World, Principal, balance + spent.map { it.amount }.sum()),
         )
         return Bank(
             today,
-            listOf(Holding(Everyday, spending, recurring), Holding(Reserve), Holding(Travel)),
+            listOf(Holding(Principal, spending, recurring), Holding(Reserve), Holding(GrandTour)),
             Ledger(opening + spent),
         )
     }

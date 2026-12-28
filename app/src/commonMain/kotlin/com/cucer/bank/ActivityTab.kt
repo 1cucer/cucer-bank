@@ -37,7 +37,7 @@ fun ComingUp(state: BankState) {
     val rare = state.expected.recurring.filter { it.every > 1 }.map { Item(it.next(state.today), it.label, it.amount, rhythm(it.every).replaceFirstChar(Char::lowercase)) }
         .filter { it.date > outlook.date(COMING_UP_DAYS) }
     val once = state.holding.scheduled.map { Item(it.date, it.label, -it.amount, say("scheduled by you"), it) }
-    Title(say("Coming up"))
+    Heading(say("Payment Calendar"), say("What is coming up."))
     if (monthly.isEmpty() && rare.isEmpty() && once.isEmpty()) Small(say("Nothing is planned on {0}.", state.selected.name), Modifier.padding(top = 10.dp))
     for (item in (monthly + rare + once).sortedBy { it.date }) {
         Line(
@@ -60,7 +60,7 @@ fun History(state: BankState, files: Files? = null) {
     val account = state.selected
     // Entries from missed days can be booked after newer ones, so the dates decide and not the order of arrival.
     val entries = ledger.entries.filter { it.from == account || it.to == account }.reversed().sortedByDescending { it.date }
-    Title(say("Ledger"))
+    Heading(say("Entries"), say("Everything that has happened on this account."))
     if (entries.isEmpty()) Small(say("Nothing has happened on {0} yet.", account.name), Modifier.padding(top = 10.dp))
     for (entry in if (all) entries else entries.take(RECENT)) {
         val date = if (entry.date == state.today) say("Today") else entry.date.spoken()

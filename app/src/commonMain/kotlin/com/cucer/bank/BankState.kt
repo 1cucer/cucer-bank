@@ -63,7 +63,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         private set
 
     /** Where this run begins: with what was saved last time, or with a new demo on the first start. */
-    private val start = load() ?: Saved(demo = Demo.bank(clock), selected = Demo.Everyday.name)
+    private val start = load() ?: Saved(demo = Demo.bank(clock), selected = Demo.Principal.name)
     // Two separate banks. Only one is shown at a time, and nothing the person does in one can reach the other.
     private var demo by mutableStateOf(start.demo)
     private var own by mutableStateOf(start.own)
@@ -164,7 +164,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         else Outlook(walks, likely, holding.scheduled + trial.drop(1).map { Scheduled(outlookThen.date(it.day), "Part", it.amount) })
     }
     /**
-     * "Free to spend": the largest payment today that keeps the risk within the accepted limit. It follows the
+     * "Free capital": the largest payment today that keeps the risk within the accepted limit. It follows the
      * what-if and ignores the payment being tried.
      */
     val free by derivedStateOf { outlookThen.freeToSpend() }
@@ -429,7 +429,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
 
     /** Shows the person's own figures. The first time, that is one empty account. */
     fun showOwn() {
-        if (own == null) own = Bank(today, listOf(Holding(Account("Everyday", own = true))))
+        if (own == null) own = Bank(today, listOf(Holding(Account(FIRST_ACCOUNT, own = true))))
         show(own = true)
     }
 
@@ -442,7 +442,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
      */
     fun startOver() {
         val now = today
-        if (showsOwn) own = Bank(now, listOf(Holding(Account("Everyday", own = true)))) else demo = Demo.bank(now)
+        if (showsOwn) own = Bank(now, listOf(Holding(Account(FIRST_ACCOUNT, own = true)))) else demo = Demo.bank(now)
         beginnings++
         show(showsOwn)
         if (showsOwn && !isLocked) try {
@@ -554,6 +554,8 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     data class Reading(val statement: Statement, val fresh: List<StatementLine>, val suggested: Cents)
 
     companion object {
+        /** The name of the first account in a person's own bank. */
+        private const val FIRST_ACCOUNT = "Principal"
         /** In how many monthly parts a payment can be split. */
         val PARTS = 1..4
         /**

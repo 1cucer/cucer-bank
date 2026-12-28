@@ -41,7 +41,7 @@ class RealModelTest {
             pays("Vreau să plătesc 2.500 de euro pe o vacanță în mai", 2500, null),
             pays("What happens if I spend 60 today", 60, LocalDate(2026, 12, 28)),
             money("Sunt în pericol să rămân fără bani?"), money("Cât plătesc chirie?"), money("What did I spend on food last week?"),
-            help("Ce înseamnă Free to spend?"), help("Is this a real bank?"), help("Cum îmi pun propriile cifre?"), help("Can I trust the forecast?"),
+            help("Ce înseamnă Free capital?"), help("Is this a real bank?"), help("Cum îmi pun propriile cifre?"), help("Can I trust the forecast?"),
             request("Nu-mi place culoarea roșie, puneți și albastru"), request("I'd like to talk to someone from your team"),
         )
         val romanian = Regex("[ăâîșț]| este | din | nu ", RegexOption.IGNORE_CASE)

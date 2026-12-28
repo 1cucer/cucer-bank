@@ -117,7 +117,7 @@ class Lock(private val device: Device) {
 fun LockSetting(lock: Lock) {
     val label = lock.label ?: return
     val scope = rememberCoroutineScope()
-    Title(say("Privacy"), Modifier.padding(top = 36.dp))
+    Heading(say("Discretion"), say("Hide your figures behind a lock."), Modifier.padding(top = 36.dp))
     Setting(say("Open the app with {0}", say(label))) {
         Chip(if (lock.isOn) say("On") else say("Off"), { scope.launch { lock.turn(!lock.isOn) } })
     }

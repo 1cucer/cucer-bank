@@ -15,8 +15,8 @@ If you would rather not use your own figures, take one of the invented statement
 1. Open the app and look at it for ten seconds. Then say what you think it is for.
 2. Find out whether you could pay €300 today.
 3. Press "Use my own figures" and fill in the five fields. Rough figures will do.
-4. Under More, open Habits and read in a CSV file: your own, or one from `samples`. Check what the app thinks comes back every month.
-5. Try a payment on Simulate and drag the sun to another day.
+4. In The House, open the Audit Office and read in a CSV file: your own, or one from `samples`. Check what the app thinks comes back every month.
+5. Try a payment in the Risk Office and drag the sun to another day.
 6. A week later, open the app again and tell it your balance. Was the forecast close?
 
 ## What to tell us

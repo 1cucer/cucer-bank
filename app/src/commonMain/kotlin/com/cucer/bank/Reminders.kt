@@ -95,7 +95,7 @@ class Nudges(private val device: Device) {
 fun NudgeSetting(nudges: Nudges, state: BankState) {
     if (!nudges.isOffered) return
     val scope = rememberCoroutineScope()
-    Title(say("Notifications"), Modifier.padding(top = 36.dp))
+    Title(say("Notices"), Modifier.padding(top = 36.dp))
     Setting(say("Remind me")) { Chip(if (nudges.isOn) say("On") else say("Off"), { scope.launch { nudges.turn(!nudges.isOn, state) } }) }
     Small(
         if (nudges.wasRefused) say("This device does not allow it yet. Turn notifications on for Cucer Bank in the settings of the device.")

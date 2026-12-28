@@ -83,7 +83,7 @@ fun BankState.facts(): List<Pair<About, String>> = buildList {
     fact(About.Account, "Selected account: {0}, balance {1}.", quoted(selected.name), balance.format())
     if (likely != balance) fact(About.Account, "After the usual spending since then, about {0} should be left.", likely.format(false))
     for (other in bank.accounts - selected) fact(About.Account, "Other account: {0}, balance {1}.", quoted(other.name), bank.balance(other).format())
-    fact(About.Free, "Free to spend: {0}. It is the largest payment today that leaves at most 3 of 100 simulated futures below zero.", outlook.freeToSpend().format(false))
+    fact(About.Free, "Free capital: {0}. It is the largest payment today that leaves at most 3 of 100 simulated futures below zero.", outlook.freeToSpend().format(false))
     fact(About.Risk, "Without any new payment, {0} of 100 futures fall below zero before {1}.", outOf100(outlook.risk()), outlook.date(outlook.days).inFull())
     nextIncome?.let { fact(About.NextIncome, "Next income: {0}.", outlook.date(it).inFull()) } ?: fact(About.NextIncome, "No income is planned.")
     fact(About.Daily, "Usual daily spending: {0}.", holding.spending.daily.format(false))
@@ -103,7 +103,7 @@ fun BankState.facts(): List<Pair<About, String>> = buildList {
 
 /** What the money robot is told before every question. */
 fun BankState.moneyRules(): String = """
-    You are the money robot inside the app Cucer Bank. You explain the figures below to the person who owns them.
+    You are the Analyst, the money robot inside the app Cucer Bank. You explain the figures below to the person who owns them.
     Rules:
     - Answer in the language of the last question, in at most three short, plain sentences. No lists, no headings.
     - Use only the facts below and the results of try_payment. Copy numbers exactly. Never add, subtract, divide or estimate. If a number is not there, say that you do not know it.

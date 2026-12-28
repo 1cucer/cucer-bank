@@ -33,7 +33,7 @@ import com.cucer.bank.engine.Check
 import com.cucer.bank.engine.Habits
 import com.cucer.bank.engine.sum
 
-/** How many names "Where it goes" lists. */
+/** How many names "Allocation" lists. */
 private const val PAYEES_SHOWN = 8
 
 /** With this many days, every yearly bill was seen at least once. */
@@ -47,7 +47,7 @@ private const val FULL_YEAR = 365
 fun Statements(state: BankState, files: Files?) {
     val type = LocalType.current
     val reading = state.reading
-    Title(say("Your bank statement"))
+    Title(say("Statement Review"))
     if (reading == null) {
         Small(
             say("Download a CSV file from your bank and open it here for {0}. The app reads it on this device and sends it nowhere. Eight weeks or more teach it how you really spend.", state.selected.name),
@@ -61,7 +61,7 @@ fun Statements(state: BankState, files: Files?) {
     } else key(reading) { Review(state, reading) }
 
     val habits = state.habits ?: return
-    Title(say("What it teaches"), Modifier.padding(top = 32.dp))
+    Title(say("Findings"), Modifier.padding(top = 32.dp))
     Small(say("{0} to {1}, {2} days.", habits.from.inFull(), habits.to.inFull(), habits.days), Modifier.padding(top = 6.dp))
     for (item in habits.regular) Line(item.label, if (item.every == 1) say("Every month around the {0}", ordinal(item.dayOfMonth)) else item.spoken(state.today), (if (item.amount > Cents.Zero) "+" else "") + item.amount.format())
     val spending = habits.spending
@@ -91,7 +91,7 @@ private fun YearlyBills(state: BankState, habits: Habits) {
         Small(say("What comes back is planned for its day. What does not stays part of your daily spending."), Modifier.padding(top = 10.dp))
     }
     if (habits.days < FULL_YEAR) Small(
-        say("Your statements cover {0} days. Bills that come once a year may be missing, so the forecast leaves some room for them. If you know one, add it under Month.", habits.days),
+        say("Your statements cover {0} days. Bills that come once a year may be missing, so the forecast leaves some room for them. If you know one, add it in the Treasury.", habits.days),
         Modifier.padding(top = 14.dp),
     )
 }
@@ -128,7 +128,7 @@ fun Honesty(state: BankState) {
     val type = LocalType.current
     val checks = state.checks
     val habits = state.habits
-    Title(say("Forecast against reality"))
+    Title(say("Forecast Audit"))
     if (checks.isEmpty()) {
         Small(
             say("With about three months of statements the app can grade itself: it goes back in time, makes its forecast with what was known then, and compares it with what really happened."),
@@ -162,7 +162,7 @@ private fun WhereItGoes(state: BankState, habits: Habits) {
     val type = LocalType.current
     val totals = habits.payees.groupBy { it.category }.mapValues { (_, payees) -> payees.map { it.total }.sum() }
     val spent = (totals - Category.Savings).values.sum()
-    Title(say("Where it goes"), Modifier.padding(top = 32.dp))
+    Heading(say("Allocation"), say("Where your money goes."), Modifier.padding(top = 32.dp))
     for ((category, total) in (totals - Category.Savings).entries.sortedByDescending { it.value }) {
         val share = total.value.toFloat() / spent.value
         Setting(category.title()) { BasicText(total.format(false), style = type.body()) }
@@ -173,8 +173,8 @@ private fun WhereItGoes(state: BankState, habits: Habits) {
     }
     var all by remember { mutableStateOf(false) }
     var filing by remember { mutableStateOf<String?>(null) }
-    Title(say("Who it goes to"), Modifier.padding(top = 32.dp))
-    Small(say("The app guesses the category from the name. Correct it here if it is wrong."), Modifier.padding(top = 6.dp))
+    Title(say("Counterparties"), Modifier.padding(top = 32.dp))
+    Small(say("Who your money goes to. The app guesses the category from the name. Correct it here if it is wrong."), Modifier.padding(top = 6.dp))
     for (payee in if (all) habits.payees else habits.payees.take(PAYEES_SHOWN)) key(payee.label) {
         Line(payee.label, (if (payee.times == 1) say("1 payment") else say("{0} payments", payee.times)) + ", " + payee.category.title(), payee.total.format()) {
             if (filing != payee.label) Pill(say("Change category"), { filing = payee.label })

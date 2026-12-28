@@ -26,8 +26,8 @@ private lateinit var outlook: Outlook
 
 private fun simulate(today: LocalDate): Outlook {
     val bank = Demo.bank(today)
-    val plan = bank.expected(Demo.Everyday)
-    return Outlook(Walks.simulate(today, plan.recurring, plan.spending), bank.likelyBalance(Demo.Everyday), plan.scheduled)
+    val plan = bank.expected(Demo.Principal)
+    return Outlook(Walks.simulate(today, plan.recurring, plan.spending), bank.likelyBalance(Demo.Principal), plan.scheduled)
 }
 
 /** Tells the page that the engine is ready. */
@@ -86,6 +86,6 @@ fun sinking(euros: Int, day: Int, into: Float32Array): Int {
 @JsExport
 fun goodDay(euros: Int): Int = outlook.firstGoodDay(Cents(euros * 100L)) ?: -1
 
-/** What the app calls "Free to spend", in whole euros. */
+/** What the app calls "Free capital", in whole euros. */
 @JsExport
 fun free(): Int = (outlook.freeToSpend().value / 100).toInt()

@@ -17,8 +17,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** The two robots. Each knows only its own subject. A question goes to the one it belongs to, whichever was chosen. */
-enum class Robot(val title: String) { Money("My money"), Help("Help desk") }
+/** The two robots of the Concierge. The Analyst explains the figures, the Secretariat answers for the app. Each knows only its own subject. A question goes to the one it belongs to, whichever was chosen. */
+enum class Robot(val title: String) { Money("Analyst"), Help("Secretariat") }
 
 /** A question and what came back. [answer] is null while the robot is still at it. */
 data class Exchange(
@@ -161,7 +161,7 @@ class Talk(private val scope: CoroutineScope, private val state: BankState, priv
         val robot = robot
         val tools = listOf(if (robot == Robot.Money) TRY_PAYMENT else WRITE_REQUEST)
         val said = mutableListOf<Said>(Said.Rules(if (robot == Robot.Money) state.moneyRules() else helpRules()))
-        // Only what was said to this robot. The help desk must not get to see figures.
+        // Only what was said to this robot. The Secretariat must not get to see figures.
         for (old in before.filter { it.robot == robot && it.answer != null }.takeLast(MEMORY)) {
             said += Said.Person(old.question)
             old.tried?.let { said += Said.Result(TRY_PAYMENT.name, it.forModel) }
@@ -204,7 +204,7 @@ class Talk(private val scope: CoroutineScope, private val state: BankState, priv
         return tried?.let { Exchange(question, robot, it.sentence, it, prepared = true) } ?: prepared(question, robot)
     }
 
-    /** An answer without a model. The help desk offers to write down whatever it does not know. */
+    /** An answer without a model. The Secretariat offers to write down whatever it does not know. */
     private fun prepared(question: String, robot: Robot = this.robot): Exchange {
         if (robot == Robot.Money) {
             val (text, tried) = state.plainAnswer(question)
@@ -244,6 +244,6 @@ class Talk(private val scope: CoroutineScope, private val state: BankState, priv
         private const val MEMORY = 4
         /** How often a model may use a tool before it has to answer. */
         private const val ROUNDS = 4
-        private const val WRITTEN = "I wrote it down under “For the makers”. Nothing is sent. Read it and decide whether to keep it."
+        private const val WRITTEN = "I wrote it down under “Correspondence”. Nothing is sent. Read it and decide whether to keep it."
     }
 }

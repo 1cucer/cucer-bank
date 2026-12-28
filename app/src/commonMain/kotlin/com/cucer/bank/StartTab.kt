@@ -111,14 +111,6 @@ private fun BalanceCheck(state: BankState) = key(state.selected, state.balance) 
 fun More(vault: Vault, open: (Tab) -> Unit) {
     Title(say("Language"))
     Choices(Language.entries, Speech.language, { it.title }, { Speech.choose(it, vault) })
-    Title(say("More"), Modifier.padding(top = 36.dp))
-    for ((tab, about) in SECTIONS) Line(say(tab.name), say(about), "") { Pill(say("Open {0}", say(tab.name)), { open(tab) }) }
+    Title(say("The other offices"), Modifier.padding(top = 36.dp))
+    for (tab in Tab.entries.filter { it.isFurther }) Line(say(tab.title), say(tab.plain), "") { Pill(say("Open {0}", say(tab.title)), { open(tab) }) }
 }
-
-private val SECTIONS = listOf(
-    Tab.Goals to "What you are saving for, and how likely you get there.",
-    Tab.Month to "Income, bills and daily spending behind the forecast.",
-    Tab.Habits to "Bank statements, where your money goes, and how good the forecasts were.",
-    Tab.Accounts to "Your accounts, transfers, privacy and whose money is shown.",
-    Tab.Activity to "What happened and what is coming up.",
-)

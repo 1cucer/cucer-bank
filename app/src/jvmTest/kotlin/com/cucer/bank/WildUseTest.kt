@@ -46,7 +46,7 @@ class WildUseTest {
                 "move" to { state.move(account(), account(), money()) },
                 "top up" to { state.topUp() },
                 "balance" to { state.setBalance(if (random.nextBoolean()) money() else -money()) },
-                "open" to { if (state.bank.accounts.size < 5) state.open(listOf("", " Everyday ", "Pot ${random.nextInt(9)}").random(random), money()) },
+                "open" to { if (state.bank.accounts.size < 5) state.open(listOf("", " Principal ", "Pot ${random.nextInt(9)}").random(random), money()) },
                 "spending" to { state.setSpending(Spending(Cents(random.nextLong(0, 30_000)), random.nextBoolean())) },
                 "add item" to { if (state.holding.recurring.size < 9) state.putRecurring(null, item()) },
                 "change item" to { state.holding.recurring.randomOrNull(random)?.let { state.putRecurring(it, item()) } },

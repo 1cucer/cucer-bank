@@ -1,5 +1,6 @@
 package com.cucer.bank
 
+import com.cucer.bank.engine.Demo
 import com.cucer.bank.engine.Cents
 import com.cucer.bank.engine.Recurring
 import com.cucer.bank.engine.euros
@@ -75,7 +76,7 @@ class KeepFiguresTest {
         val state = own(900.euros)
         state.begin(900.euros, 1500.euros, 20, 1000.euros, 30.euros)
         val planned = notesFor(state)
-        assertTrue(planned.any { "Everyday" in it.title })
+        assertTrue(planned.any { "Principal" in it.title })
         state.open("Savings", 5000.euros)
         assertEquals(planned, notesFor(state), "another account is open")
         state.showDemo()
@@ -97,5 +98,39 @@ class KeepFiguresTest {
         check("Kann ich am 15. 300 zahlen?", 300, LocalDate(2027, 1, 15))
         check("Can I pay 15 euro?", 15, today)
         check("Dau 15 euro pe 20 ianuarie?", 15, LocalDate(2027, 1, 20))
+    }
+
+    /** The accounts of the demo were renamed. What was saved before opens under the new names, and own accounts keep theirs. */
+    @Test fun anOlderDemoGetsTheNewNames() {
+        val texts = mutableMapOf<String, String>()
+        val state = BankState(today, Vault.InMemory(texts))
+        state.select(Demo.GrandTour)
+        state.setBalance(777.euros)
+        fun old(text: String) = text.replace("\"Principal\"", "\"Everyday\"").replace("\"Grand Tour\"", "\"Travel\"")
+        texts[Vault.BANK] = old(texts.getValue(Vault.BANK))
+        val opened = BankState(today, Vault.InMemory(texts))
+        assertEquals(null, opened.notice)
+        assertEquals(state.bank, opened.bank)
+        assertEquals(Demo.GrandTour, opened.selected)
+        assertEquals(777.euros, opened.balance)
+
+        opened.showOwn()
+        opened.setBalance(500.euros)
+        texts[Vault.BANK] = old(texts.getValue(Vault.BANK))
+        val own = BankState(today, Vault.InMemory(texts))
+        assertEquals("Everyday", own.selected.name, "an own account keeps its name")
+        assertEquals(500.euros, own.balance)
+        own.showDemo()
+        assertEquals(state.bank.accounts, own.bank.accounts)
+    }
+
+    /** Someone who opened an account under a new name before it was given keeps both accounts apart. */
+    @Test fun anOlderDemoWithATakenNameStaysAsItIs() {
+        val texts = mutableMapOf<String, String>()
+        BankState(today, Vault.InMemory(texts)).open("Extra", 50.euros)
+        texts[Vault.BANK] = texts.getValue(Vault.BANK).replace("\"Principal\"", "\"Everyday\"").replace("\"Extra\"", "\"Principal\"")
+        val opened = BankState(today, Vault.InMemory(texts))
+        assertEquals(null, opened.notice)
+        assertEquals(listOf("Everyday", "Reserve", "Grand Tour", "Principal"), opened.bank.accounts.map { it.name })
     }
 }

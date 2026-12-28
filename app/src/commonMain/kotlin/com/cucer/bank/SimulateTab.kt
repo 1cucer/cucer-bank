@@ -130,9 +130,9 @@ fun WhatIfPanel(state: BankState) {
     val now = state.outlookNow
     val then = state.outlookThen
     val whatIf = state.whatIf
-    Title(say("What if"))
+    Heading(say("Stress Test"), say("What if your income, bills or spending changed? Try it here."))
     if (state.expected.recurring.isEmpty() && state.holding.spending.daily == Cents.Zero) {
-        Small(say("Nothing regular happens on {0} yet. Add income, bills or daily spending under Month.", state.selected.name), Modifier.padding(top = 10.dp))
+        Small(say("Nothing regular happens on {0} yet. Add income, bills or daily spending in the Treasury.", state.selected.name), Modifier.padding(top = 10.dp))
         return
     }
     Choices(questions, questions.find { it.second == whatIf }, { say(it.first) }, { state.tryWhatIf(it.second) })
@@ -160,7 +160,7 @@ fun WhatIfPanel(state: BankState) {
     fun Outlook.end() = (band(days).middle - state.amount).format(decimals = false)
     row("", say("Now"), if (whatIf.isOn) say("What if") else "")
     row(say("Fall below zero"), now.futures(), if (whatIf.isOn) then.futures() else "", FontWeight.SemiBold)
-    row(say("Free to spend"), now.freeToSpend().format(false), if (whatIf.isOn) then.freeToSpend().format(false) else "", FontWeight.SemiBold)
+    row(say("Free capital"), now.freeToSpend().format(false), if (whatIf.isOn) then.freeToSpend().format(false) else "", FontWeight.SemiBold)
     row(say("Likely on {0}", now.date(now.days).spoken()), now.end(), if (whatIf.isOn) then.end() else "", FontWeight.SemiBold)
     Buttons { Pill(say("Back to now"), { state.tryWhatIf(WhatIf.None) }, enabled = whatIf.isOn) }
     Small(say("Both columns include the payment you are trying, and use the same simulated luck. A what-if never changes your plan."), Modifier.padding(top = 12.dp))

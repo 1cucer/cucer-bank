@@ -68,10 +68,25 @@ import kotlinx.datetime.todayIn
  * The sections of the app, in the order of their buttons. All of them are about the account that is selected, and
  * the sky stays above them on every tab.
  *
+ * To the person they are the offices of one private house. The [title] is the name on the door, and [plain] says in
+ * everyday words what happens behind it, so that no name has to be guessed. The first office needs no such line,
+ * because it opens with that very question.
+ * Buttons and forms keep to everyday words.
+ *
  * Only four are offered at first, so that a new person is not met by everything at once. The [isFurther] ones are
- * behind More.
+ * behind [More].
  */
-enum class Tab(val isFurther: Boolean = false) { Today, Simulate, Ask, More, Goals(true), Month(true), Habits(true), Accounts(true), Activity(true) }
+enum class Tab(val title: String, val plain: String, val isFurther: Boolean = false) {
+    Today("Private Office", "Can I pay for it?"),
+    Simulate("Risk Office", "Try a payment before you make it."),
+    Ask("Concierge", "Two robots answer: one about your money, one about the app."),
+    More("The House", "Every other office, and the language of the app."),
+    Goals("Capital Goals", "What you are saving for, and how likely you get there.", true),
+    Month("Treasury", "Income, bills and daily spending behind the forecast.", true),
+    Habits("Audit Office", "Bank statements, where your money goes, and how good the forecasts were.", true),
+    Accounts("Account Registry", "Your accounts, transfers, privacy and whose money is shown.", true),
+    Activity("General Ledger", "What happened and what is coming up.", true),
+}
 
 /** How long after its last move a slider counts as resting. */
 private const val SLIDER_RESTS_MILLIS = 400L
@@ -146,14 +161,16 @@ fun App(state: BankState, drawing: Drawing = Drawing(), first: Tab = Tab.Today, 
                     Modifier.fillMaxWidth().height(skyHeight).onPlaced { skyEnd = it.positionInParent().y.roundToInt() + it.size.height },
                 )
                 Page {
-                    Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(6.dp)) {
+                    // These wrap instead of scrolling: a door that is out of sight on a narrow phone would not be found.
+                    FlowRow(Modifier.padding(top = 10.dp).selectableGroup(), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) {
                         for (each in Tab.entries.filterNot { it.isFurther }) {
-                            Chip(say(each.name), { tab = each }, selected = each == tab || each == Tab.More && tab.isFurther, margin = 14.dp)
+                            Chip(say(each.title), { tab = each }, selected = each == tab || each == Tab.More && tab.isFurther, margin = 14.dp)
                         }
                     }
-                    if (tab.isFurther) Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(6.dp)) {
-                        for (each in Tab.entries.filter { it.isFurther }) Chip(say(each.name), { tab = each }, selected = each == tab, margin = 14.dp)
+                    if (tab.isFurther) FlowRow(Modifier.padding(top = 8.dp).selectableGroup(), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) {
+                        for (each in Tab.entries.filter { it.isFurther }) Chip(say(each.title), { tab = each }, selected = each == tab, margin = 14.dp)
                     }
+                    if (tab != Tab.Today) Small(say(tab.plain), Modifier.padding(top = 12.dp))
                     state.notice?.let { Small(it, Modifier.padding(top = 14.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
                     if (state.isLocked) Buttons { Pill(say("Give up on them and start afresh"), state::startAfresh) }
                     Spacer(Modifier.height(if (wide) 32.dp else 18.dp))
@@ -221,7 +238,7 @@ private fun Columns(wide: Boolean, first: @Composable ColumnScope.() -> Unit, se
 
 /**
  * What is always visible at the top: whose money this is, the choice of account, its balance, and the amount
- * that is free to spend. The words "Demo, fictional money" stay in sight for as long as the figures are
+ * that is free to spend, called free capital. The words "Demo, fictional money" stay in sight for as long as the figures are
  * invented.
  */
 @Composable
@@ -245,7 +262,7 @@ private fun Header(state: BankState, wide: Boolean) {
             BasicText(type.money(state.likely, decimals = true), style = type.title(if (wide) 72.sp else 38.sp))
         }
         Column {
-            BasicText(say("Free to spend"), style = type.body())
+            BasicText(say("Free capital"), style = type.body())
             BasicText(type.money(state.free), style = type.title(if (wide) 48.sp else 38.sp))
         }
     }
@@ -257,10 +274,10 @@ private fun Header(state: BankState, wide: Boolean) {
  */
 @Composable
 private fun Footer(state: BankState) {
-    val whose = if (state.showsOwn) say("A simulation of the figures you gave it. The app keeps them on this device and sends them nowhere.")
+    val whose = if (state.showsOwn) say("Not a bank, but a simulation of the figures you gave it. The app keeps them on this device and sends them nowhere.")
     else say("A demo, not a bank: no real accounts, people or payments.")
     Small(
-        whose + " " + say("“Free to spend” is the largest payment today that leaves at most {0}% of {1} simulated futures below zero within {2} days. It is not financial advice.", (Outlook.ACCEPTED_RISK * 100).toInt(), state.outlook.count, state.outlook.days),
+        whose + " " + say("“Free capital” is the largest payment today that leaves at most {0}% of {1} simulated futures below zero within {2} days. It is not financial advice.", (Outlook.ACCEPTED_RISK * 100).toInt(), state.outlook.count, state.outlook.days),
         Modifier.padding(top = 40.dp, bottom = 32.dp).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
     )
 }

@@ -11,8 +11,8 @@ import kotlinx.datetime.plus
 class DemoTest {
     private fun outlook(today: LocalDate): Outlook {
         val bank = Demo.bank(today)
-        val plan = bank.expected(Demo.Everyday)
-        return Outlook(Walks.simulate(today, plan.recurring, plan.spending), bank.likelyBalance(Demo.Everyday), plan.scheduled)
+        val plan = bank.expected(Demo.Principal)
+        return Outlook(Walks.simulate(today, plan.recurring, plan.spending), bank.likelyBalance(Demo.Principal), plan.scheduled)
     }
 
     /** When this fails, the simulation has changed, and the film and the README tell an old story. */

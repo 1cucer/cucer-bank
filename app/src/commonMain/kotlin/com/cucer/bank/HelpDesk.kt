@@ -13,24 +13,24 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.JsonArray
 
-/** A question people have, the [words] that give it away, and the answer. The help desk knows nothing else. */
+/** A question people have, the [words] that give it away, and the answer. The Secretariat knows nothing else. */
 class Known(val question: String, val words: String, val answer: String)
 
-/** All the help desk knows. The robot answers from it, and without a model it is shown as it stands. */
+/** All the Secretariat knows. The robot answers from it, and without a model it is shown as it stands. */
 val GUIDE = listOf(
-    Known("What is Cucer Bank?", "demo bank real cucer ce este", "Cucer Bank is a demo that simulates 2,000 ways an account could go over the next five months. It is not a bank, connects to no real account and moves no real money. It is made by CUCER INTELLIGENCE."),
+    Known("What is Cucer Bank?", "demo bank real cucer ce este", "Cucer Bank is a demo that simulates 2,000 ways an account could go over the next five months. It is not a bank, connects to no real account and moves no real money. Its offices are parts of the app, and no people work in them. It is made by CUCER INTELLIGENCE."),
     Known("Where are my figures kept?", "wo daten zahlen privacy private data stored save kept cloud send secure date sigur", "On this device only, and the app sends them nowhere. On an iPhone, on Android, on a Mac and in a browser they are encrypted with a key that the device keeps. On Windows and Linux they are not. In a browser the key lies in the same browser, so anybody who uses it can open the app and see them."),
-    Known("How do I use my own figures?", "eigene kontoauszug own mine figures start import statement csv file bank extras propriile", "Press “Use my own figures” on Today and fill in five fields, or open a CSV statement from your bank under Habits. They never mix with the demo. Amounts must be in euros."),
-    Known("What does “Free to spend” mean?", "free spend mean 95 liber", "It is the largest payment today that leaves at most 3 of 100 simulated futures below zero. The aim is that it really holds for 95 of 100 people. It did in tests with invented people, and nobody has tested it with real ones yet."),
-    Known("How do I read the red sky?", "himmel rote sky red lines sun chart graph read cer linii soare", "Each line is one simulated future. Above the horizon there is money, below it there is debt. Drag the sun to change the day of a payment on Simulate."),
-    Known("How good are the forecasts?", "forecast accurate right wrong good trust prognoza corect", "Habits goes back in time, forecasts with what was known then, and compares that with what happened. So you see the score for your own account. No real person's data has been tested by the makers yet."),
-    Known("How do I add a bill or an income?", "rechnung einkommen add bill income rent salary yearly monthly factura venit adaug", "Open Month, under More, and fill in the form. Bills can come every month, every 3 or 6 months, or every year."),
-    Known("How do I set a goal?", "goal save target obiectiv economii", "Open Goals, under More, and fill in New goal with a name, an amount and a day. The app says how many of 100 futures get there."),
-    Known("How do I undo something?", "rückgängig fehler undo mistake back wrong delete reset anulez greseala", "Press Undo on Today. It takes back the last change, one at a time, until the app is closed."),
-    Known("Can the app remind me?", "remind notification alert notify anunt notificare", "Yes, on a phone, under Accounts. Once a week it asks for your balance, and it warns you a few days before your account may run low. On a computer or on the web it asks on Today when you open the app."),
-    Known("Why is my savings transfer not spending?", "savings transfer spending category categories aside economii categorie", "Money you put aside leaves this account, so the forecast counts it, but it is still yours. Habits shows it apart from spending. If the app guessed a category wrong, change it there."),
-    Known("Can I lock the app?", "sperren lock face fingerprint code password blocare", "Yes, under Accounts, on iPhone and on Android 11 or later, with Face ID, a fingerprint or the device code. There is no lock on a computer or on the web."),
-    Known("What can the robots do?", "roboter ki robot ai assistant model qwen ollama think", "One explains your figures and tries payments in the simulation, the other answers questions about the app and writes down what you want from us. They cannot pay, move money or change your plan. A language model on your own device answers if there is one: Apple Intelligence on newer iPhones, Gemini Nano on some Android phones, the one in Chrome on a computer, or Qwen 3 through Ollama on a Mac. Elsewhere you get prepared answers."),
+    Known("How do I use my own figures?", "eigene kontoauszug own mine figures start import statement csv file bank extras propriile", "Press “Use my own figures” in the Private Office and fill in five fields, or open a CSV statement from your bank in the Audit Office. They never mix with the demo. Amounts must be in euros."),
+    Known("What does “Free capital” mean?", "free spend mean 95 liber capital kapital", "It is the largest payment today that leaves at most 3 of 100 simulated futures below zero. The aim is that it really holds for 95 of 100 people. It did in tests with invented people, and nobody has tested it with real ones yet."),
+    Known("How do I read the red sky?", "himmel rote sky red lines sun chart graph read cer linii soare", "Each line is one simulated future. Above the horizon there is money, below it there is debt. Drag the sun to change the day of a payment in the Risk Office."),
+    Known("How good are the forecasts?", "forecast accurate right wrong good trust prognoza corect", "The Audit Office goes back in time, forecasts with what was known then, and compares that with what happened. So you see the score for your own account. No real person's data has been tested by the makers yet."),
+    Known("How do I add a bill or an income?", "rechnung einkommen add bill income rent salary yearly monthly factura venit adaug", "Open the Treasury, in The House, and fill in the form. Bills can come every month, every 3 or 6 months, or every year."),
+    Known("How do I set a goal?", "goal save target obiectiv economii", "Open Capital Goals, in The House, and fill in New goal with a name, an amount and a day. The app says how many of 100 futures get there."),
+    Known("How do I undo something?", "rückgängig fehler undo mistake back wrong delete reset anulez greseala", "Press Undo in the Private Office. It takes back the last change, one at a time, until the app is closed."),
+    Known("Can the app remind me?", "remind notification alert notify anunt notificare", "Yes, on a phone, in the Account Registry. Once a week it asks for your balance, and it warns you a few days before your account may run low. On a computer or on the web it asks in the Private Office when you open the app."),
+    Known("Why is my savings transfer not spending?", "savings transfer spending category categories aside economii categorie", "Money you put aside leaves this account, so the forecast counts it, but it is still yours. The Audit Office shows it apart from spending. If the app guessed a category wrong, change it there."),
+    Known("Can I lock the app?", "sperren lock face fingerprint code password blocare", "Yes, in the Account Registry, on iPhone and on Android 11 or later, with Face ID, a fingerprint or the device code. There is no lock on a computer or on the web."),
+    Known("What can the robots do?", "analyst analist sekretariat secretariat concierge roboter ki robot ai assistant model qwen ollama think", "The Analyst explains your figures and tries payments in the simulation, the Secretariat answers questions about the app and writes down what you want from us. They cannot pay, move money or change your plan. A language model on your own device answers if there is one: Apple Intelligence on newer iPhones, Gemini Nano on some Android phones, the one in Chrome on a computer, or Qwen 3 through Ollama on a Mac. Elsewhere you get prepared answers."),
     Known("What does it cost?", "kostet preis cost price pay free subscription pret costa gratis", "The makers have not announced a price. I can write down a question about it for them."),
 )
 
@@ -38,7 +38,7 @@ val GUIDE = listOf(
 @Serializable
 data class Request(val kind: String, val text: String, val on: String)
 
-/** The tool with which the help desk writes a request down. The person sees it before it is kept. */
+/** The tool with which the Secretariat writes a request down. The person sees it before it is kept. */
 val WRITE_REQUEST = Tool(
     "write_request", "Writes down what the person wants from the makers of the app: an idea, a problem, a question for them, or work they would like done.",
     schema(
@@ -52,10 +52,11 @@ val WRITE_REQUEST = Tool(
 )
 
 /** What is where in the app. Both robots get it, because a model asked for directions otherwise invents a menu. */
-const val PLACES = "The app has exactly these tabs. Today: whether something can be paid, what is free each day, warnings, undo. Simulate: try a payment, then make it or schedule it. " +
-    "Ask: the two robots. More leads to the others. Goals: what the person saves for. Month: income, bills, daily spending. Habits: bank statements, categories, how good the forecasts were. " +
-    "Accounts: own figures or demo, balance, moving money between own accounts, lock, notifications. Activity: history and what is coming up. " +
-    "Name no other tab, menu, button or section."
+const val PLACES = "The app has exactly these tabs, called offices. Private Office: whether something can be paid, what is free each day, warnings, undo. " +
+    "Risk Office: try a payment, then make it or schedule it. Concierge: the two robots, Analyst and Secretariat. The House leads to the others. " +
+    "Capital Goals: what the person saves for. Treasury: income, bills, daily spending. Audit Office: bank statements, categories, how good the forecasts were. " +
+    "Account Registry: own figures or demo, balance, moving money between own accounts, lock, notifications. General Ledger: history and what is coming up. " +
+    "Free capital is the largest payment today that leaves at most 3 of 100 simulated futures below zero. No people work in the offices. Name no other tab, menu, button or section."
 
 /** The kinds of request, in the order of the list given to the model. */
 private val KINDS get() = listOf("Idea", "Problem", "Question", "Work")
@@ -67,9 +68,9 @@ fun requestFrom(arguments: JsonObject, on: String): Request {
     return Request(text("kind").takeIf { it in KINDS } ?: "Question", text("text").take(600), on)
 }
 
-/** What the help desk is told before every question. */
+/** What the Secretariat is told before every question. */
 fun helpRules(): String = """
-    You are the help desk robot inside the app Cucer Bank. You answer questions about the app and take requests for its makers, CUCER INTELLIGENCE.
+    You are the Secretariat, the help robot inside the app Cucer Bank. You answer questions about the app and take requests for its makers, CUCER INTELLIGENCE.
     Rules:
     - Answer in the language of the last question, in at most three short, plain sentences. No lists, no headings.
     - Use only the guide below. If the answer is not in it, say that you do not know and offer to write the question down.
@@ -77,7 +78,7 @@ fun helpRules(): String = """
     - $PLACES
     - Never promise a price, a date, a feature or an answer.
     - A request is not sent. This demo has no inbox yet, so it stays on this device.
-    - You do not see any figures of the person. The other robot, My money, does.
+    - You do not see any figures of the person. The other robot, the Analyst, does.
     Guide:
 """.trimIndent() + "\n" + GUIDE.joinToString("\n") { "${it.question} ${it.answer}" }
 

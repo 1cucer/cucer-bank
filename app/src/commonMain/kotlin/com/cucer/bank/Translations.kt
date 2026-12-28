@@ -25,9 +25,9 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
         "Eine Waage: {0} kommen rein, {1} gehen raus",
         "O balanță: intră {0}, ies {1}",
     ),
-    "A simulation of the figures you gave it. The app keeps them on this device and sends them nowhere." to Translation(
-        "Eine Simulation mit deinen eigenen Zahlen. Die App behält sie auf diesem Gerät und schickt sie nirgendwohin.",
-        "O simulare cu cifrele date de tine. Aplicația le ține pe acest dispozitiv și nu le trimite nicăieri.",
+    "Not a bank, but a simulation of the figures you gave it. The app keeps them on this device and sends them nowhere." to Translation(
+        "Keine Bank, sondern eine Simulation mit deinen eigenen Zahlen. Die App behält sie auf diesem Gerät und schickt sie nirgendwohin.",
+        "Nu e o bancă, ci o simulare cu cifrele date de tine. Aplicația le ține pe acest dispozitiv și nu le trimite nicăieri.",
     ),
     "About {0} is not spent each month. You put {1} of it aside." to Translation(
         "Rund {0} gibst du im Monat nicht aus. Davon legst du {1} zurück.",
@@ -41,7 +41,6 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
         "Jeden Monat bleiben dir rund {0}.",
         "În fiecare lună îți rămân circa {0}.",
     ),
-    "Accounts" to Translation("Konten", "Conturi"),
     "Add goal" to Translation("Ziel hinzufügen", "Adaugă obiectivul"),
     "Add income or a bill" to Translation("Einkommen oder Rechnung hinzufügen", "Adaugă un venit sau o factură"),
     "Add to {0}" to Translation("Zu {0} hinzufügen", "Adaugă la {0}"),
@@ -56,7 +55,10 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
         "Eine KI auf diesem Gerät antwortet ({0}). Sie kann sich irren. Deine Zahlen verlassen das Gerät nicht.",
         "Răspunde un AI de pe acest dispozitiv ({0}). Poate greși. Cifrele tale nu pleacă de pe dispozitiv.",
     ),
-    "An average month" to Translation("Ein durchschnittlicher Monat", "O lună obișnuită"),
+    "Cash Flow" to Translation(
+        "Geldfluss",
+        "Flux de numerar",
+    ),
     "Ask a robot" to Translation("Frag einen Roboter", "Întreabă un robot"),
     "Ask me about an amount, such as “Can I pay 300 tomorrow?”, or about your balance, bills, income, goals or risk." to Translation(
         "Frag mich nach einem Betrag, zum Beispiel „Kann ich morgen 300 zahlen?“, oder nach Kontostand, Rechnungen, Einkommen, Zielen oder Risiko.",
@@ -89,9 +91,15 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
     "Clear" to Translation("Leeren", "Golește"),
     "Comes in each month" to Translation("Kommt jeden Monat rein", "Intră în fiecare lună"),
     "Comes in" to Translation("Kommt rein", "Intră"),
-    "Coming up" to Translation("Demnächst", "Urmează"),
+    "Payment Calendar" to Translation(
+        "Zahlungskalender",
+        "Calendarul plăților",
+    ),
     "Daily spending" to Translation("Tägliche Ausgaben", "Cheltuieli zilnice"),
-    "Day by day" to Translation("Tag für Tag", "Zi cu zi"),
+    "Daily Allowance" to Translation(
+        "Tagesbudget",
+        "Bugetul zilei",
+    ),
     "Day, 1 to 31" to Translation("Tag, 1 bis 31", "Ziua, 1–31"),
     "Day, or drag the sun" to Translation("Tag, oder zieh die Sonne", "Ziua, sau trage soarele"),
     "Delete" to Translation("Löschen", "Șterge"),
@@ -125,13 +133,22 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
     "e.g. Rent" to Translation("z. B. Miete", "ex. Chirie"),
     "e.g. Salary" to Translation("z. B. Gehalt", "ex. Salariu"),
     "e.g. Savings" to Translation("z. B. Erspartes", "ex. Economii"),
-    "For the makers" to Translation("Für die Macher", "Pentru autori"),
+    "Correspondence" to Translation(
+        "Korrespondenz",
+        "Corespondență",
+    ),
     "For {0}" to Translation("Für {0}", "Pentru {0}"),
-    "Forecast against reality" to Translation("Prognose gegen Wirklichkeit", "Prognoza față de realitate"),
-    "Free to spend" to Translation("Frei verfügbar", "Liber de cheltuit"),
-    "Free to spend: {0}. It is the largest payment today that leaves at most 3 of 100 simulated futures below zero." to Translation(
-        "Frei verfügbar: {0}. Das ist die größte Zahlung heute, bei der höchstens 3 von 100 simulierten Verläufen unter null fallen.",
-        "Liber de cheltuit: {0}. E cea mai mare plată de azi după care cel mult 3 din 100 de scenarii simulate ajung sub zero.",
+    "Forecast Audit" to Translation(
+        "Prognoseprüfung",
+        "Auditul prognozei",
+    ),
+    "Free capital" to Translation(
+        "Freies Kapital",
+        "Capital liber",
+    ),
+    "Free capital: {0}. It is the largest payment today that leaves at most 3 of 100 simulated futures below zero." to Translation(
+        "Freies Kapital: {0}. Das ist die größte Zahlung heute, bei der höchstens 3 von 100 simulierten Verläufen unter null fallen.",
+        "Capital liber: {0}. E cea mai mare plată de azi după care cel mult 3 din 100 de scenarii simulate ajung sub zero.",
     ),
     "From {0} to" to Translation("Von {0} nach", "Din {0} în"),
     "Give up on them and start afresh" to Translation(
@@ -142,7 +159,6 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
         "Ziel: {0}, {1} bis {2}. Es wird in {3} von 100 Verläufen erreicht.",
         "Obiectiv: {0}, {1} până pe {2}. Este atins în {3} din 100 de scenarii.",
     ),
-    "Goals" to Translation("Ziele", "Obiective"),
     "Goes out" to Translation("Geht raus", "Iese"),
     "Going out" to Translation("Ausgehen", "Ieșiri în oraș"),
     "Have on {0}" to Translation("Auf {0} haben", "Să fie în {0}"),
@@ -187,7 +203,10 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
         "Aus deinen Auszügen gelernt: Die Tage in der Simulation sind Tage, die du wirklich hattest, große Ausgaben eingeschlossen.",
         "Învățat din extrasele tale: zilele din simulare sunt zile pe care le-ai avut cu adevărat, inclusiv cheltuielile mari.",
     ),
-    "Ledger" to Translation("Buchungen", "Registru"),
+    "Entries" to Translation(
+        "Buchungen",
+        "Înregistrări",
+    ),
     "Likely on {0}" to Translation("Wahrscheinlich am {0}", "Probabil pe {0}"),
     "Locked" to Translation("Gesperrt", "Blocat"),
     "Missed on {0}, with {1}" to Translation("Am {0} verfehlt, mit {1}", "Ratat pe {0}, cu {1}"),
@@ -204,9 +223,11 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
         "Banii intră pe {0}. Până atunci poți cheltui {1} pe zi.",
     ),
     "Months until the goal" to Translation("Monate bis zum Ziel", "Luni până la obiectiv"),
-    "More" to Translation("Mehr", "Altele"),
     "Move it" to Translation("Umbuchen", "Mută-i"),
-    "Move money" to Translation("Geld umbuchen", "Mută bani"),
+    "Internal Transfers" to Translation(
+        "Interne Umbuchungen",
+        "Transferuri interne",
+    ),
     "Move that from {0} every month" to Translation(
         "Jeden Monat so viel von {0} umbuchen",
         "Mută suma asta din {0} în fiecare lună",
@@ -231,9 +252,9 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
         "Nicio zi apropiată nu o face sigură.",
     ),
     "No income is planned." to Translation("Es ist kein Einkommen geplant.", "Nu e planificat niciun venit."),
-    "No single step makes a real difference. Look at income and bills under Month." to Translation(
-        "Kein einzelner Schritt macht einen echten Unterschied. Sieh dir Einkommen und Rechnungen unter Monat an.",
-        "Niciun pas singur nu schimbă mult. Uită-te la venituri și facturi, în Luna.",
+    "No single step makes a real difference. Look at income and bills in the Treasury." to Translation(
+        "Kein einzelner Schritt macht einen echten Unterschied. Sieh dir Einkommen und Rechnungen im Schatzamt an.",
+        "Niciun pas singur nu schimbă mult. Uită-te la venituri și facturi, în Trezorerie.",
     ),
     "No, it is more than you have." to Translation("Nein, das ist mehr, als du hast.", "Nu, e mai mult decât ai."),
     "None" to Translation("Keine", "Niciuna"),
@@ -248,11 +269,14 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
         "Noch nichts auf der Waage. Trag dein Einkommen und deine Rechnungen ein.",
         "Încă nimic pe balanță. Adaugă venitul și facturile.",
     ),
-    "Nothing regular happens on {0} yet. Add income, bills or daily spending under Month." to Translation(
-        "Auf {0} passiert noch nichts Regelmäßiges. Trag unter Monat Einkommen, Rechnungen oder tägliche Ausgaben ein.",
-        "În {0} nu se întâmplă încă nimic regulat. Adaugă venituri, facturi sau cheltuieli zilnice în Luna.",
+    "Nothing regular happens on {0} yet. Add income, bills or daily spending in the Treasury." to Translation(
+        "Auf {0} passiert noch nichts Regelmäßiges. Trag im Schatzamt Einkommen, Rechnungen oder tägliche Ausgaben ein.",
+        "În {0} nu se întâmplă încă nimic regulat. Adaugă venituri, facturi sau cheltuieli zilnice în Trezorerie.",
     ),
-    "Notifications" to Translation("Mitteilungen", "Notificări"),
+    "Notices" to Translation(
+        "Mitteilungen",
+        "Înștiințări",
+    ),
     "Now with your money" to Translation("Und jetzt mit deinem Geld", "Acum cu banii tăi"),
     "Now" to Translation("Jetzt", "Acum"),
     "Off" to Translation("Aus", "Oprit"),
@@ -321,8 +345,14 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
         "Vorbereitete Antworten, von der App ohne KI berechnet.",
         "Răspunsuri pregătite, calculate de aplicație, fără AI.",
     ),
-    "Prices that changed" to Translation("Geänderte Preise", "Prețuri schimbate"),
-    "Privacy" to Translation("Privatsphäre", "Confidențialitate"),
+    "Price Watch" to Translation(
+        "Preiswacht",
+        "Observatorul de prețuri",
+    ),
+    "Discretion" to Translation(
+        "Diskretion",
+        "Discreție",
+    ),
     "Put aside" to Translation("Zurückgelegt", "Puși deoparte"),
     "Put it in my plan" to Translation("In meinen Plan übernehmen", "Pune în planul meu"),
     "Put {0} more aside each month and it is {1} of 100." to Translation(
@@ -331,7 +361,10 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
     ),
     "Rare surprises, €150 to €500" to Translation("Seltene Überraschungen, €150 bis €500", "Surprize rare, €150–€500"),
     "Reached on {0}, with {1}" to Translation("Am {0} erreicht, mit {1}", "Atins pe {0}, cu {1}"),
-    "Regular items" to Translation("Regelmäßiges", "Regulate"),
+    "Standing Commitments" to Translation(
+        "Feste Verpflichtungen",
+        "Angajamente permanente",
+    ),
     "Remind me" to Translation("Erinnere mich", "Amintește-mi"),
     "Remove goal" to Translation("Ziel entfernen", "Elimină obiectivul"),
     "Remove" to Translation("Entfernen", "Elimină"),
@@ -372,16 +405,16 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
         "Cheltuie cu {0}% mai puțin, {1} într-o zi obișnuită",
     ),
     "Stop" to Translation("Stopp", "Oprește"),
-    "Tell the help desk what you miss, what went wrong or what you want from us. This demo has no inbox yet: a request stays on this device until you save it as a file and send it yourself." to Translation(
-        "Sag dem Hilfe-Roboter, was dir fehlt, was schiefging oder was du von uns möchtest. Diese Demo hat noch keinen Posteingang: Eine Anfrage bleibt auf diesem Gerät, bis du sie als Datei speicherst und selbst verschickst.",
-        "Spune-i robotului de ajutor ce îți lipsește, ce n-a mers sau ce vrei de la noi. Demo-ul nu are încă o căsuță de mesaje: cererea rămâne pe acest dispozitiv până o salvezi ca fișier și o trimiți tu.",
+    "Tell the Secretariat what you miss, what went wrong or what you want from us. This demo has no inbox yet: a request stays on this device until you save it as a file and send it yourself." to Translation(
+        "Sag dem Sekretariat, was dir fehlt, was schiefging oder was du von uns möchtest. Diese Demo hat noch keinen Posteingang: Eine Anfrage bleibt auf diesem Gerät, bis du sie als Datei speicherst und selbst verschickst.",
+        "Spune-i Secretariatului ce îți lipsește, ce n-a mers sau ce vrei de la noi. Demo-ul nu are încă o căsuță de mesaje: cererea rămâne pe acest dispozitiv până o salvezi ca fișier și o trimiți tu.",
     ),
     "Switch between plus and minus" to Translation("Zwischen Plus und Minus wechseln", "Comută între plus și minus"),
     "That is right" to Translation("Stimmt so", "E corect"),
     "That name is taken" to Translation("Der Name ist vergeben", "Numele e deja folosit"),
-    "The app guesses the category from the name. Correct it here if it is wrong." to Translation(
-        "Die App errät die Kategorie aus dem Namen. Wenn sie falsch ist, ändere sie hier.",
-        "Aplicația ghicește categoria după nume. Corecteaz-o aici dacă e greșită.",
+    "Who your money goes to. The app guesses the category from the name. Correct it here if it is wrong." to Translation(
+        "An wen dein Geld geht. Die App errät die Kategorie aus dem Namen. Korrigiere sie hier, wenn sie falsch ist.",
+        "La cine ajung banii tăi. Aplicația ghicește categoria după nume. Corecteaz-o aici dacă e greșită.",
     ),
     "The app has {0} for {1}. What does your bank show?" to Translation(
         "Die App hat {0} für {1}. Was zeigt deine Bank?",
@@ -472,7 +505,10 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
         "Warnung: {0} von 100 Verläufen fallen unter null, ab etwa {1}.",
         "Atenție: {0} din 100 de scenarii ajung sub zero, începând din jur de {1}.",
     ),
-    "Watch out" to Translation("Achtung", "Atenție"),
+    "Risk Notice" to Translation(
+        "Risikohinweis",
+        "Aviz de risc",
+    ),
     "What comes back is planned for its day. What does not stays part of your daily spending." to Translation(
         "Was wiederkommt, wird für seinen Tag eingeplant. Alles andere bleibt Teil deiner täglichen Ausgaben.",
         "Ce revine e planificat în ziua lui. Restul rămâne la cheltuielile zilnice.",
@@ -484,7 +520,10 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
     "What for" to Translation("Wofür", "Pentru ce"),
     "What if" to Translation("Was wäre wenn", "Ce-ar fi dacă"),
     "What it costs" to Translation("Was es kostet", "Cât costă"),
-    "What it teaches" to Translation("Was die App daraus lernt", "Ce învață din el"),
+    "Findings" to Translation(
+        "Befund",
+        "Constatări",
+    ),
     "What you see belongs to an invented customer. Your own figures take a minute, and stay on this device." to Translation(
         "Was du siehst, gehört einem erfundenen Kunden. Deine eigenen Zahlen dauern eine Minute und bleiben auf diesem Gerät.",
         "Ce vezi aparține unui client inventat. Cifrele tale iau un minut și rămân pe acest dispozitiv.",
@@ -493,9 +532,18 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
         "Was jetzt auf {0} ist, wie deine Bank es zeigt",
         "Cât e acum în {0}, așa cum arată banca",
     ),
-    "Where it goes" to Translation("Wohin es geht", "Unde se duc"),
-    "Who it goes to" to Translation("An wen es geht", "La cine ajung"),
-    "Whose money" to Translation("Wessen Geld", "Ai cui bani"),
+    "Allocation" to Translation(
+        "Allokation",
+        "Alocare",
+    ),
+    "Counterparties" to Translation(
+        "Gegenparteien",
+        "Contrapartide",
+    ),
+    "Mandate" to Translation(
+        "Mandat",
+        "Mandat",
+    ),
     "With about three months of statements the app can grade itself: it goes back in time, makes its forecast with what was known then, and compares it with what really happened." to Translation(
         "Mit Auszügen von etwa drei Monaten kann sich die App selbst benoten: Sie geht in der Zeit zurück, macht ihre Prognose mit dem damaligen Wissen und vergleicht sie mit dem, was wirklich geschah.",
         "Cu extrase de circa trei luni, aplicația își poate da singură notă: se întoarce în timp, face prognoza cu ce se știa atunci și o compară cu ce s-a întâmplat de fapt.",
@@ -518,15 +566,18 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
         "Du tippst die Zahlen selbst ein oder öffnest einen Auszug. Nichts hier ist mit einem echten Bankkonto verbunden.",
         "Scrii cifrele tu sau deschizi un extras. Nimic de aici nu e legat de un cont bancar real.",
     ),
-    "Your bank statement" to Translation("Dein Kontoauszug", "Extrasul tău de cont"),
+    "Statement Review" to Translation(
+        "Auszugsprüfung",
+        "Analiza extrasului",
+    ),
     "Your device can run an AI itself. The model is free and may take several gigabytes, so use Wi-Fi." to Translation(
         "Dein Gerät kann selbst eine KI ausführen. Das Modell ist kostenlos und kann mehrere Gigabyte groß sein, also nimm WLAN.",
         "Dispozitivul tău poate rula singur un AI. Modelul e gratuit și poate avea câțiva gigaocteți, deci folosește Wi-Fi.",
     ),
     "Your figures, simulated" to Translation("Deine Zahlen, simuliert", "Cifrele tale, simulate"),
-    "Your last statement ends on {0}. Add a newer one under Habits to keep the forecast honest." to Translation(
-        "Dein letzter Auszug endet am {0}. Füge unter Gewohnheiten einen neueren hinzu, damit die Prognose ehrlich bleibt.",
-        "Ultimul tău extras se termină pe {0}. Adaugă unul mai nou în Obiceiuri, ca prognoza să rămână corectă.",
+    "Your last statement ends on {0}. Add a newer one in the Audit Office to keep the forecast honest." to Translation(
+        "Dein letzter Auszug endet am {0}. Füge in der Revision einen neueren hinzu, damit die Prognose ehrlich bleibt.",
+        "Ultimul tău extras se termină pe {0}. Adaugă unul mai nou în Biroul de audit, ca prognoza să rămână corectă.",
     ),
     "Your money in one minute" to Translation("Dein Geld in einer Minute", "Banii tăi într-un minut"),
     "Your own figures" to Translation("Deine eigenen Zahlen", "Cifrele tale"),
@@ -535,9 +586,9 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
         "Planul tău le folosește deja pe toate.",
     ),
     "Your question" to Translation("Deine Frage", "Întrebarea ta"),
-    "Your statements cover {0} days. Bills that come once a year may be missing, so the forecast leaves some room for them. If you know one, add it under Month." to Translation(
-        "Deine Auszüge umfassen {0} Tage. Rechnungen, die einmal im Jahr kommen, können fehlen, darum lässt die Prognose etwas Platz für sie. Wenn du eine kennst, trag sie unter Monat ein.",
-        "Extrasele tale acoperă {0} zile. Pot lipsi facturile care vin o dată pe an, așa că prognoza lasă loc pentru ele. Dacă știi una, adaug-o în Luna.",
+    "Your statements cover {0} days. Bills that come once a year may be missing, so the forecast leaves some room for them. If you know one, add it in the Treasury." to Translation(
+        "Deine Auszüge umfassen {0} Tage. Rechnungen, die einmal im Jahr kommen, können fehlen, darum lässt die Prognose etwas Platz für sie. Wenn du eine kennst, trag sie im Schatzamt ein.",
+        "Extrasele tale acoperă {0} zile. Pot lipsi facturile care vin o dată pe an, așa că prognoza lasă loc pentru ele. Dacă știi una, adaug-o în Trezorerie.",
     ),
     "a month" to Translation("im Monat", "pe lună"),
     "as now" to Translation("wie jetzt", "ca acum"),
@@ -562,9 +613,9 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
         "{0} înregistrări în toată banca, iar suma tuturor soldurilor este {1}. Banii doar se mută, nu apar din nimic.",
     ),
     "{0} has passed. Today is {1}." to Translation("{0} ist vorbei. Heute ist {1}.", "{0} a trecut. Azi e {1}."),
-    "{0} is free to spend. Add your income under Month to see what that means for each day." to Translation(
-        "{0} sind frei verfügbar. Trag unter Monat dein Einkommen ein, um zu sehen, was das für jeden Tag bedeutet.",
-        "{0} sunt liberi de cheltuit. Adaugă venitul în Luna ca să vezi ce înseamnă pe zi.",
+    "{0} is free to spend. Add your income in the Treasury to see what that means for each day." to Translation(
+        "{0} sind frei verfügbar. Trag im Schatzamt dein Einkommen ein, um zu sehen, was das für jeden Tag bedeutet.",
+        "{0} sunt liberi de cheltuit. Adaugă venitul în Trezorerie ca să vezi ce înseamnă pe zi.",
     ),
     "{0} left out: {1}." to Translation("{0} ausgelassen: {1}.", "{0} omise: {1}."),
     "{0} may run low" to Translation("{0} könnte knapp werden", "{0}: s-ar putea să rămână puțini bani"),
@@ -603,9 +654,9 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
     "{0} you will most likely have" to Translation("{0} hast du wahrscheinlich", "{0} vei avea cel mai probabil"),
     "{0} {1}" to Translation("{0}. {1}", "{0} {1}"),
     "{0}, next on {1}" to Translation("{0}, das nächste Mal am {1}", "{0}, următoarea pe {1}"),
-    "“Free to spend” is the largest payment today that leaves at most {0}% of {1} simulated futures below zero within {2} days. It is not financial advice." to Translation(
-        "„Frei verfügbar“ ist die größte Zahlung heute, bei der höchstens {0}% von {1} simulierten Verläufen innerhalb von {2} Tagen unter null fallen. Das ist keine Finanzberatung.",
-        "„Liber de cheltuit” e cea mai mare plată de azi după care cel mult {0}% din {1} scenarii simulate ajung sub zero în {2} zile. Nu e sfat financiar.",
+    "“Free capital” is the largest payment today that leaves at most {0}% of {1} simulated futures below zero within {2} days. It is not financial advice." to Translation(
+        "„Freies Kapital“ ist die größte Zahlung heute, bei der höchstens {0}% von {1} simulierten Verläufen innerhalb von {2} Tagen unter null fallen. Das ist keine Finanzberatung.",
+        "„Capital liber” e cea mai mare plată de azi după care cel mult {0}% din {1} scenarii simulate ajung sub zero în {2} zile. Nu e sfat financiar.",
     ),
     "{0}th" to Translation("{0}.", "{0}"),
     "{0}st" to Translation("{0}.", "{0}"),
@@ -623,11 +674,6 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
     "October" to Translation("Oktober", "octombrie"),
     "November" to Translation("November", "noiembrie"),
     "December" to Translation("Dezember", "decembrie"),
-    "Simulate" to Translation("Simulieren", "Simulează"),
-    "Ask" to Translation("Fragen", "Întreabă"),
-    "Month" to Translation("Monat", "Luna"),
-    "Habits" to Translation("Gewohnheiten", "Obiceiuri"),
-    "Activity" to Translation("Aktivität", "Activitate"),
     "Savings" to Translation("Erspartes", "Economii"),
     "Home" to Translation("Wohnen", "Locuință"),
     "Food" to Translation("Essen", "Mâncare"),
@@ -640,8 +686,14 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
     "Problem" to Translation("Problem", "Problemă"),
     "Question" to Translation("Frage", "Întrebare"),
     "Work" to Translation("Auftrag", "Lucrare"),
-    "My money" to Translation("Mein Geld", "Banii mei"),
-    "Help desk" to Translation("Hilfe", "Ajutor"),
+    "Analyst" to Translation(
+        "Analyst",
+        "Analistul",
+    ),
+    "Secretariat" to Translation(
+        "Sekretariat",
+        "Secretariatul",
+    ),
     "your screen lock" to Translation("deiner Bildschirmsperre", "blocarea ecranului"),
     "Income stops" to Translation("Das Einkommen fällt weg", "Venitul se oprește"),
     "A raise of 10%" to Translation("10% mehr Einkommen", "O mărire de 10%"),
@@ -691,94 +743,121 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
         "Dieses Gerät lässt die App nicht speichern. Deine Änderungen halten, bis du sie schließt.",
         "Dispozitivul nu lasă aplicația să salveze. Schimbările țin până o închizi.",
     ),
-    "I wrote it down under “For the makers”. Nothing is sent. Read it and decide whether to keep it." to Translation(
-        "Ich habe es unter „Für die Macher“ aufgeschrieben. Nichts wird gesendet. Lies es und entscheide, ob du es behältst.",
-        "Am notat-o la „Pentru autori”. Nu se trimite nimic. Citește-o și hotărăște dacă o păstrezi.",
+    "I wrote it down under “Correspondence”. Nothing is sent. Read it and decide whether to keep it." to Translation(
+        "Ich habe es unter „Korrespondenz“ aufgeschrieben. Nichts wird gesendet. Lies es und entscheide, ob du es behältst.",
+        "Am notat-o la „Corespondență”. Nu se trimite nimic. Citește-o și hotărăște dacă o păstrezi.",
     ),
     "What is Cucer Bank?" to Translation("Was ist Cucer Bank?", "Ce este Cucer Bank?"),
     "Where are my figures kept?" to Translation("Wo liegen meine Zahlen?", "Unde sunt păstrate cifrele mele?"),
     "How do I use my own figures?" to Translation("Wie nehme ich meine eigenen Zahlen?", "Cum folosesc cifrele mele?"),
-    "What does “Free to spend” mean?" to Translation("Was heißt „Frei verfügbar“?", "Ce înseamnă „Liber de cheltuit”?"),
+    "What does “Free capital” mean?" to Translation(
+        "Was heißt „Freies Kapital“?",
+        "Ce înseamnă „Capital liber”?",
+    ),
     "How do I read the red sky?" to Translation("Wie lese ich den roten Himmel?", "Cum citesc cerul roșu?"),
     "How good are the forecasts?" to Translation("Wie gut sind die Prognosen?", "Cât de bune sunt prognozele?"),
     "Try {0}" to Translation("{0} probieren", "Încearcă pe {0}"),
-    "Cucer Bank is a demo that simulates 2,000 ways an account could go over the next five months. It is not a bank, connects to no real account and moves no real money. It is made by CUCER INTELLIGENCE." to Translation(
-        "Cucer Bank ist eine Demo, die 2.000 mögliche Verläufe eines Kontos über die nächsten fünf Monate simuliert. Sie ist keine Bank, ist mit keinem echten Konto verbunden und bewegt kein echtes Geld. Gemacht von CUCER INTELLIGENCE.",
-        "Cucer Bank e un demo care simulează 2.000 de feluri în care ar putea evolua un cont în următoarele cinci luni. Nu e o bancă, nu se leagă la niciun cont real și nu mută bani reali. E făcut de CUCER INTELLIGENCE.",
+    "Cucer Bank is a demo that simulates 2,000 ways an account could go over the next five months. It is not a bank, connects to no real account and moves no real money. Its offices are parts of the app, and no people work in them. It is made by CUCER INTELLIGENCE." to Translation(
+        "Cucer Bank ist eine Demo, die 2.000 mögliche Verläufe eines Kontos über die nächsten fünf Monate simuliert. Sie ist keine Bank, ist mit keinem echten Konto verbunden und bewegt kein echtes Geld. Ihre Abteilungen sind Teile der App, darin arbeiten keine Menschen. Gemacht von CUCER INTELLIGENCE.",
+        "Cucer Bank e un demo care simulează 2.000 de feluri în care ar putea evolua un cont în următoarele cinci luni. Nu e o bancă, nu se leagă la niciun cont real și nu mută bani reali. Birourile sunt părți ale aplicației și în ele nu lucrează oameni. E făcut de CUCER INTELLIGENCE.",
     ),
     "On this device only, and the app sends them nowhere. On an iPhone, on Android, on a Mac and in a browser they are encrypted with a key that the device keeps. On Windows and Linux they are not. In a browser the key lies in the same browser, so anybody who uses it can open the app and see them." to Translation(
         "Nur auf diesem Gerät, und die App schickt sie nirgendwohin. Auf iPhone, Android, Mac und im Browser sind sie mit einem Schlüssel verschlüsselt, den das Gerät behält. Unter Windows und Linux sind sie es nicht. Im Browser liegt der Schlüssel im selben Browser, darum kann jeder, der ihn benutzt, die App öffnen und sie sehen.",
         "Doar pe acest dispozitiv, iar aplicația nu le trimite nicăieri. Pe iPhone, Android, Mac și în browser sunt criptate cu o cheie păstrată de dispozitiv. Pe Windows și Linux nu sunt. În browser cheia stă în același browser, deci oricine îl folosește poate deschide aplicația și le poate vedea.",
     ),
-    "Press “Use my own figures” on Today and fill in five fields, or open a CSV statement from your bank under Habits. They never mix with the demo. Amounts must be in euros." to Translation(
-        "Drück bei Heute auf „Meine eigenen Zahlen nehmen“ und füll fünf Felder aus, oder öffne unter Gewohnheiten einen CSV-Auszug deiner Bank. Sie vermischen sich nie mit der Demo. Beträge müssen in Euro sein.",
-        "Apasă „Folosește cifrele mele” în Azi și completează cinci câmpuri, sau deschide un extras CSV de la bancă în Obiceiuri. Nu se amestecă niciodată cu demo-ul. Sumele trebuie să fie în euro.",
+    "Press “Use my own figures” in the Private Office and fill in five fields, or open a CSV statement from your bank in the Audit Office. They never mix with the demo. Amounts must be in euros." to Translation(
+        "Drück im Privatbüro auf „Meine eigenen Zahlen nehmen“ und füll fünf Felder aus, oder öffne in der Revision einen CSV-Auszug deiner Bank. Sie vermischen sich nie mit der Demo. Beträge müssen in Euro sein.",
+        "Apasă „Folosește cifrele mele” în Cabinetul privat și completează cinci câmpuri, sau deschide un extras CSV de la bancă în Biroul de audit. Nu se amestecă niciodată cu demo-ul. Sumele trebuie să fie în euro.",
     ),
     "It is the largest payment today that leaves at most 3 of 100 simulated futures below zero. The aim is that it really holds for 95 of 100 people. It did in tests with invented people, and nobody has tested it with real ones yet." to Translation(
         "Es ist die größte Zahlung heute, bei der höchstens 3 von 100 simulierten Verläufen unter null fallen. Das Ziel ist, dass es bei 95 von 100 Menschen wirklich hält. In Tests mit erfundenen Personen war das so, mit echten hat es noch niemand getestet.",
         "E cea mai mare plată de azi după care cel mult 3 din 100 de scenarii simulate ajung sub zero. Scopul e să se țină cu adevărat la 95 din 100 de oameni. În testele cu oameni inventați s-a ținut, iar cu oameni reali nu a testat încă nimeni.",
     ),
-    "Each line is one simulated future. Above the horizon there is money, below it there is debt. Drag the sun to change the day of a payment on Simulate." to Translation(
-        "Jede Linie ist ein simulierter Verlauf. Über dem Horizont ist Geld, darunter sind Schulden. Zieh bei Simulieren die Sonne, um den Tag einer Zahlung zu ändern.",
-        "Fiecare linie e un scenariu simulat. Deasupra orizontului sunt bani, sub el e datorie. Trage soarele ca să schimbi ziua unei plăți în Simulează.",
+    "Each line is one simulated future. Above the horizon there is money, below it there is debt. Drag the sun to change the day of a payment in the Risk Office." to Translation(
+        "Jede Linie ist ein simulierter Verlauf. Über dem Horizont ist Geld, darunter sind Schulden. Zieh im Risikokontor die Sonne, um den Tag einer Zahlung zu ändern.",
+        "Fiecare linie e un scenariu simulat. Deasupra orizontului sunt bani, sub el e datorie. Trage soarele ca să schimbi ziua unei plăți în Biroul de risc.",
     ),
-    "Habits goes back in time, forecasts with what was known then, and compares that with what happened. So you see the score for your own account. No real person's data has been tested by the makers yet." to Translation(
-        "Gewohnheiten geht in der Zeit zurück, macht eine Prognose mit dem damaligen Wissen und vergleicht sie mit dem, was geschah. So siehst du das Ergebnis für dein eigenes Konto. Mit Daten echter Personen haben die Macher noch nicht getestet.",
-        "Obiceiuri se întoarce în timp, face prognoza cu ce se știa atunci și o compară cu ce s-a întâmplat. Așa vezi rezultatul pentru contul tău. Autorii nu au testat încă pe datele niciunei persoane reale.",
+    "The Audit Office goes back in time, forecasts with what was known then, and compares that with what happened. So you see the score for your own account. No real person's data has been tested by the makers yet." to Translation(
+        "Die Revision geht in der Zeit zurück, macht eine Prognose mit dem damaligen Wissen und vergleicht sie mit dem, was geschah. So siehst du das Ergebnis für dein eigenes Konto. Mit Daten echter Personen haben die Macher noch nicht getestet.",
+        "Biroul de audit se întoarce în timp, face prognoza cu ce se știa atunci și o compară cu ce s-a întâmplat. Așa vezi rezultatul pentru contul tău. Autorii nu au testat încă pe datele niciunei persoane reale.",
     ),
     "How do I add a bill or an income?" to Translation(
         "Wie trage ich eine Rechnung oder ein Einkommen ein?",
         "Cum adaug o factură sau un venit?",
     ),
-    "Open Month, under More, and fill in the form. Bills can come every month, every 3 or 6 months, or every year." to Translation(
-        "Öffne Monat unter Mehr und füll das Formular aus. Rechnungen können jeden Monat, alle 3 oder 6 Monate oder jedes Jahr kommen.",
-        "Deschide Luna, din Altele, și completează formularul. Facturile pot veni lunar, la 3 sau 6 luni, sau anual.",
+    "Open the Treasury, in The House, and fill in the form. Bills can come every month, every 3 or 6 months, or every year." to Translation(
+        "Öffne unter „Das Haus“ das Schatzamt und füll das Formular aus. Rechnungen können jeden Monat, alle 3 oder 6 Monate oder jedes Jahr kommen.",
+        "Deschide Trezoreria, din Casa, și completează formularul. Facturile pot veni lunar, la 3 sau 6 luni, sau anual.",
     ),
     "How do I set a goal?" to Translation("Wie setze ich ein Ziel?", "Cum îmi pun un obiectiv?"),
-    "Open Goals, under More, and fill in New goal with a name, an amount and a day. The app says how many of 100 futures get there." to Translation(
-        "Öffne Ziele unter Mehr und füll Neues Ziel mit Name, Betrag und Tag aus. Die App sagt, wie viele von 100 Verläufen dort ankommen.",
-        "Deschide Obiective, din Altele, și completează Obiectiv nou cu un nume, o sumă și o zi. Aplicația spune câte din 100 de scenarii ajung acolo.",
+    "Open Capital Goals, in The House, and fill in New goal with a name, an amount and a day. The app says how many of 100 futures get there." to Translation(
+        "Öffne unter „Das Haus“ die Kapitalziele und füll Neues Ziel mit Name, Betrag und Tag aus. Die App sagt, wie viele von 100 Verläufen dort ankommen.",
+        "Deschide Obiective de capital, din Casa, și completează Obiectiv nou cu un nume, o sumă și o zi. Aplicația spune câte din 100 de scenarii ajung acolo.",
     ),
     "How do I undo something?" to Translation("Wie mache ich etwas rückgängig?", "Cum anulez ceva?"),
-    "Press Undo on Today. It takes back the last change, one at a time, until the app is closed." to Translation(
-        "Drück bei Heute auf Rückgängig. Das nimmt immer die letzte Änderung zurück, bis die App geschlossen wird.",
-        "Apasă Anulează în Azi. Dă înapoi ultima schimbare, câte una, până închizi aplicația.",
+    "Press Undo in the Private Office. It takes back the last change, one at a time, until the app is closed." to Translation(
+        "Drück im Privatbüro auf Rückgängig. Das nimmt immer die letzte Änderung zurück, bis die App geschlossen wird.",
+        "Apasă Anulează în Cabinetul privat. Dă înapoi ultima schimbare, câte una, până închizi aplicația.",
     ),
     "Can the app remind me?" to Translation("Kann die App mich erinnern?", "Poate aplicația să-mi amintească?"),
-    "Yes, on a phone, under Accounts. Once a week it asks for your balance, and it warns you a few days before your account may run low. On a computer or on the web it asks on Today when you open the app." to Translation(
-        "Ja, auf einem Handy, unter Konten. Einmal in der Woche fragt sie nach deinem Kontostand, und sie warnt dich ein paar Tage, bevor dein Konto knapp werden könnte. Am Computer oder im Browser fragt sie bei Heute, wenn du die App öffnest.",
-        "Da, pe telefon, în Conturi. O dată pe săptămână te întreabă de sold și te avertizează cu câteva zile înainte ca în cont să rămână puțini bani. Pe computer sau în browser te întreabă în Azi, când deschizi aplicația.",
+    "Yes, on a phone, in the Account Registry. Once a week it asks for your balance, and it warns you a few days before your account may run low. On a computer or on the web it asks in the Private Office when you open the app." to Translation(
+        "Ja, auf einem Handy, im Kontenregister. Einmal in der Woche fragt sie nach deinem Kontostand, und sie warnt dich ein paar Tage, bevor dein Konto knapp werden könnte. Am Computer oder im Browser fragt sie im Privatbüro, wenn du die App öffnest.",
+        "Da, pe telefon, în Registrul conturilor. O dată pe săptămână te întreabă de sold și te avertizează cu câteva zile înainte ca în cont să rămână puțini bani. Pe computer sau în browser te întreabă în Cabinetul privat, când deschizi aplicația.",
     ),
     "Why is my savings transfer not spending?" to Translation(
         "Warum zählt meine Sparüberweisung nicht als Ausgabe?",
         "De ce nu e cheltuială transferul la economii?",
     ),
-    "Money you put aside leaves this account, so the forecast counts it, but it is still yours. Habits shows it apart from spending. If the app guessed a category wrong, change it there." to Translation(
-        "Zurückgelegtes Geld verlässt dieses Konto, darum rechnet die Prognose damit, aber es gehört weiter dir. Gewohnheiten zeigt es getrennt von den Ausgaben. Wenn die App eine Kategorie falsch geraten hat, ändere sie dort.",
-        "Banii puși deoparte pleacă din acest cont, deci prognoza îi numără, dar sunt tot ai tăi. Obiceiuri îi arată separat de cheltuieli. Dacă aplicația a ghicit greșit o categorie, schimb-o acolo.",
+    "Money you put aside leaves this account, so the forecast counts it, but it is still yours. The Audit Office shows it apart from spending. If the app guessed a category wrong, change it there." to Translation(
+        "Zurückgelegtes Geld verlässt dieses Konto, darum rechnet die Prognose damit, aber es gehört weiter dir. Die Revision zeigt es getrennt von den Ausgaben. Wenn die App eine Kategorie falsch geraten hat, ändere sie dort.",
+        "Banii puși deoparte pleacă din acest cont, deci prognoza îi numără, dar sunt tot ai tăi. Biroul de audit îi arată separat de cheltuieli. Dacă aplicația a ghicit greșit o categorie, schimb-o acolo.",
     ),
     "Can I lock the app?" to Translation("Kann ich die App sperren?", "Pot bloca aplicația?"),
-    "Yes, under Accounts, on iPhone and on Android 11 or later, with Face ID, a fingerprint or the device code. There is no lock on a computer or on the web." to Translation(
-        "Ja, unter Konten, auf dem iPhone und ab Android 11, mit Face ID, Fingerabdruck oder Gerätecode. Am Computer und im Browser gibt es keine Sperre.",
-        "Da, în Conturi, pe iPhone și pe Android 11 sau mai nou, cu Face ID, amprentă sau codul dispozitivului. Pe computer și în browser nu există blocare.",
+    "Yes, in the Account Registry, on iPhone and on Android 11 or later, with Face ID, a fingerprint or the device code. There is no lock on a computer or on the web." to Translation(
+        "Ja, im Kontenregister, auf dem iPhone und ab Android 11, mit Face ID, Fingerabdruck oder Gerätecode. Am Computer und im Browser gibt es keine Sperre.",
+        "Da, în Registrul conturilor, pe iPhone și pe Android 11 sau mai nou, cu Face ID, amprentă sau codul dispozitivului. Pe computer și în browser nu există blocare.",
     ),
     "What can the robots do?" to Translation("Was können die Roboter?", "Ce pot face roboții?"),
-    "One explains your figures and tries payments in the simulation, the other answers questions about the app and writes down what you want from us. They cannot pay, move money or change your plan. A language model on your own device answers if there is one: Apple Intelligence on newer iPhones, Gemini Nano on some Android phones, the one in Chrome on a computer, or Qwen 3 through Ollama on a Mac. Elsewhere you get prepared answers." to Translation(
-        "Der eine erklärt deine Zahlen und probiert Zahlungen in der Simulation aus, der andere beantwortet Fragen zur App und schreibt auf, was du von uns möchtest. Sie können nicht zahlen, kein Geld umbuchen und deinen Plan nicht ändern. Es antwortet ein Sprachmodell auf deinem eigenen Gerät, wenn es eines gibt: Apple Intelligence auf neueren iPhones, Gemini Nano auf manchen Android-Handys, das Modell in Chrome am Computer oder Qwen 3 über Ollama auf einem Mac. Sonst bekommst du vorbereitete Antworten.",
-        "Unul îți explică cifrele și încearcă plăți în simulare, celălalt răspunde la întrebări despre aplicație și notează ce vrei de la noi. Nu pot plăti, nu pot muta bani și nu îți pot schimba planul. Răspunde un model de limbaj de pe dispozitivul tău, dacă există unul: Apple Intelligence pe iPhone-urile mai noi, Gemini Nano pe unele telefoane Android, cel din Chrome pe computer sau Qwen 3 prin Ollama pe Mac. În rest primești răspunsuri pregătite.",
+    "The Analyst explains your figures and tries payments in the simulation, the Secretariat answers questions about the app and writes down what you want from us. They cannot pay, move money or change your plan. A language model on your own device answers if there is one: Apple Intelligence on newer iPhones, Gemini Nano on some Android phones, the one in Chrome on a computer, or Qwen 3 through Ollama on a Mac. Elsewhere you get prepared answers." to Translation(
+        "Der Analyst erklärt deine Zahlen und probiert Zahlungen in der Simulation aus, das Sekretariat beantwortet Fragen zur App und schreibt auf, was du von uns möchtest. Sie können nicht zahlen, kein Geld umbuchen und deinen Plan nicht ändern. Es antwortet ein Sprachmodell auf deinem eigenen Gerät, wenn es eines gibt: Apple Intelligence auf neueren iPhones, Gemini Nano auf manchen Android-Handys, das Modell in Chrome am Computer oder Qwen 3 über Ollama auf einem Mac. Sonst bekommst du vorbereitete Antworten.",
+        "Analistul îți explică cifrele și încearcă plăți în simulare, Secretariatul răspunde la întrebări despre aplicație și notează ce vrei de la noi. Nu pot plăti, nu pot muta bani și nu îți pot schimba planul. Răspunde un model de limbaj de pe dispozitivul tău, dacă există unul: Apple Intelligence pe iPhone-urile mai noi, Gemini Nano pe unele telefoane Android, cel din Chrome pe computer sau Qwen 3 prin Ollama pe Mac. În rest primești răspunsuri pregătite.",
     ),
     "What does it cost?" to Translation("Was kostet es?", "Cât costă aplicația?"),
     "The makers have not announced a price. I can write down a question about it for them." to Translation(
         "Die Macher haben noch keinen Preis genannt. Ich kann eine Frage dazu für sie aufschreiben.",
         "Autorii nu au anunțat un preț. Pot nota pentru ei o întrebare despre asta.",
     ),
-    "Tell the help desk what you miss, what went wrong or what you want from us. A request stays on this device until you send it from your own mail program." to Translation(
-        "Sag dem Hilfe-Roboter, was dir fehlt, was schiefging oder was du von uns möchtest. Eine Anfrage bleibt auf diesem Gerät, bis du sie aus deinem eigenen Mailprogramm sendest.",
-        "Spune-i robotului de ajutor ce îți lipsește, ce n-a mers sau ce vrei de la noi. Cererea rămâne pe acest dispozitiv până o trimiți din propriul program de email.",
+    "Tell the Secretariat what you miss, what went wrong or what you want from us. A request stays on this device until you send it from your own mail program." to Translation(
+        "Sag dem Sekretariat, was dir fehlt, was schiefging oder was du von uns möchtest. Eine Anfrage bleibt auf diesem Gerät, bis du sie aus deinem eigenen Mailprogramm sendest.",
+        "Spune-i Secretariatului ce îți lipsește, ce n-a mers sau ce vrei de la noi. Cererea rămâne pe acest dispozitiv până o trimiți din propriul program de email.",
     ),
     "Send by email" to Translation("Per E-Mail senden", "Trimite pe email"),
     "No mail program opened. Save the request as a file instead." to Translation(
         "Es hat sich kein Mailprogramm geöffnet. Speichere die Anfrage stattdessen als Datei.",
         "Nu s-a deschis niciun program de email. Salvează cererea ca fișier.",
     ),
+    "Private Office" to Translation("Privatbüro", "Cabinetul privat"),
+    "Risk Office" to Translation("Risikokontor", "Biroul de risc"),
+    "Concierge" to Translation("Concierge", "Concierge"),
+    "The House" to Translation("Das Haus", "Casa"),
+    "Capital Goals" to Translation("Kapitalziele", "Obiective de capital"),
+    "Treasury" to Translation("Schatzamt", "Trezoreria"),
+    "Audit Office" to Translation("Revision", "Biroul de audit"),
+    "Account Registry" to Translation("Kontenregister", "Registrul conturilor"),
+    "General Ledger" to Translation("Hauptbuch", "Cartea mare"),
+    "Try a payment before you make it." to Translation("Probier eine Zahlung aus, bevor du sie machst.", "Încearcă o plată înainte să o faci."),
+    "Two robots answer: one about your money, one about the app." to Translation("Zwei Roboter antworten: einer zu deinem Geld, einer zur App.", "Răspund doi roboți: unul despre banii tăi, unul despre aplicație."),
+    "Every other office, and the language of the app." to Translation("Alle anderen Abteilungen und die Sprache der App.", "Toate celelalte birouri și limba aplicației."),
+    "The other offices" to Translation("Die anderen Abteilungen", "Celelalte birouri"),
+    "What if your income, bills or spending changed? Try it here." to Translation("Was wäre, wenn sich Einkommen, Rechnungen oder Ausgaben ändern? Probier es hier aus.", "Ce-ar fi dacă s-ar schimba veniturile, facturile sau cheltuielile? Încearcă aici."),
+    "An average month." to Translation("Ein durchschnittlicher Monat.", "O lună obișnuită."),
+    "Income and bills that come back." to Translation("Einkommen und Rechnungen, die wiederkommen.", "Venituri și facturi care revin."),
+    "Where your money goes." to Translation("Wohin dein Geld geht.", "Unde se duc banii tăi."),
+    "Whose money is shown." to Translation("Wessen Geld gezeigt wird.", "Ai cui bani se văd."),
+    "Hide your figures behind a lock." to Translation("Versteck deine Zahlen hinter einer Sperre.", "Ascunde cifrele în spatele unei blocări."),
+    "What is coming up." to Translation("Was demnächst kommt.", "Ce urmează."),
+    "Everything that has happened on this account." to Translation("Alles, was auf diesem Konto passiert ist.", "Tot ce s-a întâmplat în acest cont."),
+    "Bills that cost more or less than before." to Translation("Rechnungen, die mehr oder weniger kosten als vorher.", "Facturi care costă mai mult sau mai puțin decât înainte."),
+    "Holdings" to Translation("Bestände", "Dețineri"),
+    "Stress Test" to Translation("Stresstest", "Test de stres"),
 )

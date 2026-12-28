@@ -19,11 +19,11 @@ class SpeechTest {
         val wrapped = Regex("""\b(?:say|fact)\(\s*(?:About\.\w+, )?"((?:[^"\\]|\\.)*)"""")
         val written = sources.values.flatMap { text -> wrapped.findAll(text).map { it.groupValues[1] } }
         assertTrue(written.size > 250, "the search itself must work")
-        val listed = GUIDE.flatMap { listOf(it.question, it.answer) } + Tab.entries.map { it.name } + Category.entries.map { it.title() } +
+        val listed = GUIDE.flatMap { listOf(it.question, it.answer) } + Tab.entries.flatMap { listOf(it.title, it.plain) } + Category.entries.map { it.title() } +
             Robot.entries.map { it.title } + Month.entries.map { it.name.lowercase().replaceFirstChar(Char::uppercase) } +
             listOf("Idea", "Problem", "Question", "Work", BankState.CANNOT_SAVE, BankState.CANNOT_UNSEAL)
         // Texts in lists are said later, with the name of a variable.
-        val lists = listOf("StartTab.kt" to "val SECTIONS", "SimulateTab.kt" to "val questions", "AskTab.kt" to "val STARTERS").flatMap { (file, start) ->
+        val lists = listOf("SimulateTab.kt" to "val questions", "AskTab.kt" to "val STARTERS").flatMap { (file, start) ->
             Regex("\"([^\"]+)\"").findAll(sources.getValue(file).substringAfter(start).substringBefore("\n)")).map { it.groupValues[1] }
         }
         val reasons = File("../engine/src/commonMain/kotlin/com/cucer/bank/engine/Statement.kt").readText()

@@ -39,7 +39,7 @@ fun Attention(state: BankState) {
     val type = LocalType.current
     val danger = state.danger
     val outlook = state.outlookNow
-    Title(say("Day by day"))
+    Title(say("Daily Allowance"))
     BasicText(allowance(state), Modifier.padding(top = 10.dp), type.body(18.sp))
 
     if (danger == null) {
@@ -48,13 +48,13 @@ fun Attention(state: BankState) {
             Modifier.padding(top = 14.dp), type.body(),
         )
     } else {
-        Title(say("Watch out"), Modifier.padding(top = 28.dp))
+        Title(say("Risk Notice"), Modifier.padding(top = 28.dp))
         BasicText(
             if (danger.day == 0) say("{0} of 100 futures of {1} fall below zero, and it starts today.", outOf100(danger.risk), state.selected.name)
             else say("{0} of 100 futures of {1} fall below zero, and it starts around {2}.", outOf100(danger.risk), state.selected.name, outlook.date(danger.day).spoken()),
             Modifier.padding(top = 10.dp), type.body(),
         )
-        if (danger.remedies.isEmpty()) Small(say("No single step makes a real difference. Look at income and bills under Month."), Modifier.padding(top = 10.dp))
+        if (danger.remedies.isEmpty()) Small(say("No single step makes a real difference. Look at income and bills in the Treasury."), Modifier.padding(top = 10.dp))
         for (remedy in danger.remedies) {
             Line(words(remedy), say("Then {0} of 100 futures fall below zero.", outOf100(remedy.risk)), "") {
                 // Only a move of money can be done from here. The others change the plan, and the rest is up to the person.
@@ -65,7 +65,7 @@ fun Attention(state: BankState) {
 
     val habits = state.habits
     val changes = habits?.priceChanges.orEmpty().filter { it.since.daysUntil(state.today) <= NEWS_DAYS }
-    if (changes.isNotEmpty()) Title(say("Prices that changed"), Modifier.padding(top = 28.dp))
+    if (changes.isNotEmpty()) Heading(say("Price Watch"), say("Bills that cost more or less than before."), Modifier.padding(top = 28.dp))
     for (change in changes) {
         val more = change.now - change.before
         Line(
@@ -74,18 +74,18 @@ fun Attention(state: BankState) {
         )
     }
     if (habits != null && habits.to.daysUntil(state.today) > STALE_DAYS) {
-        BasicText(say("Your last statement ends on {0}. Add a newer one under Habits to keep the forecast honest.", habits.to.spoken()), Modifier.padding(top = 24.dp), type.body())
+        BasicText(say("Your last statement ends on {0}. Add a newer one in the Audit Office to keep the forecast honest.", habits.to.spoken()), Modifier.padding(top = 24.dp), type.body())
     }
     Buttons { Pill(say("Undo"), state::undo, enabled = state.canUndo) }
 }
 
 /**
  * What can be spent each day until money comes in. Paying a little every day is never riskier than paying it
- * all today, so dividing the free amount by the days left keeps the promise of "Free to spend".
+ * all today, so dividing the free amount by the days left keeps the promise of "Free capital".
  */
 private fun allowance(state: BankState): String {
     val free = state.outlookNow.freeToSpend()
-    val days = state.nextIncome ?: return say("{0} is free to spend. Add your income under Month to see what that means for each day.", free.format(false))
+    val days = state.nextIncome ?: return say("{0} is free to spend. Add your income in the Treasury to see what that means for each day.", free.format(false))
     val date = state.outlookNow.date(days).spoken()
     val extra = Cents(free.value / days)
     val usual = state.holding.spending.daily
@@ -109,7 +109,6 @@ private const val GOAL_MONTHS = 12
 /** What the person is saving for on the selected account, and how likely each goal is. */
 @Composable
 fun Goals(state: BankState) {
-    Title(say("Goals"))
     val goals = state.holding.goals.sortedBy { it.by }
     if (goals.isEmpty()) Small(say("Name an amount and a day. The app tells you how many of 100 futures get there."), Modifier.padding(top = 10.dp))
     for (goal in goals) key(goal) { GoalCard(state, goal) }

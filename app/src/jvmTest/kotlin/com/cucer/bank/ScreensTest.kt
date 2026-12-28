@@ -83,14 +83,14 @@ class ScreensTest {
         press("See it on the sky")
         assertEquals(450.euros, state.amount)
         assertEquals(LocalDate(2027, 2, 15), state.outlook.date(state.day))
-        // It opened Simulate, and the conversation is still there afterwards.
-        press("Ask")
+        // It opened the Risk Office, and the conversation is still there afterwards.
+        press("Concierge")
         onNodeWithText("Can I pay 450 on 15 February?").assertExists()
     }
 
-    /** A wish goes to the help desk, and is kept only after a yes. */
+    /** A wish goes to the Secretariat, and is kept only after a yes. */
     @Test fun leavingARequest() = use(Tab.Ask) {
-        press("Help desk")
+        press("Secretariat")
         field("Your question").performTextInput("Zebra stripes please")
         press("Send")
         press("Keep it")
@@ -140,11 +140,11 @@ class ScreensTest {
 
     /** Everything that is not on the first screen is one step away. */
     @Test fun findingTheOtherSections() = use(Tab.Today) {
-        press("More")
-        press("Open Month")
-        onNodeWithText("An average month").assertExists()
-        press("Activity")
-        onNodeWithText("Coming up").assertExists()
+        press("The House")
+        press("Open Treasury")
+        onNodeWithText("Cash Flow").assertExists()
+        press("General Ledger")
+        onNodeWithText("Payment Calendar").assertExists()
     }
 
     /** A week later the app asks, and one press sets the balance it expected. */
@@ -172,7 +172,7 @@ class ScreensTest {
             press("Add")
             assertEquals(Recurring(2, "Insurance", -(520.euros), every = 12, month = 3), state.holding.recurring.single())
             onNodeWithText("Every year, next on 2 March").assertExists()
-            press("Activity")
+            press("General Ledger")
             onNodeWithText("2 March, every year").assertExists()
         }
     }
@@ -195,17 +195,17 @@ class ScreensTest {
     /** After an undo the field shows the old balance again, and not what was typed. */
     @Test fun settingABalanceFollowedByUndo() = use(Tab.Accounts) {
         val before = state.balance
-        field("Balance of Everyday").performTextReplacement("1.850,50")
+        field("Balance of Principal").performTextReplacement("1.850,50")
         press("Set balance")
         assertEquals(Cents(185050), state.balance)
         press("Undo")
         assertEquals(before, state.balance)
-        onNode(hasSetTextAction() and hasContentDescription("Balance of Everyday") and hasText(before.format().drop(1))).assertExists()
+        onNode(hasSetTextAction() and hasContentDescription("Balance of Principal") and hasText(before.format().drop(1))).assertExists()
     }
 
     /** The button stays off, and the field says how to write it. */
     @Test fun anUnclearAmountCannotBeUsed() = use(Tab.Accounts) {
-        field("Balance of Everyday").performTextReplacement("12.3456")
+        field("Balance of Principal").performTextReplacement("12.3456")
         onNodeWithText("Set balance").performScrollTo().assertIsNotEnabled()
         onNodeWithText("Write it like 1234.56").assertExists()
     }
@@ -238,8 +238,8 @@ class ScreensTest {
     /** From a file to a graded forecast, using only the buttons. */
     @Test fun importingAStatement() = use(Tab.Habits) {
         press("Try an invented statement")
-        field("What Everyday holds now, as your bank shows it").performTextReplacement("1.750,25")
-        press("Add to Everyday")
+        field("What Principal holds now, as your bank shows it").performTextReplacement("1.750,25")
+        press("Add to Principal")
         assertEquals(Cents(175025), state.balance)
         press("Use this in my plan")
         assertTrue(!state.canLearn)
@@ -250,7 +250,7 @@ class ScreensTest {
     /** Six months ahead is where the slider starts. */
     @Test fun addingAGoal() = use(Tab.Goals) {
         field("What for").performTextInput("Bike")
-        field("Have on Everyday").performTextInput("3000")
+        field("Have on Principal").performTextInput("3000")
         press("Add goal")
         assertEquals(Goal("Bike", 3000.euros, LocalDate(2027, 6, 26)), state.holding.goals.single())
         press("Remove goal")
@@ -263,7 +263,7 @@ class ScreensTest {
         field("Amount").performTextInput("150")
         field("Day, 1 to 31").performTextReplacement("16")
         press("Move to Reserve")
-        assertEquals(Standing(16, "To Reserve", Demo.Everyday, Demo.Reserve, 150.euros), state.bank.standing.single())
+        assertEquals(Standing(16, "To Reserve", Demo.Principal, Demo.Reserve, 150.euros), state.bank.standing.single())
         press("Stop")
         assertTrue(state.bank.standing.isEmpty())
     }
@@ -299,8 +299,8 @@ class ScreensTest {
         state.showOwn()
         state.setBalance(-(250.euros))
         use(Tab.Accounts) {
-            field("Balance of Everyday").assertTextContains("-250")
-            field("Balance of Everyday").performTextReplacement("−300,50")
+            field("Balance of Principal").assertTextContains("-250")
+            field("Balance of Principal").performTextReplacement("−300,50")
             press("Set balance")
             assertEquals(-Cents(30050), state.balance)
             onAllNodesWithText("±").onFirst().performScrollTo().performMouseInput { click() }
@@ -314,7 +314,7 @@ class ScreensTest {
         field("Your question").performTextInput("Can I pay 457?")
         press("Send")
         onNodeWithText("Can I pay 457?").assertExists()
-        runOnUiThread { state.select(Demo.Travel) }
+        runOnUiThread { state.select(Demo.GrandTour) }
         waitForIdle()
         onNodeWithText("Can I pay 457?").assertDoesNotExist()
     }
@@ -332,7 +332,7 @@ class ScreensTest {
         val device = Device(Vault.InMemory(mutableMapOf("lock" to "on")), lock = reader, drawing = Drawing(calm = true))
         setContent { CompositionLocalProvider(LocalLifecycleOwner provides owner) { App(device) } }
         waitForIdle()
-        press("Ask")
+        press("Concierge")
         field("Your question").performTextInput("Can I pay 457?")
         press("Send")
         runOnUiThread { owner.lifecycle.currentState = Lifecycle.State.CREATED }

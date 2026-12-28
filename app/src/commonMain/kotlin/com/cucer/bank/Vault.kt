@@ -4,8 +4,16 @@
 package com.cucer.bank
 
 import com.cucer.bank.engine.Bank
+import com.cucer.bank.engine.Demo
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
 
 /**
  * A place on this device that keeps text between two runs of the app.
@@ -76,7 +84,44 @@ data class Saved(
         // The version must be in the file even while it still equals the default.
         private val format = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
-        /** Throws [IllegalArgumentException] for text that is damaged or breaks a rule of the bank. */
-        fun fromText(text: String): Saved = format.decodeFromString(serializer(), text)
+        /** What the accounts of the demo were called before, and what they are called now. */
+        private val renamed = mapOf("Everyday" to Demo.Principal.name, "Travel" to Demo.GrandTour.name)
+
+        /**
+         * Throws [IllegalArgumentException] for text that is damaged or breaks a rule of the bank.
+         *
+         * A demo that was saved under the earlier names of its accounts gets the new ones. The person's own accounts
+         * keep the names they have.
+         */
+        fun fromText(text: String): Saved {
+            val all = format.parseToJsonElement(text).jsonObject
+            val demo = all["demo"] ?: return format.decodeFromString(serializer(), text)
+            // With a new name already taken by an account that the person opened, two accounts would become one.
+            if (accountsIn(demo).any { it in renamed.values }) return format.decodeFromJsonElement(serializer(), all)
+            val showsOwn = (all["showsOwn"] as? JsonPrimitive)?.booleanOrNull == true
+            val selected = (all["selected"] as? JsonPrimitive)?.contentOrNull
+            return format.decodeFromJsonElement(serializer(), JsonObject(all + buildMap {
+                put("demo", rename(demo))
+                if (!showsOwn) renamed[selected]?.let { put("selected", JsonPrimitive(it)) }
+            }))
+        }
+
+        /** The name of an own account, when [element] is one. Shops and employers are not. */
+        private fun ownName(element: JsonObject) =
+            (element["name"] as? JsonPrimitive)?.contentOrNull?.takeIf { (element["own"] as? JsonPrimitive)?.booleanOrNull == true }
+
+        /** The names of all own accounts anywhere inside [element]. */
+        private fun accountsIn(element: JsonElement): List<String> = when (element) {
+            is JsonObject -> listOfNotNull(ownName(element)) + element.values.flatMap(::accountsIn)
+            is JsonArray -> element.flatMap(::accountsIn)
+            else -> emptyList()
+        }
+
+        /** The same [element] with the new names on the accounts of the demo. */
+        private fun rename(element: JsonElement): JsonElement = when (element) {
+            is JsonObject -> renamed[ownName(element)]?.let { JsonObject(element + ("name" to JsonPrimitive(it))) } ?: JsonObject(element.mapValues { rename(it.value) })
+            is JsonArray -> JsonArray(element.map(::rename))
+            else -> element
+        }
     }
 }
