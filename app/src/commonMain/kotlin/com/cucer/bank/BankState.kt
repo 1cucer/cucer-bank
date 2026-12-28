@@ -235,8 +235,8 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
      * choosing a day means paying at once.
      */
     fun tryDay(value: Int) { day = value.coerceIn(0, outlook.lastDay); parts = 1; asksToConfirm = false }
-    /** Tries the payment in this many monthly parts, the first of them today. */
-    fun tryParts(value: Int) { parts = value; if (value > 1) day = 0; asksToConfirm = false }
+    /** Tries the payment in this many monthly parts, the first of them today. One part means all of it today. */
+    fun tryParts(value: Int) { parts = value; day = 0; asksToConfirm = false }
     /** Tries another income, other bills or other spending. The real plan stays as it is. */
     fun tryWhatIf(value: WhatIf) { whatIf = value; asksToConfirm = false }
     /** Changes what the payment is called. */
@@ -490,19 +490,17 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     private fun load(): Saved? {
         val text = try {
             vault.read(Vault.BANK) ?: return null
-        } catch (_: CannotUnseal) {
+        } catch (reason: Exception) {
+            // Whatever the reason, the figures may still be there, so nothing may be written over them.
             isLocked = true
-            notice = say(CANNOT_UNSEAL)
-            return null
-        } catch (_: Exception) {
-            notice = say(CANNOT_SAVE)
+            notice = say(if (reason is CannotUnseal) CANNOT_UNSEAL else CANNOT_SAVE)
             return null
         }
         return try {
             Saved.fromText(text)
         } catch (_: IllegalArgumentException) {
             notice = say("The saved figures could not be read. They were set aside, and the demo starts fresh.")
-            try { vault.write(Vault.UNREADABLE, text) } catch (_: Exception) { notice = say(CANNOT_SAVE) }
+            try { vault.write(Vault.UNREADABLE, text) } catch (_: Exception) { isLocked = true; notice = say(CANNOT_UNSEAL) }
             null
         }
     }

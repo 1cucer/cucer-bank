@@ -91,7 +91,7 @@ private object KeyStoreSealer : Sealer {
         )
     }.generateKey()
 
-    private fun attempt(work: () -> String): String? = try { work() } catch (_: GeneralSecurityException) { null } catch (_: IllegalArgumentException) { null }
+    private fun attempt(work: () -> String): String? = try { work() } catch (_: GeneralSecurityException) { null } catch (_: IllegalArgumentException) { null } catch (_: java.security.ProviderException) { null }
 }
 
 /** The file window of the system. The app sees the one file that was chosen and needs no permission for others. */

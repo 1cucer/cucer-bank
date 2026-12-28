@@ -32,7 +32,7 @@ One Kotlin codebase runs on Android, iPhone, Mac, Windows, Linux and in the brow
 
 ## What is not proven yet
 
-- Only invented people have been simulated. No real person has used the app with their own figures.
+- The forecasts were measured on invented people only, and nobody outside the house has tested the app yet.
 - It has run on simulated phones, not on a real one.
 - The balance is typed in or read from a statement. There is no live link to a bank.
 
