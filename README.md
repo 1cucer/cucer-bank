@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://github.com/1cucer/cucer-bank/releases/latest">
+  <a href="https://github.com/thecucer/cucer-bank/releases/latest">
     <picture>
       <source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="docs/film-narrow.webp">
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/film-wide.webp">
@@ -14,7 +14,7 @@
 
 **One account. 2,000 futures. See which ones a payment brings down, before you make it.**
 
-### [Download the latest version](https://github.com/1cucer/cucer-bank/releases/latest)
+### [Download the latest version](https://github.com/thecucer/cucer-bank/releases/latest)
 
 For Mac and Android, and as a website that you can run yourself. No account to open. Name a price, drag the sun to a day, and watch.
 
@@ -120,19 +120,19 @@ To put the 30 questions to your own model: `CUCER_BANK_ASK=1 ./gradlew :app:jvmT
 
 ## The family
 
-Cucer Bank comes from the house of [CUCER](https://github.com/1cucer).
+Cucer Bank comes from the house of [CUCER](https://github.com/thecucer).
 
 | | |
 | :-- | :-- |
-| [Cucer Intelligence](https://github.com/1cucer/cucer-intelligence) | The app and the website of the house, in red on black. The page shows them; the code is private. |
+| [Cucer Intelligence](https://github.com/thecucer/cucer-intelligence) | The app and the website of the house, in red on black. The page shows them; the code is private. |
 | **Cucer Bank** | One account, 2,000 futures. |
-| [Red Blocks](https://github.com/1cucer/red-blocks) | A falling blocks game in one colour. |
+| [Red Blocks](https://github.com/houseofcucer/red-blocks) | A falling blocks game in one colour. |
 
 One red thread joins them, in the app under The House and at the foot of the first page. When a visitor arrives from the house, a red spark flies in and the futures grow from it. The apps open each other through `cucerbank://open?from=house`, which carries only that one word and no figures.
 
 ## Versions
 
-Every version has a number of the form major.minor.patch, a tag in this repository, and [a page](https://github.com/1cucer/cucer-bank/releases) that says what changed for you. The notes are kept in `docs/releases`. Pushing a tag such as `v1.0.0` runs all tests, builds the files and publishes the page.
+Every version has a number of the form major.minor.patch, a tag in this repository, and [a page](https://github.com/thecucer/cucer-bank/releases) that says what changed for you. The notes are kept in `docs/releases`. Pushing a tag such as `v1.0.0` runs all tests, builds the files and publishes the page.
 
 ## Licence
 

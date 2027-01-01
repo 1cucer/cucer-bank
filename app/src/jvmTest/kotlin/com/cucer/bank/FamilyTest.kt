@@ -60,7 +60,7 @@ class FamilyTest {
     /** 2. What people get shows no address that works only on the computer of the makers. */
     @Test fun theFinishedAppShowsNoLocalAddress() {
         val links = family.nodes(Doors()).flatMap { listOfNotNull(it.app, it.web) }
-        assertEquals(listOf("https://github.com/1cucer?from=bank"), links)
+        assertEquals(listOf("https://github.com/thecucer?from=bank"), links)
         val house = family.nodes(makers).single { it.name == "The House of Cucer" }
         assertEquals("cucerhouse://open?from=bank" to "http://127.0.0.1:3000?from=bank", house.app to house.web)
     }
@@ -98,7 +98,7 @@ class FamilyTest {
             onNodeWithText("CUCER on GitHub").performScrollTo()
             mainClock.autoAdvance = false
             onNodeWithText("CUCER on GitHub").performClick()
-            assertEquals(listOf("https://github.com/1cucer?from=bank"), opened)
+            assertEquals(listOf("https://github.com/thecucer?from=bank"), opened)
         }
         val thread = RedThread().apply { sun = Offset(50f, 50f) }
         Arrival.from("house")
