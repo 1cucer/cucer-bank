@@ -49,7 +49,10 @@ class Habits private constructor(
     fun applyTo(holding: Holding): Holding = holding.copy(
         // What the person said about rarer bills stays, unless the statements know the same bill themselves.
         recurring = if (regular.isEmpty()) holding.recurring
-        else regular + holding.recurring.filter { own -> own.every > 1 && regular.none { it.isLike(own) } },
+        else regular.map { item ->
+            // A statement shows that a loan is paid, but not when it ends. That stays as the person said.
+            holding.recurring.find { it.until != null && it.isLike(item) && it.every == item.every }?.let { item.copy(until = it.until, interest = it.interest).onDay(item.dayOfMonth) } ?: item
+        } + holding.recurring.filter { own -> own.every > 1 && regular.none { it.isLike(own) } },
         spending = spending ?: holding.spending,
     )
 

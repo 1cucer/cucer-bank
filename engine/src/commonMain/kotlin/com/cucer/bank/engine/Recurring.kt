@@ -25,6 +25,10 @@ data class Recurring(
     val amount: Cents,
     val every: Int = 1,
     val month: Int = 1,
+    /** The day of the last payment, or null when it goes on. A loan ends, and the forecast knows when. */
+    val until: LocalDate? = null,
+    /** The yearly interest of a loan, in percent. It changes no payment, and says what the loan costs. */
+    val interest: Double = 0.0,
     /**
      * Before this day the money does not move, because the bank already booked this turn ahead of time. The bank works
      * it out from the ledger whenever it is asked for a forecast, so it is never saved.
@@ -36,14 +40,26 @@ data class Recurring(
         require(amount != Cents.Zero) { "A regular item moves some money" }
         require(every in RHYTHMS) { "No item comes every $every months" }
         require(month in 1..12) { "No year has a month $month" }
+        require(interest in 0.0..100.0) { "No loan costs $interest percent" }
     }
 
     /** Whether the money moves on [date]. */
     fun fallsOn(date: LocalDate): Boolean =
-        date.day == minOf(dayOfMonth, date.lastDayOfMonth()) && (date.month.number - month) % every == 0 && (notBefore == null || date >= notBefore)
+        date.day == minOf(dayOfMonth, date.lastDayOfMonth()) && (date.month.number - month) % every == 0 && (notBefore == null || date >= notBefore) && (until == null || date <= until)
 
-    /** The first day after [date] on which the money moves. It is a year away at most, or two when a yearly item came early. */
-    fun next(date: LocalDate): LocalDate = generateSequence(date.plus(1, DateTimeUnit.DAY)) { it.plus(1, DateTimeUnit.DAY) }.first(::fallsOn)
+    /** Whether nothing moves any more after [date]. */
+    fun isOver(date: LocalDate): Boolean = until != null && (date >= until || notBefore != null && notBefore > until)
+
+    /** The same item on another day of the month. The last payment moves with it and stays in its month. */
+    fun onDay(day: Int): Recurring = copy(
+        dayOfMonth = day, until = until?.let { LocalDate(it.year, it.month, minOf(day, it.lastDayOfMonth())) },
+    )
+
+    /**
+     * The first day after [date] on which the money moves. It is a year away at most, or two when a yearly item came
+     * early. For an item that [isOver], it is a day after its end.
+     */
+    fun next(date: LocalDate): LocalDate = generateSequence(date.plus(1, DateTimeUnit.DAY)) { it.plus(1, DateTimeUnit.DAY) }.first { fallsOn(it) || until != null && it > until }
 
     companion object {
         /** The rhythms the app knows, in months. Each divides a year, so the same months return every year. */

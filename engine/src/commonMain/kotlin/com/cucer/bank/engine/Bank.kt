@@ -50,6 +50,10 @@ data class Holding(
     val goals: List<Goal> = emptyList(),
     /** What the person said a payee is for, by its [familiar] name. It wins over the guess of the app. */
     val categories: Map<String, Category> = emptyMap(),
+    /** What the person would like to buy. */
+    val wishes: List<Wish> = emptyList(),
+    /** The most the person wants to spend on a category in one month. */
+    val limits: Map<Category, Cents> = emptyMap(),
     /** The day on which the person last confirmed the balance, or null when they never did. */
     val checkedOn: LocalDate? = null,
 ) {
@@ -126,7 +130,7 @@ data class Bank(
     fun expected(account: Account): Holding = holding(account).let { holding ->
         val early = bookedEarly(account)
         holding.copy(
-            recurring = movesOf(account).mapIndexed { index, item -> early[index]?.let { item.copy(notBefore = it.due.plus(1, DateTimeUnit.DAY)) } ?: item },
+            recurring = movesOf(account).mapIndexed { index, item -> early[index]?.let { item.copy(notBefore = it.due.plus(1, DateTimeUnit.DAY)) } ?: item }.filterNot { it.isOver(asOf) },
             // Money that moves to another own account is put aside, whatever the transfer is called.
             categories = holding.categories + standing.filter { it.from == account }.associate { it.label.familiar() to Category.Savings },
         )
@@ -197,6 +201,17 @@ data class Bank(
         val holding = holding(account)
         val days = holding.checkedOn?.daysUntil(asOf)?.coerceAtLeast(0) ?: 0
         return balance(account) - Cents(holding.spending.daily.value * days)
+    }
+
+    /**
+     * What was spent from [account] in the month of [day], up to and including that day, by category. It counts what the
+     * statements show, what was paid in the app and the bills that fell due. Corrections and own transfers are no spending.
+     */
+    fun spentInMonth(account: Account, day: LocalDate): Map<Category, Cents> {
+        val holding = holding(account)
+        return ledger.entries
+            .filter { it.from == account && !it.to.own && it.to != World && it.date <= day && it.date.year == day.year && it.date.month == day.month }
+            .groupBy { holding.category(if (it.to == Merchant) it.label else it.to.name) }.mapValues { (_, entries) -> entries.map(Entry::amount).sum() }
     }
 
     /** Only money that is there can be paid. An own account is never overdrawn by a payment made in the app. */
@@ -347,7 +362,10 @@ data class Bank(
     fun settle(today: LocalDate): Bank {
         if (today <= asOf) return this
         val due = mutableListOf<Entry>()
-        val plans = holdings.map { expected(it.account).recurring.take(it.recurring.size) }
+        val plans = holdings.map { holding ->
+            val early = bookedEarly(holding.account)
+            holding.recurring.mapIndexed { index, item -> early[index]?.let { item.copy(notBefore = it.due.plus(1, DateTimeUnit.DAY)) } ?: item }
+        }
         val shown = holdings.flatMap { holding ->
             bookedEarly(holding.account).filter { (index, early) -> index >= holding.recurring.size && early.due <= today }.values.map { it.line }
         }
@@ -370,7 +388,7 @@ data class Bank(
         }
         return copy(
             asOf = today,
-            holdings = holdings.map { holding -> holding.copy(scheduled = holding.scheduled.filter { it.date > today }) },
+            holdings = holdings.map { holding -> holding.copy(scheduled = holding.scheduled.filter { it.date > today }, recurring = holding.recurring.filterNot { it.isOver(today) }) },
             ledger = Ledger(shown.fold(ledger.entries) { entries, line -> entries - line } + due),
         )
     }
