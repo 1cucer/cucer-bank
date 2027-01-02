@@ -23,8 +23,16 @@ fun main() { Arrival.from(takeFrom()); BrowserVault.open { vault -> ComposeViewp
     App(remember { Device(vault, BrowserDocuments, drawing = Drawing(calm = wantsCalm()), mind = SmallMind(ChromeModel), doors = Doors(isLocal()) { false }) })
 } } }
 
-/** Removes the text that the page shows while the app loads. */
-private fun stopWaiting(): Unit = js("{ const wait = document.getElementById('wait'); if (wait) wait.remove() }")
+/**
+ * Removes the text that the page shows while the app loads, and hands the keyboard to the app. Otherwise a key could be
+ * typed only after a first click somewhere.
+ */
+private fun stopWaiting(): Unit = js(
+    """{
+        const wait = document.getElementById("wait"); if (wait) wait.remove();
+        for (const part of document.querySelectorAll("#app *")) { const canvas = part.shadowRoot && part.shadowRoot.querySelector("canvas"); if (canvas) canvas.focus(); }
+    }""",
+)
 /** The product named in the address of the page, or null. It is taken out of the address, so that a copied or reloaded page has none. */
 private fun takeFrom(): String? = js(
     """{

@@ -25,4 +25,12 @@ tasks.register<Sync>("site") {
     // The family line has its addresses from the same file as the app.
     from(rootProject.file("app/src/commonMain/composeResources/files/family.json"))
     into(layout.buildDirectory.dir("site"))
+    // The app's programs are named only inside its script. Named in the page too, they load beside it and not after it.
+    val app = layout.buildDirectory.dir("site/app")
+    doLast {
+        val folder = app.get().asFile
+        val early = folder.listFiles()!!.filter { it.extension == "wasm" }.sortedBy { it.name }
+            .joinToString("") { "    <link rel=\"preload\" href=\"${it.name}\" as=\"fetch\" type=\"application/wasm\" crossorigin>\n" }
+        File(folder, "index.html").apply { writeText(readText().replace("</head>", "$early</head>")) }
+    }
 }

@@ -47,7 +47,8 @@ fun Small(text: String, modifier: Modifier = Modifier) = BasicText(text, modifie
 @Composable
 fun Setting(label: String, value: @Composable () -> Unit) =
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        BasicText(label, style = LocalType.current.body())
+        // A long label takes a second line. Otherwise it would push its buttons out of the screen.
+        BasicText(label, Modifier.weight(1f).padding(end = 12.dp), LocalType.current.body())
         value()
     }
 

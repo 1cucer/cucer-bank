@@ -20,7 +20,7 @@ import com.cucer.bank.engine.Cents
 import com.cucer.bank.resources.Res
 import com.cucer.bank.resources.instrument_regular
 import com.cucer.bank.resources.instrument_semibold
-import com.cucer.bank.resources.italiana
+import com.cucer.bank.resources.cucer_display
 import org.jetbrains.compose.resources.Font
 
 /**
@@ -65,14 +65,14 @@ class Type(val display: FontFamily, val text: FontFamily) {
     /** A large figure, or a name without special letters. */
     fun title(size: TextUnit) = TextStyle(Palette.Cream, size, fontFamily = display, lineHeight = size * 1.05)
 
-    /** Words in large. Italiana has no ă, ș or ț, so Romanian headings use the text font, a little smaller. */
-    fun heading(size: TextUnit) = if (Speech.language == Language.Romanian) title(size * 0.86).copy(fontFamily = text) else title(size)
+    /** Words in large. */
+    fun heading(size: TextUnit) = title(size)
 
     /** Ordinary text, 16 sp and cream unless something else is asked for. */
     fun body(size: TextUnit = 16.sp, color: Color = Palette.Cream, weight: FontWeight = FontWeight.Normal) =
         TextStyle(color, size, weight, fontFamily = text, lineHeight = size * 1.4)
 
-    /** Italiana has no euro or minus sign, so those two come from the text font, a little smaller. */
+    /** The display font has no euro or minus sign, so those two come from the text font, a little smaller. */
     fun money(amount: Cents, decimals: Boolean = false) = buildAnnotatedString {
         val (signs, digits) = amount.format(decimals).let { it.substringBefore('€') + '€' to it.substringAfter('€') }
         withStyle(SpanStyle(fontFamily = text, fontSize = 0.8.em)) { append(signs) }
@@ -86,7 +86,7 @@ val LocalType = staticCompositionLocalOf<Type> { error("No type") }
 /** Loads both typefaces from the app's own files. Nothing is fetched from the internet. */
 @Composable
 fun loadType() = Type(
-    display = FontFamily(Font(Res.font.italiana)),
+    display = FontFamily(Font(Res.font.cucer_display)),
     text = FontFamily(
         Font(Res.font.instrument_regular, FontWeight.Normal),
         Font(Res.font.instrument_semibold, FontWeight.SemiBold),

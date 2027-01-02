@@ -88,7 +88,7 @@ fun Limits(state: BankState) {
         Buttons { Pill(say("Remove"), { state.setLimit(category, null) }) }
     }
     key(state.selected, state.showsOwn, limits) {
-        var category by remember { mutableStateOf(LIMITED.firstOrNull { it !in limits } ?: Category.Food) }
+        var category by remember { mutableStateOf((listOf(Category.Food, Category.GoingOut, Category.Shopping) + LIMITED).firstOrNull { it !in limits } ?: Category.Food) }
         var amount by remember { mutableStateOf<Cents?>(Cents.Zero) }
         fun set() { amount?.takeIf { it > Cents.Zero }?.let { state.setLimit(category, it) } }
         Choices(LIMITED, category, { it.title() }, { category = it })

@@ -255,7 +255,7 @@ enum class Errand { Create, Change, Remove }
 fun LockSetting(lock: Lock) {
     val scope = rememberCoroutineScope()
     Heading(say("Discretion"), say("Hide your figures behind a lock."), Modifier.padding(top = 36.dp))
-    Setting(say("A key of six digits")) {
+    Setting(say("Your key")) {
         if (!lock.hasKey) Chip(say("Make a key"), { lock.goTo(Errand.Create) })
         else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip(say("Change"), { lock.goTo(Errand.Change) })

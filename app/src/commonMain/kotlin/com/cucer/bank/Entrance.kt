@@ -90,9 +90,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.cucer.bank.engine.Demo
+import com.cucer.bank.engine.Luck
 import com.cucer.bank.engine.Outlook
+import com.cucer.bank.engine.Walks
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import kotlinx.datetime.LocalDate
 
@@ -157,7 +162,12 @@ fun Entrance(lock: Lock, today: LocalDate, hour: Int, vault: Vault, erase: () ->
     val calm = LocalDrawing.current.calm
     val scope = rememberCoroutineScope()
     val dawn = remember { Dawn(calm) }
-    val outlook = remember(today) { BankState(today).outlookNow }
+    // Only as many futures as are drawn. Simulating all of them would hold up the first picture.
+    val outlook = remember(today) {
+        val demo = Demo.bank(today)
+        val first = demo.holding(demo.accounts.first())
+        Outlook(Walks.simulate(today, first.recurring, first.spending, Luck.draw(count = DRAWN)), demo.balance(demo.accounts.first()), first.scheduled)
+    }
     var step by remember { mutableStateOf(if (!lock.isOpen) Step.Enter else when (lock.errand) { Errand.Create -> Step.Choose; null -> Step.Welcome; else -> Step.Enter }) }
     var digits by remember { mutableStateOf("") }
     /** The digits that were chosen first and have to be repeated. */
@@ -202,7 +212,11 @@ fun Entrance(lock: Lock, today: LocalDate, hour: Int, vault: Vault, erase: () ->
     }
     fun delete() { if (!busy && digits.isNotEmpty()) { digits = digits.dropLast(1); scope.launch { dawn.rise(digits.length) } } }
 
-    LaunchedEffect(Unit) { dawn.begin() }
+    LaunchedEffect(Unit) {
+        dawn.begin()
+        // The app behind the door needs all futures. They are drawn now, while nothing moves, so that it opens at once.
+        withContext(Dispatchers.Default) { Luck.Standard }
+    }
     LaunchedEffect(typing) { if (typing) focus.requestFocus() }
     LaunchedEffect(wait > 0) { while (wait > 0) { delay(250); wait = lock.waits() } }
     // Not before the app is in front again: a question asked in the background is never seen.
@@ -281,8 +295,8 @@ private fun Words(step: Step, lock: Lock, hour: Int, wide: Boolean, news: String
         Step.Enter -> if (!lock.hasKey) say("Locked") else if (lock.errand != null) say("Enter your present key first.") else say("Enter your key.")
         Step.Forgotten -> say("Nobody can tell you a forgotten key, not even its makers. You can start over, and that deletes your own figures from this device for good.")
     }
-    // The headings of Italiana have no letters such as ș, which a name may have in any language.
-    val large = (if (wide) 60.sp else 34.sp).let { if (title.all { letter -> letter.code < 0x180 && letter !in "ăĂ" }) type.heading(it) else type.title(it * 0.86).copy(fontFamily = type.text) }
+    // The display font knows the letters of the three languages, and a name may have others.
+    val large = (if (wide) 60.sp else 34.sp).let { if (title.all { letter -> letter.code < 0x100 || letter in "ăĂșȘțȚ" }) type.heading(it) else type.title(it * 0.86).copy(fontFamily = type.text) }
     // On a phone the two halves of the promise stand under each other.
     BasicText(if (step == Step.Welcome && !wide) title.replace(". ", ".\n") else title, Modifier.semantics { heading() }, large)
     BasicText(

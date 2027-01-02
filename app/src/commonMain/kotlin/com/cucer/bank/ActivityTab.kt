@@ -3,6 +3,7 @@
  */
 package com.cucer.bank
 
+import com.cucer.bank.engine.Bank
 import com.cucer.bank.engine.Origin
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -66,7 +67,7 @@ fun History(state: BankState, files: Files? = null) {
         val date = if (entry.date == state.today) say("Today") else entry.date.spoken()
         val comesIn = entry.to == account
         Line(
-            entry.label, listOfNotNull(date, if (entry.origin == Origin.Expected) say("as planned") else null, if (comesIn) say("from {0}", entry.from.name) else say("to {0}", entry.to.name)).joinToString(", "),
+            entry.label, listOfNotNull(date, if (entry.origin == Origin.Expected) say("as planned") else null, if (comesIn) say("from {0}", entry.from.name) else if (entry.to == Bank.Merchant) null else say("to {0}", entry.to.name)).joinToString(", "),
             if (comesIn) "+" + entry.amount.format() else (-entry.amount).format(),
         )
     }

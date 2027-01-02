@@ -8,7 +8,6 @@ import com.cucer.bank.engine.Demo
 
 internal val TRANSLATIONS: Map<String, Translation> = mapOf(
     // The entrance.
-    "A key of six digits" to Translation("Ein Schlüssel aus sechs Ziffern", "O cheie din șase cifre"),
     "And once more" to Translation("Und noch einmal", "Încă o dată"),
     "Back" to Translation("Zurück", "Înapoi"),
     "Choose your key" to Translation("Wähle deinen Schlüssel", "Alege-ți cheia"),
@@ -57,7 +56,7 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
         "Sieh vor der Zahlung, was sie mit deinen nächsten fünf Monaten macht. Eine Demo, keine Bank.",
         "Vezi ce face o plată cu următoarele tale cinci luni, înainte s-o faci. Un demo, nu o bancă.",
     ),
-    "A bike, say" to Translation("Zum Beispiel ein Fahrrad", "De exemplu o bicicletă"),
+    "A bike, say" to Translation("Ein Fahrrad", "O bicicletă"),
     "A demo, not a bank: no real accounts, people or payments." to Translation(
         "Eine Demo, keine Bank: keine echten Konten, Personen oder Zahlungen.",
         "Un demo, nu o bancă: fără conturi, persoane sau plăți reale.",

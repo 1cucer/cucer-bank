@@ -139,4 +139,4 @@ Every version has a number of the form major.minor.patch, a tag in this reposito
 
 The code is under the [GNU Affero General Public License, version 3](LICENSE). You may use, study, change and share it. Whoever passes on a changed version, or lets others use one over a network, must offer its source code under the same licence.
 
-The fonts Italiana and Instrument Sans are under the SIL Open Font License (see `licenses`).
+The display font is Italiana with the letters of Romanian added (`tools/letters.py`), named Cucer Display as its licence asks. It and Instrument Sans are under the SIL Open Font License (see `licenses`).
