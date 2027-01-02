@@ -185,7 +185,7 @@ class EntranceTest {
     @Test fun pictures() {
         fun shoot(name: String, width: Int, height: Int, density: Float, lock: Lock, press: String = "") {
             val scene = ImageComposeScene(width, height, Density(density)) {
-                CompositionLocalProvider(LocalType provides loadType(), LocalDrawing provides Drawing()) { Entrance(lock, DAY, 20) { true } }
+                CompositionLocalProvider(LocalType provides loadType(), LocalDrawing provides Drawing()) { Entrance(lock, DAY, 20, Vault.InMemory()) { true } }
             }
             try {
                 var at = 0L

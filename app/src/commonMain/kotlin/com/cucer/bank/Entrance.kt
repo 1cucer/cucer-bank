@@ -145,10 +145,10 @@ internal fun greeting(hour: Int): String = when (hour) {
  * The whole way in. It is shown to somebody new, while the app is locked, and when a key is to be changed.
  *
  * The futures in its sky are those of the invented demo of [today], never the person's own, because everybody can see
- * this screen. [erase] deletes the person's own figures, for when the key is forgotten.
+ * this screen. The language is chosen here too, and kept in the [vault]. [erase] deletes the person's own figures, for when the key is forgotten.
  */
 @Composable
-fun Entrance(lock: Lock, today: LocalDate, hour: Int, erase: () -> Boolean) {
+fun Entrance(lock: Lock, today: LocalDate, hour: Int, vault: Vault, erase: () -> Boolean) {
     val calm = LocalDrawing.current.calm
     val scope = rememberCoroutineScope()
     val dawn = remember { Dawn(calm) }
@@ -236,7 +236,8 @@ fun Entrance(lock: Lock, today: LocalDate, hour: Int, erase: () -> Boolean) {
                 Words(step, lock, hour, wide, news ?: if (wait > 0) say("Too many tries. Wait {0} seconds.", (wait + 999) / 1000) else null, wait > 0)
             }
             val below: @Composable () -> Unit = {
-                Ways(step, lock, onStep = ::go, onDevice = { scope.launch { lock.open() } }, onErase = {
+                Spacer(Modifier.height(if (typing && !wide) 0.dp else 10.dp))
+                Ways(step, lock, vault, onStep = ::go, onDevice = { scope.launch { lock.open() } }, onErase = {
                     if (lock.startOver(erase)) go(Step.Welcome) else news = say(BankState.CANNOT_SAVE)
                 })
             }
@@ -277,7 +278,8 @@ private fun Words(step: Step, lock: Lock, hour: Int, wide: Boolean, news: String
     }
     // The headings of Italiana have no letters such as ș, which a name may have in any language.
     val large = (if (wide) 60.sp else 34.sp).let { if (title.all { letter -> letter.code < 0x180 && letter !in "ăĂ" }) type.heading(it) else type.title(it * 0.86).copy(fontFamily = type.text) }
-    BasicText(title, Modifier.semantics { heading() }, large)
+    // On a phone the two halves of the promise stand under each other.
+    BasicText(if (step == Step.Welcome && !wide) title.replace(". ", ".\n") else title, Modifier.semantics { heading() }, large)
     BasicText(
         news ?: line, Modifier.padding(top = 8.dp).widthIn(max = 460.dp).semantics { if (news != null) liveRegion = if (waiting) LiveRegionMode.Polite else LiveRegionMode.Assertive },
         type.body(if (wide) 18.sp else 16.sp, if (news != null) Palette.Cream else Palette.Muted),
@@ -286,14 +288,18 @@ private fun Words(step: Step, lock: Lock, hour: Int, wide: Boolean, news: String
 
 /** The buttons of each step, and the field for the name. */
 @Composable
-private fun Ways(step: Step, lock: Lock, onStep: (Step) -> Unit, onDevice: () -> Unit, onErase: () -> Unit) {
+private fun Ways(step: Step, lock: Lock, vault: Vault, onStep: (Step) -> Unit, onDevice: () -> Unit, onErase: () -> Unit) {
     var name by remember { mutableStateOf(lock.owner) }
     /** Deleting for good takes two presses. */
     var sure by remember(step) { mutableStateOf(false) }
     when (step) {
-        Step.Welcome -> Buttons {
-            Pill(say("Make my key"), { onStep(Step.Name) }, primary = true)
-            Pill(say("Look around first"), lock::finish)
+        Step.Welcome -> {
+            Buttons {
+                Pill(say("Make my key"), { onStep(Step.Name) }, primary = true)
+                Pill(say("Look around first"), lock::finish)
+            }
+            Spacer(Modifier.height(22.dp))
+            Choices(Language.entries, Speech.language, { it.title }, { Speech.choose(it, vault) })
         }
         Step.Name -> {
             fun next() { lock.greetAs(name); onStep(Step.Choose) }
@@ -383,7 +389,7 @@ private fun Horizon(dawn: Dawn, outlook: Outlook, horizon: Dp, margin: Dp) {
         drawRect(Color.Black, size = Size(size.width, zero))
         // The red comes up from the horizon.
         drawRect(Palette.Red, Offset(0f, zero * (1 - light)), Size(size.width, zero * light))
-        val left = margin.toPx() + 14.dp.toPx()
+        val left = margin.toPx() + sunRadius()
         val perDay = (size.width - left) / outlook.days
         val rest = zero * 0.72f
         val perCent = zero * 0.66f / top

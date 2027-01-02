@@ -135,7 +135,7 @@ fun App(device: Device) {
     val outside = !lock.isOpen || lock.isNew || lock.errand != null
     if (!outside) kept.SaveableStateProvider("app") { App(state, device.drawing, files = files, lock = lock, vault = device.vault, nudges = nudges, talk = talk, doors = device.doors) }
     else CompositionLocalProvider(LocalType provides loadType(), LocalDrawing provides device.drawing) {
-        Entrance(lock, today(), Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).hour) {
+        Entrance(lock, today(), Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).hour, device.vault) {
             // What was typed on the tabs belongs to the figures and goes with them.
             (talk.erase() && state.eraseOwn()).also { if (it) { kept.removeState("app"); nudges.refresh(state) } }
         }
