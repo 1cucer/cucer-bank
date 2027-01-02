@@ -64,7 +64,7 @@ internal data class KeptKey(val salt: String, val rounds: Int, val safe: String,
 
         /** About a quarter of a second on a phone. It is kept beside each key, so a later version can ask for more. */
         private const val ROUNDS = 200_000
-        private const val ROUNDS_BETWEEN_PICTURES = 8_000
+        private const val ROUNDS_BETWEEN_PICTURES = 25_000
         private const val SAFE = "safe"
     }
 }

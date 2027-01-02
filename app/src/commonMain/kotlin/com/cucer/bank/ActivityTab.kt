@@ -4,6 +4,7 @@
 package com.cucer.bank
 
 import com.cucer.bank.engine.Bank
+import com.cucer.bank.engine.Entry
 import com.cucer.bank.engine.Origin
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -67,7 +68,12 @@ fun History(state: BankState, files: Files? = null) {
         val date = if (entry.date == state.today) say("Today") else entry.date.spoken()
         val comesIn = entry.to == account
         Line(
-            entry.label, listOfNotNull(date, if (entry.origin == Origin.Expected) say("as planned") else null, if (comesIn) say("from {0}", entry.from.name) else if (entry.to == Bank.Merchant) null else say("to {0}", entry.to.name)).joinToString(", "),
+            named(entry), listOfNotNull(date, if (entry.origin == Origin.Expected) say("as planned") else null, when {
+                // The world and the shop stand for everybody else. They are no names that say anything.
+                entry.from == Bank.World || entry.to == Bank.World || entry.to == Bank.Merchant -> null
+                comesIn -> say("from {0}", entry.from.name)
+                else -> say("to {0}", entry.to.name)
+            }).joinToString(", "),
             if (comesIn) "+" + entry.amount.format() else (-entry.amount).format(),
         )
     }
@@ -80,4 +86,12 @@ fun History(state: BankState, files: Files? = null) {
         say("{0} entries in the whole bank, and the sum of all balances is {1}. Money only ever moves; it never appears.", ledger.entries.size, ledger.total()),
         Modifier.padding(top = 14.dp),
     )
+}
+
+/** What an entry is called. The ledger writes its own two names in English, and here they are said in the language of the app. */
+private fun named(entry: Entry) = when {
+    entry.from != Bank.World && entry.to != Bank.World -> entry.label
+    entry.label == "Balance set by you" -> say("Balance set by you")
+    entry.label == "Opening balance" -> say("Opening balance")
+    else -> entry.label
 }
