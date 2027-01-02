@@ -29,6 +29,31 @@ class Files(private val scope: CoroutineScope, private val documents: Documents)
         }
     }
 
+    /** Saves all figures as one file, which another device can open again. */
+    fun backUp(state: BankState) {
+        val name = "cucer-bank-backup-${state.today}.txt"
+        scope.launch {
+            try {
+                if (documents.save(name, state.backup())) state.tellAboutFile(say("Saved as {0}.", name))
+            } catch (_: Exception) {
+                state.tellAboutFile(say("The file could not be saved."))
+            }
+        }
+    }
+
+    /** Lets the person choose a backup and hands its text to [then], or says that it is none. */
+    fun openBackup(state: BankState, then: (String) -> Unit) {
+        scope.launch {
+            try {
+                val text = documents.open()?.decodeToString() ?: return@launch
+                requireNotNull(Saved.fromText(text).own)
+                then(text)
+            } catch (_: Exception) {
+                state.tellAboutFile(say("This is no backup of this app with figures of your own."))
+            }
+        }
+    }
+
     /** Saves a request to the makers as a text file, for the person to send. */
     fun save(request: Request) {
         scope.launch {

@@ -3,6 +3,21 @@
  */
 package com.cucer.bank
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,9 +42,9 @@ import com.cucer.bank.engine.euros
 
 /** The first thing on Today: the way to begin, a balance that needs a look, or simply the question of the app. */
 @Composable
-fun Start(state: BankState, files: Files?, open: (Tab) -> Unit) {
+fun Start(state: BankState, files: Files?, nudges: Nudges? = null, open: (Tab) -> Unit) {
     if (state.needsFigures) { FirstFigures(state, files, open); return }
-    if (state.asksForBalance) BalanceCheck(state)
+    if (state.asksForBalance) BalanceCheck(state) else nudges?.let { NudgeQuestion(it, state) }
     CanIPay(state) { open(Tab.Simulate) }
     if (!state.showsOwn) {
         Title(if (state.hasOwn) say("Your own figures") else say("Now with your money"), Modifier.padding(top = 36.dp))
@@ -52,7 +67,7 @@ private fun CanIPay(state: BankState, onShow: () -> Unit) = key(state.selected, 
         val tried = remember(asked, state.outlookNow) { state.tryFor(asked, state.today) }
         BasicText(
             if (tried.isFine) say("Yes.") else if (asked > state.balance) say("No, it is more than you have.") else say("Better not today."),
-            Modifier.padding(top = 16.dp).semantics { liveRegion = LiveRegionMode.Polite }, type.heading(36.sp),
+            Modifier.padding(top = 16.dp).semantics { liveRegion = LiveRegionMode.Polite }, type.heading(46.sp),
         )
         BasicText(tried.sentence, Modifier.padding(top = 6.dp), type.body(18.sp))
         Buttons { Pill(say("See it on the sky"), { state.show(tried); onShow() }, primary = true) }
@@ -112,5 +127,30 @@ fun More(vault: Vault, open: (Tab) -> Unit) {
     Title(say("Language"))
     Choices(Language.entries, Speech.language, { it.title }, { Speech.choose(it, vault) })
     Title(say("The other offices"), Modifier.padding(top = 36.dp))
-    for (tab in Tab.entries.filter { it.isFurther }) Line(say(tab.title), say(tab.plain), "") { Pill(say("Open {0}", say(tab.title)), { open(tab) }) }
+    Spacer(Modifier.height(10.dp))
+    for (tab in Tab.entries.filter { it.isFurther }) Office(tab) { open(tab) }
+}
+
+/** The way into one office. The whole line can be pressed, and it lights up under the finger like a door that opens. */
+@Composable
+private fun Office(tab: Tab, onOpen: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val hovered by source.collectIsHoveredAsState()
+    val focused by source.collectIsFocusedAsState()
+    val near by animateFloatAsState(if (pressed || hovered || focused) 1f else 0f, tween(if (LocalDrawing.current.calm) 0 else 180))
+    Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Rule))
+    Row(
+        Modifier.fillMaxWidth().clickable(source, indication = null, role = Role.Button, onClick = onOpen)
+            .drawBehind {
+                // A sun rises at the edge of the door that is about to open.
+                drawCircle(Palette.Red, 5.dp.toPx() * near, Offset(5.dp.toPx(), size.height / 2))
+            }
+            .graphicsLayer { translationX = 22.dp.toPx() * near }.padding(vertical = 14.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            BasicText(say(tab.title), style = LocalType.current.heading(26.sp))
+            Small(say(tab.plain), Modifier.padding(top = 3.dp))
+        }
+    }
 }

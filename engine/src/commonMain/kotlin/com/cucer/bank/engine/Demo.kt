@@ -93,7 +93,7 @@ object Demo {
         )
         return Bank(
             today,
-            listOf(Holding(Principal, spending, recurring), Holding(Reserve), Holding(GrandTour)),
+            listOf(Holding(Principal, spending, recurring.map { if (it.label == "Car loan") it.copy(interest = 5.9).endingAfter(26, today) else it }), Holding(Reserve), Holding(GrandTour)),
             Ledger(opening + spent),
         )
     }

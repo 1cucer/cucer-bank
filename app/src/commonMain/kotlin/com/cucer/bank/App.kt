@@ -4,6 +4,18 @@
  */
 package com.cucer.bank
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -90,10 +102,11 @@ enum class Tab(val title: String, val plain: String, val isFurther: Boolean = fa
     Simulate("Risk Office", "Try a payment before you make it."),
     Ask("Concierge", "Two robots answer: one about your money, one about the app."),
     More("The House", "Every other office, and the language of the app."),
-    Goals("Capital Goals", "What you are saving for, and how likely you get there.", true),
+    Goals("Capital Goals", "What you are saving for, and what you would like to buy.", true),
+    Credit("Credit Office", "Loans and instalments, when they end and what they cost.", true),
     Month("Treasury", "Income, bills and daily spending behind the forecast.", true),
     Habits("Audit Office", "Bank statements, where your money goes, and how good the forecasts were.", true),
-    Accounts("Account Registry", "Your accounts, transfers, privacy and whose money is shown.", true),
+    Accounts("Account Registry", "Your accounts, transfers, key, notices and backup.", true),
     Activity("General Ledger", "What happened and what is coming up.", true),
 }
 
@@ -166,7 +179,11 @@ fun App(state: BankState, drawing: Drawing = Drawing(), first: Tab = Tab.Today, 
             LaunchedEffect(whose) { if (shown != whose.toString()) { shown = whose.toString(); scroll.scrollTo(0) } }
             // How far the page must be scrolled before the sky is out of sight.
             var skyEnd by remember { mutableIntStateOf(Int.MAX_VALUE) }
-            Column(Modifier.fillMaxSize().imePadding().stopsWhenPressed(scroll).verticalScroll(scroll)) {
+            // Another office begins at its door. Whoever had scrolled past the sky would otherwise land in the middle of it.
+            var opened by remember { mutableStateOf(tab) }
+            LaunchedEffect(tab) { if (opened != tab) { opened = tab; if (scroll.value > skyEnd) scroll.scrollTo(skyEnd) } }
+            Column(Modifier.fillMaxSize().imePadding()) {
+            Column(Modifier.weight(1f).fillMaxWidth().stopsWhenPressed(scroll).verticalScroll(scroll)) {
                 Column(
                     Modifier.fillMaxWidth().background(Palette.Red)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
@@ -178,32 +195,36 @@ fun App(state: BankState, drawing: Drawing = Drawing(), first: Tab = Tab.Today, 
                     Modifier.fillMaxWidth().height(skyHeight).onPlaced { skyEnd = it.positionInParent().y.roundToInt() + it.size.height }, thread,
                 )
                 Page {
-                    // These wrap instead of scrolling: a door that is out of sight on a narrow phone would not be found.
-                    FlowRow(Modifier.padding(top = 10.dp).selectableGroup(), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) {
+                    // On a phone the doors are in the dock below. Here they wrap instead of scrolling, so that none is out of sight.
+                    if (wide) FlowRow(Modifier.padding(top = 10.dp).selectableGroup(), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) {
                         for (each in Tab.entries.filterNot { it.isFurther }) {
                             Chip(say(each.title), { tab = each }, selected = each == tab || each == Tab.More && tab.isFurther, margin = 14.dp)
                         }
                     }
-                    if (tab.isFurther) FlowRow(Modifier.padding(top = 8.dp).selectableGroup(), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) {
+                    if (wide && tab.isFurther) FlowRow(Modifier.padding(top = 8.dp).selectableGroup(), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) {
                         for (each in Tab.entries.filter { it.isFurther }) Chip(say(each.title), { tab = each }, selected = each == tab, margin = 14.dp)
                     }
-                    if (tab != Tab.Today) Small(say(tab.plain), Modifier.padding(top = 12.dp))
+                    if (!wide && tab != Tab.Today) Title(say(tab.title), Modifier.padding(top = 16.dp))
+                    if (tab != Tab.Today) Small(say(tab.plain), Modifier.padding(top = if (wide) 12.dp else 6.dp))
                     state.notice?.let { Small(it, Modifier.padding(top = 14.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
                     if (state.isLocked) Buttons { Pill(say("Give up on them and start afresh"), state::startAfresh) }
                     Spacer(Modifier.height(if (wide) 32.dp else 18.dp))
                     Arriving(tab) { when (tab) {
-                        Tab.Today -> if (state.needsFigures) Start(state, files) { tab = it } else Columns(wide, { Start(state, files) { tab = it } }, { Attention(state) })
+                        Tab.Today -> if (state.needsFigures) Start(state, files) { tab = it } else Columns(wide, { Start(state, files, nudges) { tab = it } }, { Attention(state) })
                         Tab.More -> { More(vault) { tab = it }; FamilyLine(thread, doors, Modifier.padding(top = 36.dp)) }
-                        Tab.Goals -> Goals(state)
+                        Tab.Goals -> Columns(wide, { Goals(state) }, { WishList(state) { tab = it } })
+                        Tab.Credit -> Columns(wide, { Debts(state) { tab = it } }, { NewDebt(state) })
                         Tab.Ask -> Columns(wide, { Conversation(talk, state) { tab = Tab.Simulate } }, { RequestList(talk, files) })
                         Tab.Simulate -> Columns(wide, { Payment(state) }, { WhatIfPanel(state); Endurance(state) })
-                        Tab.Month -> Columns(wide, { MonthlyScale(state) }, { MonthlyItems(state) })
+                        Tab.Month -> Columns(wide, { MonthlyScale(state); Limits(state) }, { MonthlyItems(state) })
                         Tab.Habits -> Columns(wide, { Statements(state, files) }, { Honesty(state) })
-                        Tab.Accounts -> Columns(wide, { Accounts(state); lock?.let { LockSetting(it) }; nudges?.let { NudgeSetting(it, state) } }, { MoveAndOpen(state) })
+                        Tab.Accounts -> Columns(wide, { Accounts(state); files?.let { Backup(state, it) }; lock?.let { LockSetting(it) }; nudges?.let { NudgeSetting(it, state) } }, { MoveAndOpen(state) })
                         Tab.Activity -> Columns(wide, { ComingUp(state) }, { History(state, files) })
                     } }
-                    Footer(state)
+                    Footer(state, wide)
                 }
+            }
+            if (!wide) Dock(tab) { tab = it }
             }
             // Keeps the clock of a phone readable when the page scrolls under it.
             Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.safeDrawing).background(Palette.Red))
@@ -287,16 +308,48 @@ private fun Header(state: BankState, wide: Boolean) {
 }
 
 /**
+ * The four doors at the lower edge of a phone, where the thumb is. The sun stands over the one that is open. It makes
+ * room for the keyboard, which needs the place more.
+ */
+@Composable
+private fun Dock(tab: Tab, onOpen: (Tab) -> Unit) {
+    if (WindowInsets.ime.getBottom(LocalDensity.current) > 0) return
+    val doors = Tab.entries.filterNot { it.isFurther }
+    val here = doors.indexOf(if (tab.isFurther) Tab.More else tab)
+    val at by animateFloatAsState(here.toFloat(), if (LocalDrawing.current.calm) snap() else spring(stiffness = 420f, dampingRatio = 0.82f))
+    Row(
+        Modifier.fillMaxWidth().background(Palette.Ground)
+            .drawBehind {
+                drawLine(Palette.Track, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx())
+                val width = size.width / doors.size
+                // Half above the line, like a sun on the horizon.
+                drawCircle(Palette.Red, 7.dp.toPx(), Offset(width * (at + 0.5f), 0f))
+            }
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).selectableGroup(),
+    ) {
+        for ((index, door) in doors.withIndex()) Box(
+            Modifier.weight(1f).heightIn(min = 58.dp).selectable(index == here, role = Role.Tab) { onOpen(door) }.padding(horizontal = 4.dp, vertical = 10.dp),
+            Alignment.Center,
+        ) {
+            BasicText(
+                say(door.title), maxLines = 2,
+                style = LocalType.current.body(13.sp, if (index == here) Palette.Cream else Palette.Muted, if (index == here) FontWeight.SemiBold else FontWeight.Normal).copy(textAlign = TextAlign.Center, lineHeight = 16.sp),
+            )
+        }
+    }
+}
+
+/**
  * States under every tab what the simulation is and what it is not. The number of futures and days comes from
  * the simulation itself, so the sentence cannot drift away from what the app does.
  */
 @Composable
-private fun Footer(state: BankState) {
+private fun Footer(state: BankState, wide: Boolean) {
     val whose = if (state.showsOwn) say("Not a bank, but a simulation of the figures you gave it. The app keeps them on this device and sends them nowhere.")
     else say("A demo, not a bank: no real accounts, people or payments.")
     Small(
         whose + " " + say("“Free capital” is the largest payment today that leaves at most {0}% of {1} simulated futures below zero within {2} days. It is not financial advice.", (Outlook.ACCEPTED_RISK * 100).toInt(), state.outlook.count, state.outlook.days),
-        Modifier.padding(top = 40.dp, bottom = 32.dp).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
+        Modifier.padding(top = 40.dp, bottom = 32.dp).then(if (wide) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)) else Modifier),
     )
 }
 

@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -41,6 +42,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -81,6 +84,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -299,7 +303,15 @@ private fun Ways(step: Step, lock: Lock, vault: Vault, onStep: (Step) -> Unit, o
                 Pill(say("Look around first"), lock::finish)
             }
             Spacer(Modifier.height(22.dp))
-            Choices(Language.entries, Speech.language, { it.title }, { Speech.choose(it, vault) })
+            // Quieter than the two ways in, which are the question here.
+            Row(Modifier.selectableGroup(), Arrangement.spacedBy(24.dp)) {
+                for (language in Language.entries) {
+                    val chosen = language == Speech.language
+                    Box(Modifier.heightIn(min = 48.dp).selectable(chosen, role = Role.RadioButton) { Speech.choose(language, vault) }, Alignment.Center) {
+                        BasicText(language.title, style = LocalType.current.body(16.sp, if (chosen) Palette.Cream else Palette.Muted, if (chosen) FontWeight.SemiBold else FontWeight.Normal))
+                    }
+                }
+            }
         }
         Step.Name -> {
             fun next() { lock.greetAs(name); onStep(Step.Choose) }

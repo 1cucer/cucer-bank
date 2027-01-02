@@ -47,7 +47,8 @@ class Alarms : BroadcastReceiver() {
         manager.createNotificationChannel(NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         manager.notify(
-            1, Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle(title).setContentText(text)
+            // Each has its own number, so that two on one morning do not replace each other.
+            intent.action?.toIntOrNull() ?: 0, Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_launcher_foreground).setContentTitle(title).setContentText(text)
                 .setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(open).setAutoCancel(true).build(),
         )
     }
@@ -57,7 +58,7 @@ class Alarms : BroadcastReceiver() {
         /** The morning is early enough to act and late enough not to wake anybody. */
         private const val HOUR = 10
         /** More than are ever planned at once, so that no old alarm is left behind. */
-        private const val MOST = 8
+        private const val MOST = 32
 
         fun kept(context: Context): SharedPreferences = context.getSharedPreferences("notes", Context.MODE_PRIVATE)
 

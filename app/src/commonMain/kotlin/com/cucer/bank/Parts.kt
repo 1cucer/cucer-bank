@@ -79,11 +79,11 @@ fun Line(label: String, note: String, amount: String, actions: (@Composable () -
     }
 }
 
-/** A [share] from 0 to 1 as a bar. The figure always stands next to it, so a screen reader can pass it by. */
+/** A [share] from 0 to 1 as a bar. The figure always stands next to it, so a screen reader can pass it by. It turns red when [over]. */
 @Composable
-fun Bar(share: Float, modifier: Modifier = Modifier) = Canvas(modifier.fillMaxWidth().height(10.dp)) {
+fun Bar(share: Float, modifier: Modifier = Modifier, over: Boolean = false) = Canvas(modifier.fillMaxWidth().height(10.dp)) {
     val thick = size.height
     val first = Offset(thick / 2, center.y)
     drawLine(Palette.Track, first, Offset(size.width - thick / 2, center.y), thick, StrokeCap.Round)
-    if (share > 0) drawLine(Palette.Cream, first, Offset(thick / 2 + (size.width - thick) * share, center.y), thick, StrokeCap.Round)
+    if (share > 0) drawLine(if (over) Palette.Red else Palette.Cream, first, Offset(thick / 2 + (size.width - thick) * share, center.y), thick, StrokeCap.Round)
 }

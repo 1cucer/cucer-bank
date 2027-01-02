@@ -17,6 +17,7 @@ import com.cucer.bank.engine.Category
 import com.cucer.bank.engine.Cents
 import com.cucer.bank.engine.Check
 import com.cucer.bank.engine.Danger
+import com.cucer.bank.engine.Debt
 import com.cucer.bank.engine.Goal
 import com.cucer.bank.engine.Habits
 import com.cucer.bank.engine.Holding
@@ -32,6 +33,7 @@ import com.cucer.bank.engine.Standing
 import com.cucer.bank.engine.Statement
 import com.cucer.bank.engine.StatementLine
 import com.cucer.bank.engine.Walks
+import com.cucer.bank.engine.Wish
 import com.cucer.bank.engine.WhatIf
 import com.cucer.bank.engine.euros
 import com.cucer.bank.engine.familiar
@@ -333,6 +335,18 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     /** Removes a goal. The money stays where it is, because a goal is only a plan. */
     fun removeGoal(goal: Goal) = change(bank.plan(selected) { it.copy(goals = it.goals - goal) })
 
+    /** The loans of the selected account, as they stand today. */
+    val debts: List<Debt> get() = holding.recurring.mapNotNull { Debt.of(it, today) }
+
+    /** Writes down something the person would like to buy. */
+    fun addWish(wish: Wish) = change(bank.plan(selected) { it.copy(wishes = it.wishes + wish) })
+    /** Takes a wish off the list, bought or not. */
+    fun removeWish(wish: Wish) = change(bank.plan(selected) { it.copy(wishes = it.wishes - wish) })
+
+    /** Sets the most to spend on [category] in a month, or takes the limit away. */
+    fun setLimit(category: Category, limit: Cents?) =
+        change(bank.plan(selected) { it.copy(limits = if (limit == null) it.limits - category else it.limits + (category to limit)) })
+
     /** How a goal of the selected account stands, or null once its day has come. */
     fun reach(goal: Goal): Reach? = if (goal.by <= today) null else Reach.of(goal, expected, likely, today)
 
@@ -352,7 +366,7 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
     fun apply(remedy: Remedy) = when (remedy) {
         is Remedy.Move -> move(remedy.from, selected, remedy.amount)
         is Remedy.SpendLess -> change(bank.plan(selected) { it.copy(spending = it.spending.copy(daily = remedy.daily)) })
-        is Remedy.Shift -> putRecurring(remedy.item, remedy.item.copy(dayOfMonth = remedy.dayOfMonth))
+        is Remedy.Shift -> putRecurring(remedy.item, remedy.item.onDay(remedy.dayOfMonth))
     }
 
     /** Reads a bank statement and shows what is in it. Nothing is booked before [acceptStatement]. */
@@ -455,6 +469,21 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         } catch (_: Exception) {
             notice = say(CANNOT_SAVE)
         }
+    }
+
+    /** All figures as text, for a copy outside of the app. It is not encrypted. */
+    fun backup(): String = Saved(demo = demo, own = own, showsOwn = showsOwn, selected = selected.name).toText()
+
+    /**
+     * Puts the own figures of a [backup] in the place of those that are here. The demo stays as it is. Throws
+     * [IllegalArgumentException] for a text that is no backup or has no own figures in it, and then nothing changes.
+     */
+    fun restore(text: String) {
+        val found = requireNotNull(Saved.fromText(text).own) { "This backup holds no own figures" }
+        val now = today
+        own = if (found.asOf > now) found else found.settle(now)
+        beginnings++
+        show(own = true)
     }
 
     /**

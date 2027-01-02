@@ -143,7 +143,7 @@ fun MonthlyItems(state: BankState) {
         var editing by remember { mutableStateOf<Recurring?>(null) }
         Heading(say("Standing Commitments"), say("Income and bills that come back."))
         for (item in state.holding.recurring.sortedBy { it.dayOfMonth }) {
-            Line(item.label, item.spoken(state.today), (if (item.amount > Cents.Zero) "+" else "") + item.amount.format()) {
+            Line(item.label, item.spoken(state.today) + (item.until?.let { ", " + say("until {0}", it.inFull()) } ?: ""), (if (item.amount > Cents.Zero) "+" else "") + item.amount.format()) {
                 Pill(say("Change"), { editing = item })
                 Pill(say("Remove"), { state.removeRecurring(item); if (editing == item) editing = null })
             }
@@ -172,7 +172,10 @@ private fun ItemForm(old: Recurring?, today: LocalDate, onCancel: () -> Unit, on
     fun item(): Recurring? {
         val dayOfMonth = day.toIntOrNull()?.takeIf { it in 1..31 } ?: return null
         val money = amount?.takeIf { it > Cents.Zero } ?: return null
-        return if (label.isBlank()) null else Recurring(dayOfMonth, label.trim(), if (comesIn) money else -money, every, if (every == 1) 1 else month)
+        return if (label.isBlank()) null else Recurring(dayOfMonth, label.trim(), if (comesIn) money else -money, every, if (every == 1) 1 else month).let { item ->
+            // A loan keeps its end and its interest when its name, day or amount is corrected.
+            if (old?.until == null || comesIn || old.every != every) item else item.copy(until = old.until, interest = old.interest).onDay(dayOfMonth)
+        }
     }
 
     fun save() {

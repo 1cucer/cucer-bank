@@ -146,7 +146,7 @@ class ScreensTest {
     /** Everything that is not on the first screen is one step away. */
     @Test fun findingTheOtherSections() = use(Tab.Today) {
         press("The House")
-        press("Open Treasury")
+        press("Treasury")
         onNodeWithText("Cash Flow").assertExists()
         press("General Ledger")
         onNodeWithText("Payment Calendar").assertExists()

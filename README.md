@@ -45,10 +45,11 @@ The first screen asks one question: **Can I pay for it?** Type a price and it an
 - **Private Office** answers that question, says what you can spend until money comes in, warns when an account may run low, and puts a remedy next to the warning, with the risk that would remain. Your own figures start with five fields. Once a week it asks whether your balance is still right.
 - **Risk Office** tries a payment on any account: today or later, at once or in parts. A risky payment asks for a second press. The Stress Test tries a lost income or higher bills and changes nothing in your plan. Endurance says which of four blows the account withstands, such as a pay that comes a month late, and how long it would last without any income.
 - **Concierge** has two robots. The Analyst explains your figures and tries payments in the simulation. The Secretariat answers questions about the app and writes down what you want from its makers. Such a request stays on the device, because the demo has no inbox yet.
-- **Capital Goals** have an amount and a day. The app says how many of 100 futures get there, and what to set aside each month if too few do.
-- **Treasury** weighs what comes in against what goes out.
+- **Capital Goals** have an amount and a day. The app says how many of 100 futures get there, and what to set aside each month if too few do. The Wish List says from which day on you can buy something without running low.
+- **Credit Office** keeps loans and instalments: what is still owed, when each one ends, and what paying it off today would save. The forecast knows when they end.
+- **Treasury** weighs what comes in against what goes out, and holds a monthly limit for each kind of spending.
 - **Audit Office** reads a CSV file from your bank (amounts in euros), finds the bills that come every month, every 3 or 6 months or every year, and learns how you really spend. It sorts payments into categories you can correct, and counts money put aside apart from spending. Then it grades itself: it goes back in time, forecasts with what was known then, and compares that with what happened.
-- **Account Registry** holds the invented demo next to your own figures, which never mix. Move money once or every month, lock the app with Face ID, a fingerprint or the device code on iPhone and on Android 11 or later, and turn on reminders on a phone.
+- **Account Registry** holds the invented demo next to your own figures, which never mix. Move money once or every month, set a key of six digits, add Face ID, a fingerprint or the device code on iPhone and on Android 11 or later, and choose on a phone what the app may notify you about. A backup saves your own figures as a file, which another device can open. The file is not encrypted.
 - **General Ledger** lists the ledger and saves it as a CSV file.
 
 The app speaks English, German and Romanian. Amounts are written the English way in all three.

@@ -3,6 +3,9 @@
  */
 package com.cucer.bank
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import com.cucer.bank.engine.Standing
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.animation.core.animateFloatAsState
@@ -109,6 +112,26 @@ private fun WhoseMoney(state: BankState) {
             Pill(say("Keep everything"), { sure = false })
         }
     }
+}
+
+/** A copy of the own figures as a file, and the way back from it. */
+@Composable
+fun Backup(state: BankState, files: Files) {
+    /** The text of a chosen backup, until the person has decided. */
+    var chosen by remember(state.showsOwn) { mutableStateOf<String?>(null) }
+    Heading(say("Safe Deposit"), say("Your figures as a file, for a new device or for bad days."), Modifier.padding(top = 36.dp))
+    Small(say("The app keeps everything on this device alone. If the device is lost, so are your figures, unless you have this file. It is not encrypted, so keep it where nobody else looks."), Modifier.padding(top = 10.dp))
+    Buttons {
+        val text = chosen
+        if (text == null) {
+            Pill(say("Save a backup"), { files.backUp(state) }, primary = state.showsOwn, enabled = state.hasOwn)
+            Pill(say("Open a backup"), { files.openBackup(state) { chosen = it } })
+        } else {
+            Pill(if (state.hasOwn) say("Replace my figures with it") else say("Use these figures"), { state.restore(text); chosen = null }, primary = true)
+            Pill(say("Cancel"), { chosen = null })
+        }
+    }
+    state.fileNews?.let { BasicText(it, Modifier.padding(top = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }, LocalType.current.body()) }
 }
 
 /** Moves money between two own accounts, and opens new ones. */

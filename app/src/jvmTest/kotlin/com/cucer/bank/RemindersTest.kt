@@ -1,5 +1,7 @@
 package com.cucer.bank
 
+import com.cucer.bank.engine.Recurring
+import com.cucer.bank.engine.endingAfter
 import com.cucer.bank.engine.euros
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,11 +26,40 @@ class RemindersTest {
         val state = BankState(today).apply { showOwn() }
         assertTrue(notesFor(state).isEmpty(), "nothing is known yet")
         state.begin(20_000.euros, 3000.euros, 15, 500.euros, 10.euros)
-        assertEquals(listOf(2, 9, 16).map { LocalDate(2027, 1, it) }, notesFor(state).map { it.on })
+        assertEquals(listOf(2, 9, 16).map { LocalDate(2027, 1, it) }, notesFor(state, setOf(Notice.Balance, Notice.Danger)).map { it.on })
         state.begin(900.euros, 1500.euros, 20, 1000.euros, 30.euros)
         val warning = notesFor(state).single { "run low" in it.title }
         assertTrue(warning.on > today && warning.on <= state.outlookNow.date(state.danger!!.day))
         assertTrue(notesFor(state).none { "€" in it.text + it.title }, "a locked screen shows no amounts")
+    }
+
+    /** The day before, by name and without the amount, and the last payment of a loan says that it is the last. */
+    @Test fun billsAreAnnouncedTheDayBefore() {
+        val state = BankState(today).apply { showOwn(); begin(20_000.euros, 3000.euros, 15, 500.euros, 10.euros) }
+        state.putRecurring(null, Recurring(5, "Monitor", -(36.euros)).endingAfter(1, today))
+        val notes = notesFor(state, setOf(Notice.Bills))
+        val last = notes.single { "Monitor" in it.title }
+        assertEquals(LocalDate(2027, 1, 4), last.on)
+        assertTrue("last payment" in last.text)
+        assertTrue(notes.none { "€" in it.title + it.text } && notes.all { it.on > today })
+        assertTrue(notesFor(state, emptySet()).isEmpty())
+    }
+
+    /** The app asks by itself once, and only somebody who has figures to be told about. */
+    @Test fun theQuestionComesOnce() {
+        val vault = Vault.InMemory()
+        val nudges = Nudges(Device(vault, reminders = Phone()))
+        val state = BankState(today)
+        assertFalse(nudges.asks(state), "the demo has nothing to send")
+        state.showOwn()
+        assertFalse(nudges.asks(state), "nor have empty figures")
+        state.begin(900.euros, 1500.euros, 20, 1000.euros, 30.euros)
+        assertTrue(nudges.asks(state))
+        nudges.want(Notice.Bills, state)
+        nudges.decline()
+        val later = Nudges(Device(vault, reminders = Phone()))
+        assertFalse(nudges.asks(state) || later.asks(state))
+        assertEquals(Notice.entries.toSet() - Notice.Bills, later.wanted)
     }
 
     @Test fun nothingIsPlannedWithoutPermission() = runBlocking {
