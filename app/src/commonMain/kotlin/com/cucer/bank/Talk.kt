@@ -233,6 +233,9 @@ class Talk(private val scope: CoroutineScope, private val state: BankState, priv
     /** Deletes a kept request. */
     fun remove(request: Request) { store(requests - request) }
 
+    /** Deletes all kept requests and the conversation. False when the device refused. */
+    fun erase(): Boolean { clear(); return store(emptyList()) }
+
     private fun store(next: List<Request>): Boolean = try {
         Requests.write(vault, next)
         requests = next

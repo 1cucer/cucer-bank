@@ -457,6 +457,24 @@ class BankState(clock: LocalDate, private val vault: Vault = Vault.InMemory()) {
         }
     }
 
+    /**
+     * Deletes the person's own figures for good, with every copy of them, and shows the demo. For somebody who forgot
+     * the key. False when the device refused, and then they may still be there.
+     */
+    fun eraseOwn(): Boolean {
+        try {
+            for (copy in listOf(Vault.BANK, Vault.UNREADABLE, Vault.aside(Vault.BANK))) vault.remove(copy)
+        } catch (_: Exception) {
+            return false
+        }
+        own = null
+        isLocked = false
+        notice = null
+        beginnings++
+        show(own = false)
+        return true
+    }
+
     /** Moves both banks to the day on the clock and books what fell due since they were last open. */
     fun turnTo(clock: LocalDate) {
         val before = demo to own

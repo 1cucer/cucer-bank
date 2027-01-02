@@ -70,6 +70,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
 
 /**
@@ -131,8 +132,14 @@ fun App(device: Device) {
     // What the person was doing outlives the lock: the tab, what was typed, how far the page was scrolled, and the conversation.
     val kept = rememberSaveableStateHolder()
     val talk = rememberTalk(state, device.mind, device.vault)
-    if (lock.isOpen) kept.SaveableStateProvider("app") { App(state, device.drawing, files = files, lock = lock, vault = device.vault, nudges = nudges, talk = talk, doors = device.doors) }
-    else CompositionLocalProvider(LocalType provides loadType()) { LockedScreen(lock) }
+    val outside = !lock.isOpen || lock.isNew || lock.errand != null
+    if (!outside) kept.SaveableStateProvider("app") { App(state, device.drawing, files = files, lock = lock, vault = device.vault, nudges = nudges, talk = talk, doors = device.doors) }
+    else CompositionLocalProvider(LocalType provides loadType(), LocalDrawing provides device.drawing) {
+        Entrance(lock, today(), Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).hour) {
+            // What was typed on the tabs belongs to the figures and goes with them.
+            (talk.erase() && state.eraseOwn()).also { if (it) { kept.removeState("app"); nudges.refresh(state) } }
+        }
+    }
 }
 
 /**
