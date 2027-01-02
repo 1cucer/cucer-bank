@@ -27,7 +27,7 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
     "Nobody can tell you a forgotten key, not even its makers. You can start over, and that deletes your own figures from this device for good." to Translation("Einen vergessenen Schlüssel kann dir niemand sagen, auch nicht die Macher der App. Du kannst neu beginnen. Das löscht deine eigenen Zahlen endgültig von diesem Gerät.", "O cheie uitată nu ți-o poate spune nimeni, nici cei care au făcut aplicația. Poți să o iei de la capăt, iar asta îți șterge definitiv cifrele de pe acest dispozitiv."),
     "Not now" to Translation("Nicht jetzt", "Nu acum"),
     "One account. 2,000 futures." to Translation("Ein Konto. 2.000 Verläufe.", "Un cont. 2.000 de scenarii."),
-    "Six digits, asked for each time you open the app. They hide your figures from other people who use this device." to Translation("Sechs Ziffern, nach denen die App bei jedem Öffnen fragt. Sie verbergen deine Zahlen vor anderen, die dieses Gerät benutzen.", "Șase cifre, cerute de fiecare dată când deschizi aplicația. Îți ascund sumele de alte persoane care folosesc acest dispozitiv."),
+    "Six digits, asked for each time you open the app. They encrypt your figures on this device." to Translation("Sechs Ziffern, nach denen die App bei jedem Öffnen fragt. Sie verschlüsseln deine Zahlen auf diesem Gerät.", "Șase cifre, cerute de fiecare dată când deschizi aplicația. Îți criptează cifrele pe acest dispozitiv."),
     "That is not the key." to Translation("Das ist nicht der Schlüssel.", "Nu e cheia potrivită."),
     "The name stays on this device. Anybody who opens the app can read it at the door." to Translation("Der Name bleibt auf diesem Gerät. Wer die App öffnet, kann ihn am Eingang lesen.", "Numele rămâne pe acest dispozitiv. Oricine deschide aplicația îl poate citi la intrare."),
     "The same six digits again." to Translation("Dieselben sechs Ziffern noch einmal.", "Aceleași șase cifre."),
@@ -224,10 +224,6 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
     "It could happen around {0}. The app shows what would help." to Translation(
         "Es könnte um den {0} passieren. Die App zeigt, was helfen würde.",
         "S-ar putea întâmpla în jur de {0}. Aplicația arată ce ar ajuta.",
-    ),
-    "It hides your figures from other people who use this device. It locks again whenever you leave the app." to Translation(
-        "Das verbirgt deine Zahlen vor anderen, die dieses Gerät benutzen. Die App sperrt sich wieder, sobald du sie verlässt.",
-        "Îți ascunde cifrele de alți oameni care folosesc dispozitivul. Se blochează din nou de fiecare dată când ieși din aplicație.",
     ),
     "It left this account but was not spent, so it is not counted above." to Translation(
         "Es hat dieses Konto verlassen, wurde aber nicht ausgegeben. Darum zählt es oben nicht mit.",
@@ -963,4 +959,7 @@ internal val TRANSLATIONS: Map<String, Translation> = mapOf(
     "At most each month" to Translation("Höchstens jeden Monat", "Cel mult pe lună"),
     "Set the limit" to Translation("Grenze setzen", "Stabilește limita"),
     "It counts the statements you open, the bills that fell due and what you pay in this app. A card payment counts once it stands in a statement." to Translation("Gezählt werden die Kontoauszüge, die du öffnest, die fälligen Rechnungen und was du in dieser App zahlst. Eine Kartenzahlung zählt, sobald sie in einem Auszug steht.", "Se numără extrasele pe care le deschizi, facturile ajunse la scadență și ce plătești în această aplicație. O plată cu cardul se numără după ce apare într-un extras."),
+    "Your figures are encrypted with your key. It locks again when you leave the app, and after five minutes without a touch." to Translation("Deine Zahlen sind mit deinem Schlüssel verschlüsselt. Die App sperrt sich, sobald du sie verlässt, und nach fünf Minuten ohne Berührung.", "Cifrele tale sunt criptate cu cheia ta. Aplicația se blochează când ieși din ea și după cinci minute fără nicio atingere."),
+    "With a key, your figures are encrypted on this device, and nobody opens the app without it." to Translation("Mit einem Schlüssel werden deine Zahlen auf diesem Gerät verschlüsselt, und ohne ihn öffnet niemand die App.", "Cu o cheie, cifrele tale sunt criptate pe acest dispozitiv, iar fără ea nimeni nu deschide aplicația."),
+    "Six digits stop people around you. They do not stop somebody who copies everything off the device and has a strong computer, so lock the device itself too." to Translation("Sechs Ziffern halten Menschen in deiner Nähe auf. Wer alles vom Gerät kopiert und einen starken Computer hat, den halten sie nicht auf. Sperre deshalb auch das Gerät selbst.", "Șase cifre îi opresc pe cei din jurul tău. Nu opresc pe cineva care copiază tot de pe dispozitiv și are un calculator puternic, așa că blochează și dispozitivul."),
 )

@@ -22,8 +22,9 @@ import kotlinx.serialization.json.Json
 /**
  * Decides whether the figures may be shown.
  *
- * It keeps curious eyes out of an app on an unlocked phone. It does not encrypt anything itself; the [SealedVault]
- * does that, whether the lock is on or off.
+ * With a key, the figures are encrypted with a secret that only the six digits give out, in the [KeyedVault]. Where the
+ * device's own lock may open the app too, the secret is also kept in the device's encrypted storage, because a face
+ * contains no digits. Until the app is ended, the figures stay in its memory, also while it is locked.
  */
 @Stable
 class Lock(private val device: Device, private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() }) {
@@ -72,10 +73,19 @@ class Lock(private val device: Device, private val now: () -> Long = { Clock.Sys
             // whoever holds the phone now has already proved to be the owner.
             // With a key there is another way in, so then only a clear yes counts.
             val answer = lock.ask()
-            isOpen = answer == ScreenLock.Answer.Yes || answer == ScreenLock.Answer.Unavailable && !hasKey
+            val may = answer == ScreenLock.Answer.Yes || answer == ScreenLock.Answer.Unavailable && !hasKey
+            isOpen = may && (!hasKey || unlockByDevice())
         } finally {
             asking = false
         }
+    }
+
+    /** Takes the secret from the device's storage. False when it is not there, and then only the digits help. */
+    private fun unlockByDevice(): Boolean {
+        if (device.vault.secret != null) return true
+        val secret = try { text(SPARE)?.hexToByteArray() } catch (_: IllegalArgumentException) { null } ?: return false
+        device.vault.unlock(secret)
+        return true
     }
 
     /**
@@ -106,6 +116,7 @@ class Lock(private val device: Device, private val now: () -> Long = { Clock.Sys
             val answer = lock.ask()
             // Turning it on needs a lock that works. When the device has lost its own, turning this one off is all that is left.
             if (answer == ScreenLock.Answer.No || on && answer != ScreenLock.Answer.Yes) return
+            if (on) device.vault.secret?.let { device.vault.write(SPARE, it.toHexString()) } else device.vault.remove(SPARE)
             device.vault.write(NAME, if (on) ON else "off")
             isOn = on
             lock.cover(guards)
@@ -121,18 +132,23 @@ class Lock(private val device: Device, private val now: () -> Long = { Clock.Sys
 
     /**
      * Whether [digits] are the key. A wrong one is counted before the answer is given, so that ending the app in
-     * between does not save a try. The right one does not open the app yet: see [comeIn].
+     * between does not save a try. The right one does not open the app yet: see [comeIn]. Working it out takes a moment
+     * on purpose, and [pause] is called many times meanwhile.
      */
-    fun check(digits: String): Boolean {
+    suspend fun check(digits: String, pause: suspend () -> Unit = {}): Boolean {
         val kept = key ?: return false
         if (kept.waits(now()) > 0) return false
-        proven = kept.fits(digits)
+        val attempt = kept.attempt(digits)
+        while (!attempt.step()) pause()
+        val secret = kept.secret(attempt)
+        proven = secret != null
         val next = if (proven) kept.copy(wrong = 0, waitUntil = 0) else kept.afterWrong(now())
         if (next != kept) {
             key = next
             // A device that refuses to save still counts for as long as the app runs.
             write(KEY, Json.encodeToString(KeptKey.serializer(), next))
         }
+        secret?.let(device.vault::unlock)
         return proven
     }
 
@@ -147,12 +163,18 @@ class Lock(private val device: Device, private val now: () -> Long = { Clock.Sys
      * Makes [digits] the key. Somebody new may do that, or somebody who is inside and had none. Changing a key takes
      * the present one first. False when it was not allowed or could not be saved.
      */
-    fun makeKey(digits: String): Boolean {
+    suspend fun makeKey(digits: String, pause: suspend () -> Unit = {}): Boolean {
         if (hasKey && !proven || !isOpen) return false
         require(digits.length == KEY_LENGTH && digits.all { it in '0'..'9' }) { "A key has $KEY_LENGTH digits" }
-        val made = KeptKey.of(digits)
+        val attempt = KeptKey.begin(digits)
+        while (!attempt.step()) pause()
+        // Another key for the same secret, so changing it touches none of the figures.
+        val secret = device.vault.secret ?: unforeseen(32)
+        val made = KeptKey.of(attempt, secret)
+        if (isOn && !write(SPARE, secret.toHexString())) return false
         if (!write(KEY, Json.encodeToString(KeptKey.serializer(), made))) return false
         key = made
+        device.vault.unlock(secret)
         device.lock?.cover(true)
         finish()
         return true
@@ -160,7 +182,12 @@ class Lock(private val device: Device, private val now: () -> Long = { Clock.Sys
 
     /** Takes the key away, after the right one was given. */
     fun removeKey(): Boolean {
-        if (!proven || !remove(KEY)) return false
+        val secret = device.vault.secret
+        if (!proven || secret == null) return false
+        // First the figures, then the key. The other way round they could be lost halfway.
+        try { device.vault.release() } catch (_: Exception) { return false }
+        if (!remove(KEY)) { device.vault.unlock(secret); return false }
+        remove(SPARE)
         key = null
         device.lock?.cover(guards)
         finish()
@@ -172,7 +199,8 @@ class Lock(private val device: Device, private val now: () -> Long = { Clock.Sys
      * then does the key go, or a stranger could read the figures this way.
      */
     fun startOver(erase: () -> Boolean): Boolean {
-        if (!erase() || !remove(KEY) || !remove(NAME) || !remove(OWNER) || !remove(SEEN)) return false
+        if (!erase() || !remove(KEY) || !remove(SPARE) || !remove(NAME) || !remove(OWNER) || !remove(SEEN)) return false
+        device.vault.forget()
         key = null
         isOn = false
         owner = ""
@@ -210,6 +238,8 @@ class Lock(private val device: Device, private val now: () -> Long = { Clock.Sys
         /** The names under which the settings are kept. */
         const val NAME = "lock"
         const val KEY = "key"
+        /** The secret behind the key, for the device's own lock. Only there while that lock is on. */
+        const val SPARE = "key-spare"
         const val OWNER = "owner"
         const val SEEN = "entrance"
         /** The text that means "locked". Any other text means that it is not. */
@@ -237,5 +267,10 @@ fun LockSetting(lock: Lock) {
             Chip(if (lock.isOn) say("On") else say("Off"), { scope.launch { lock.turn(!lock.isOn) } })
         }
     }
-    Small(say("It hides your figures from other people who use this device. It locks again whenever you leave the app."), Modifier.padding(top = 8.dp))
+    Small(
+        (if (lock.hasKey) say("Your figures are encrypted with your key. It locks again when you leave the app, and after five minutes without a touch.")
+        else say("With a key, your figures are encrypted on this device, and nobody opens the app without it.")) + " " +
+            say("Six digits stop people around you. They do not stop somebody who copies everything off the device and has a strong computer, so lock the device itself too."),
+        Modifier.padding(top = 8.dp),
+    )
 }

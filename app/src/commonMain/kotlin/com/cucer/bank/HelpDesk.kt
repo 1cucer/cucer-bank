@@ -103,7 +103,7 @@ fun fromGuide(question: String): Known? {
 
 /** The requests that were kept, saved beside the figures and never sent. */
 object Requests {
-    private const val NAME = "requests"
+    internal const val NAME = "requests"
     private val form = ListSerializer(Request.serializer())
 
     /** The kept requests. Text that cannot be read counts as none. */

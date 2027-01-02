@@ -4,6 +4,7 @@
  */
 package com.cucer.bank
 
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.Role
@@ -131,29 +132,69 @@ private fun today() = Clock.System.todayIn(TimeZoneContext.System.currentTimeZon
  */
 @Composable
 fun App(device: Device) {
-    val lock = remember { Lock(device) }
-    // Leaving the app locks it, so that the figures are hidden when somebody else opens it next.
-    val state = remember { Speech.open(device.vault); BankState(today(), device.vault) }
+    val lock = remember { Speech.open(device.vault); Lock(device) }
     val nudges = remember { Nudges(device) }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { lock.close(); state.keep(); nudges.refresh(state) }
-    // A slider that is still moving is not written down. Once it has rested this long, it is.
-    LaunchedEffect(state.bank) { delay(SLIDER_RESTS_MILLIS); state.keep() }
+    // With a key, the figures cannot be read before somebody has opened it. From then on they outlive the lock.
+    var wasOpen by remember { mutableStateOf(lock.isOpen) }
+    if (lock.isOpen && !wasOpen) wasOpen = true
+    val state = if (wasOpen) remember { BankState(today(), device.vault) } else null
+    // Leaving the app locks it, so that the figures are hidden when somebody else opens it next.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { lock.close(); state?.let { it.keep(); nudges.refresh(it) } }
     val scope = rememberCoroutineScope()
     val files = remember { device.documents?.let { Files(scope, it) } }
-    // An app left open overnight must not go on calling yesterday "today".
-    LaunchedEffect(state) { while (true) { delay(CLOCK_CHECK_MILLIS); state.turnTo(today()) } }
     // What the person was doing outlives the lock: the tab, what was typed, how far the page was scrolled, and the conversation.
     val kept = rememberSaveableStateHolder()
-    val talk = rememberTalk(state, device.mind, device.vault)
+    val talk = state?.let { rememberTalk(it, device.mind, device.vault) }
+    if (state != null) {
+        // A slider that is still moving is not written down. Once it has rested this long, it is.
+        LaunchedEffect(state.bank) { delay(SLIDER_RESTS_MILLIS); state.keep() }
+        // An app left open overnight must not go on calling yesterday "today".
+        LaunchedEffect(state) { while (true) { delay(CLOCK_CHECK_MILLIS); state.turnTo(today()) } }
+    }
     val outside = !lock.isOpen || lock.isNew || lock.errand != null
-    if (!outside) kept.SaveableStateProvider("app") { App(state, device.drawing, files = files, lock = lock, vault = device.vault, nudges = nudges, talk = talk, doors = device.doors) }
-    else CompositionLocalProvider(LocalType provides loadType(), LocalDrawing provides device.drawing) {
+    if (!outside && state != null && talk != null) LocksWhenLeftAlone(lock) {
+        kept.SaveableStateProvider("app") { App(state, device.drawing, files = files, lock = lock, vault = device.vault, nudges = nudges, talk = talk, doors = device.doors) }
+    } else CompositionLocalProvider(LocalType provides loadType(), LocalDrawing provides device.drawing) {
         Entrance(lock, today(), Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).hour, device.vault) {
             // What was typed on the tabs belongs to the figures and goes with them.
-            (talk.erase() && state.eraseOwn()).also { if (it) { kept.removeState("app"); nudges.refresh(state) } }
+            val erased = if (state != null && talk != null) talk.erase() && state.eraseOwn() else eraseUnread(device.vault)
+            if (erased) { kept.removeState("app"); if (state != null) nudges.refresh(state) else nudges.silence() }
+            erased
         }
     }
 }
+
+/** Deletes the figures and the requests without opening them, for somebody who forgot the key. False when the device refused. */
+private fun eraseUnread(vault: Vault): Boolean = try {
+    for (name in listOf(Vault.BANK, Vault.UNREADABLE, Vault.aside(Vault.BANK), Requests.NAME)) vault.remove(name)
+    true
+} catch (_: Exception) {
+    false
+}
+
+/** Locks an app that is open on a desk and that nobody has touched for a while. A phone does this itself, a computer often does not. */
+@Composable
+private fun LocksWhenLeftAlone(lock: Lock, content: @Composable () -> Unit) {
+    val touches = remember { intArrayOf(0) }
+    LaunchedEffect(lock.guards) {
+        var seen = -1
+        var quiet = 0L
+        while (lock.guards) {
+            delay(ALONE_CHECK_MILLIS)
+            quiet = if (touches[0] == seen) quiet + ALONE_CHECK_MILLIS else 0
+            seen = touches[0]
+            if (quiet >= ALONE_MILLIS) { lock.close(); break }
+        }
+    }
+    Box(
+        Modifier.fillMaxSize().onPreviewKeyEvent { touches[0]++; false }
+            .pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent(PointerEventPass.Initial); touches[0]++ } } },
+    ) { content() }
+}
+
+/** An open app locks after this long without a touch. */
+private const val ALONE_MILLIS = 5 * 60_000L
+private const val ALONE_CHECK_MILLIS = 15_000L
 
 /**
  * The app around a given [state]. Tests use this one to draw any moment on any date.

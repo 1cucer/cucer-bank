@@ -59,7 +59,7 @@ val LocalDrawing = staticCompositionLocalOf { Drawing() }
 
 /** Everything the app needs from the device it runs on. What a device does not have is null, and its button is not shown. */
 class Device(
-    val vault: Vault,
+    storage: Vault,
     val documents: Documents? = null,
     val lock: ScreenLock? = null,
     val drawing: Drawing = Drawing(),
@@ -69,4 +69,7 @@ class Device(
     val reminders: Reminders? = null,
     /** Which other products of the house can be opened from here. */
     val doors: Doors = Doors(),
-)
+) {
+    /** Where everything is kept. What is about money is encrypted once there is a key. */
+    val vault = KeyedVault(storage)
+}

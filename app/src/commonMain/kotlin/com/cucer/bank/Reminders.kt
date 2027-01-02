@@ -116,6 +116,9 @@ class Nudges(private val device: Device) {
         refresh(state)
     }
 
+    /** Takes back every planned notification, because what they were about is gone. */
+    fun silence() { device.reminders?.plan(emptyList()) }
+
     private fun read(name: String): String? = try { device.vault.read(name) } catch (_: Exception) { null }
     private fun write(name: String, text: String) { try { device.vault.write(name, text) } catch (_: Exception) {} }
 

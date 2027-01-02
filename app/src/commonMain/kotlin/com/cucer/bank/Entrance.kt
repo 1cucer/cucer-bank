@@ -93,6 +93,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.cucer.bank.engine.Outlook
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import kotlinx.datetime.LocalDate
 
 /** Where the person stands on the way in. */
@@ -178,8 +179,8 @@ fun Entrance(lock: Lock, today: LocalDate, hour: Int, vault: Vault, erase: () ->
         when (step) {
             Step.Choose -> if (isEasyKey(typed)) go(Step.Choose, say("Too easy to guess. Choose other digits.")) else { chosen = typed; go(Step.Repeat) }
             Step.Repeat -> if (typed != chosen) { dawn.sink(); go(Step.Choose, say("They were not the same. Choose again.")) }
-                else { dawn.open(); if (!lock.makeKey(typed)) { dawn.words.snapTo(1f); go(Step.Choose, say(BankState.CANNOT_SAVE)) } }
-            else -> if (!lock.check(typed)) {
+                else { dawn.open(); if (!lock.makeKey(typed, ::yield)) { dawn.words.snapTo(1f); go(Step.Choose, say(BankState.CANNOT_SAVE)) } }
+            else -> if (!lock.check(typed, ::yield)) {
                 dawn.sink()
                 wait = lock.waits()
                 digits = ""
@@ -275,7 +276,7 @@ private fun Words(step: Step, lock: Lock, hour: Int, wide: Boolean, news: String
     val line = when (step) {
         Step.Welcome -> say("See what a payment does to your next five months, before you make it. A demo, not a bank.")
         Step.Name -> say("The name stays on this device. Anybody who opens the app can read it at the door.")
-        Step.Choose -> say("Six digits, asked for each time you open the app. They hide your figures from other people who use this device.")
+        Step.Choose -> say("Six digits, asked for each time you open the app. They encrypt your figures on this device.")
         Step.Repeat -> say("The same six digits again.")
         Step.Enter -> if (!lock.hasKey) say("Locked") else if (lock.errand != null) say("Enter your present key first.") else say("Enter your key.")
         Step.Forgotten -> say("Nobody can tell you a forgotten key, not even its makers. You can start over, and that deletes your own figures from this device for good.")
